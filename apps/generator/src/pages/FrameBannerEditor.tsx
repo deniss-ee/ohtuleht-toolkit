@@ -217,7 +217,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
           <div className={DESK_CLASS} style={DESK_STYLE}>
             <FramePreview draft={draft} onTryExample={loadExample} working={working === "example"} />
           </div>
-          <div className="order-2 min-w-0 space-y-5 lg:order-none lg:col-start-1 lg:row-start-1">
+          <div className="order-2 min-w-0 space-y-5 lg:order-none lg:col-start-1 lg:row-start-2 xl:row-start-1">
 
             <Section title={t.framesTitle} description={t.framesHint} icon={Images} tone="red">
               <div className="space-y-3">
@@ -285,7 +285,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
             </Section>
           </div>
 
-          <div className="order-3 min-w-0 space-y-4 lg:order-none lg:col-start-3 lg:row-start-1">
+          <div className="order-3 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1">
             <SettingsTabs ids={FRAME_TABS} labels={t.settingsTab} tab={tab} onTab={setTab} label={t.settingsTabs} />
             <div data-tab-panel="time" className={tab === "time" ? "space-y-4" : "hidden"}>
             <Section title={t.timeTitle} description={t.timeHint} icon={Timer} tone="red">
