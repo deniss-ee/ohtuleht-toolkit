@@ -79,7 +79,7 @@ export function Toggles() {
 export function AppShell({ page, onNavigate, children }: { page: PageId; onNavigate: (id: PageId) => void; children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-30 border-t-[3px] border-b border-t-primary border-b-foreground/[0.06] bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-t-[3px] border-b border-t-primary border-b-foreground/[0.06] bg-background">
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-6">
           {/* The brand: the red wordmark (packages/brand), right on both grounds (near white and near black, brand.json usage); a click goes Home */}
           <button type="button" onClick={() => onNavigate("home")} aria-label={ui.logoHome} title={ui.logoHome} className="-mx-1 rounded-md px-1 py-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
