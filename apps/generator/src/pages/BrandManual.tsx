@@ -36,14 +36,14 @@ function readFormat(): ColorFormat {
   return "hex";
 }
 
-// A row of buttons where one is active (only the brand red 600 is used for the active one).
+// A pill switch where one is active (v2: the same switch as the top bar; red stays for the main action).
 function Segmented<T extends string | number>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
       {options.map((o) => (
-        <Button key={String(o.id)} size="sm" variant={o.id === value ? "default" : "outline"} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>
+        <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`rounded-full px-3 py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${o.id === value ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}>
           {o.label}
-        </Button>
+        </button>
       ))}
     </div>
   );
@@ -284,7 +284,7 @@ function Logos() {
 
 export function BrandManual({ tab, onTab }: { tab: BrandTab; onTab: (t: BrandTab) => void }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader icon={Palette} title={t.title} intro={t.intro} />
       <Tabs value={tab} onValueChange={(v) => onTab(v as BrandTab)}>
         <TabsList>

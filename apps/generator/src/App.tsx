@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { contentMarketing, editor, getLang, setLang, subscribeLang, type PageId, type ToolInfo } from "@/content";
 import { AppShell } from "@/layout/AppShell";
+import { DropZip } from "@/components/editor/DropZip";
 import { buildSearch, parseRoute, type BrandTab } from "@/lib/route";
 import { clearWork, savedInfo, type SavedInfo } from "@/lib/saved";
 import type { Work } from "@/lib/storage";
@@ -28,6 +29,7 @@ const PictureConverter = page(() => import("@/pages/PictureConverter"), "Picture
 const SignatureGenerator = page(() => import("@/pages/SignatureGenerator"), "SignatureGenerator");
 const UtmBuilder = page(() => import("@/pages/UtmBuilder"), "UtmBuilder");
 const GiftCard = page(() => import("@/pages/GiftCard"), "GiftCard");
+const VideoSubtitles = page(() => import("@/pages/VideoSubtitles"), "VideoSubtitles");
 const BrandManual = page(() => import("@/pages/BrandManual"), "BrandManual");
 const Guide = page(() => import("@/pages/Guide"), "Guide");
 
@@ -63,8 +65,16 @@ export function App() {
   workRef.current = work;
   const [tool, setTool] = useState<ToolInfo["id"] | null>(link.tool); // open tool in the Tools section
   const [notes, setNotes] = useState<string[]>([]); // things to check after opening an old banner
+  const [quick, setQuick] = useState(false); // quick edit: a banner opened from a zip shows only its list until "All settings"
 
-  const start = (w: Work) => {
+  // "To fix" pointed at a field that quick edit hides: show all settings.
+  useEffect(() => {
+    const full = () => setQuick(false);
+    window.addEventListener("ol-show-all", full);
+    return () => window.removeEventListener("ol-show-all", full);
+  }, []);
+  const start = (w: Work, fromZip = false) => {
+    setQuick(fromZip);
     edited.current = false;
     setWork(w);
   };
@@ -92,7 +102,10 @@ export function App() {
     const loading = toast.loading(editor.opening);
     try {
       const opened = await (await workLib()).openZip(file);
-      start(opened.work);
+      // The editors live in Content marketing: a zip opened from any other page (Home, a drop anywhere) goes there.
+      setPage("content");
+      setTool(null);
+      start(opened.work, true);
       if (opened.notes.length) setNotes(opened.notes);
       else toast.success(editor.imported);
     } catch (e) {
@@ -198,19 +211,19 @@ export function App() {
           {page === "home" && <Home saved={saved} onContinue={resume} onDiscard={discard} onGo={go} onUpload={open} />}
           {page === "content" &&
             (work?.kind === "banner" ? (
-              <BannerEditor draft={work.draft} onChange={(draft) => change({ kind: "banner", draft })} onBack={close} />
+              <BannerEditor draft={work.draft} onChange={(draft) => change({ kind: "banner", draft })} onBack={close} quick={quick} onFull={() => setQuick(false)} />
             ) : work?.kind === "responsive" ? (
               <ResponsiveBannerEditor draft={work.draft} onChange={(draft) => change({ kind: "responsive", draft })} onBack={close} />
             ) : work?.kind === "frames" ? (
               <FrameBannerEditor draft={work.draft} onChange={(draft) => change({ kind: "frames", draft })} onBack={close} />
             ) : work?.kind === "slider" ? (
-              <SliderEditor draft={work.draft} onChange={(draft) => change({ kind: "slider", draft })} onBack={close} />
+              <SliderEditor draft={work.draft} onChange={(draft) => change({ kind: "slider", draft })} onBack={close} quick={quick} onFull={() => setQuick(false)} />
             ) : work?.kind === "header" ? (
               <HeaderBarEditor draft={work.draft} onChange={(draft) => change({ kind: "header", draft })} onBack={close} />
             ) : (
               <ContentMarketingHome onCreate={create} onUpload={open} saved={saved} onContinue={resume} onDiscard={discard} />
             ))}
-          {page === "tools" && (tool === "image-cropper" ? <ImageCropper onBack={() => setTool(null)} /> : tool === "movie-banner" ? <MovieBanner onBack={() => setTool(null)} /> : tool === "article-scraper" ? <ArticleScraper onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "picture-converter" ? <PictureConverter onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "email-signature" ? <SignatureGenerator onBack={() => setTool(null)} /> : tool === "utm-builder" ? <UtmBuilder onBack={() => setTool(null)} /> : tool === "gift-card" ? <GiftCard onBack={() => setTool(null)} /> : <ToolsHome onOpen={setTool} />)}
+          {page === "tools" && (tool === "image-cropper" ? <ImageCropper onBack={() => setTool(null)} /> : tool === "movie-banner" ? <MovieBanner onBack={() => setTool(null)} /> : tool === "article-scraper" ? <ArticleScraper onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "picture-converter" ? <PictureConverter onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "email-signature" ? <SignatureGenerator onBack={() => setTool(null)} /> : tool === "utm-builder" ? <UtmBuilder onBack={() => setTool(null)} /> : tool === "gift-card" ? <GiftCard onBack={() => setTool(null)} /> : tool === "video-subtitles" ? <VideoSubtitles onBack={() => setTool(null)} /> : <ToolsHome onOpen={setTool} />)}
           {page === "guide" && <Guide topic={topic} step={step} onTopic={(id, s) => (setTopic(id), setStep(s ?? null))} />}
           {page === "brand" && <BrandManual tab={tab} onTab={setTab} />}
           </Suspense>
@@ -232,6 +245,7 @@ export function App() {
           </DialogContent>
         </Dialog>
         <Toaster />
+        <DropZip onZip={(f) => void open(f)} />
       </TooltipProvider>
     </ThemeProvider>
   );

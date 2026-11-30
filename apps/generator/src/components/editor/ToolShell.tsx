@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { ui } from "@/content";
 import { Toggles } from "@/layout/AppShell";
+import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 
 export interface ToolProblem {
   field: string; // id of the control to jump to
@@ -43,7 +44,7 @@ export function ToolShell({
   const n = problems.length;
   useSaveShortcut(onDownload, n === 0 && !busy);
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+    <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
         <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={ui.backToTools}>
           <ArrowLeft className="size-4" />
@@ -105,7 +106,10 @@ export function ToolShell({
           </div>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto">{children}</div>
+      {/* v2: the dotted ground behind the whole working area of a tool */}
+      <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
+        {children}
+      </div>
     </div>
   );
 }

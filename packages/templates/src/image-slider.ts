@@ -34,7 +34,9 @@ function css(config: ImageSliderConfig): string {
   const shell = mobile ? `width:100%;aspect-ratio:6/5;container-type:inline-size` : `width:${canvas.width}px;height:${canvas.height}px`;
   return (
     "*{box-sizing:border-box;margin:0;padding:0}" +
-    `html,body{${mobile ? "min-width:300px;" : ""}overflow:hidden;background:transparent}` +
+    // The page behind the slider: the same as the articles banners (white; in dark mode #1c1c1c on the phone, #0f0f0f on desktop), and it says
+    // it can be light or dark. A transparent page that says nothing gets the browser's own page colour on a dark site, not the site's grey.
+    `:root{color-scheme:light dark}html,body{${mobile ? "min-width:300px;" : ""}overflow:hidden;background:#fff}@media(prefers-color-scheme:dark){html,body{background:${mobile ? "#1c1c1c" : "#0f0f0f"}}}` +
     `.banner{position:relative;${shell};overflow:hidden;background-position:center;background-size:cover;cursor:${!mobile && config.backgroundLink.clickable ? "pointer" : "default"}}` +
     `.ol-slider{position:absolute;left:${u(x)};top:${u(y)};width:${u(width)};height:${u(height)};cursor:default}` +
     ".ol-viewport,.ol-track{height:100%}" +

@@ -94,7 +94,7 @@ export function SignatureGenerator({ onBack }: { onBack: () => void }) {
               {t.copyText}
             </Button>
           </div>
-          <div className="rounded-xl border border-dashed bg-muted/50 p-4 text-sm">
+          <div className="rounded-xl bg-foreground/[0.04] p-4 text-sm">
             <h2 className="mb-1 font-semibold">{t.stepsTitle}</h2>
             <ol className="list-decimal space-y-1 pl-5">
               {t.steps.map((s) => (

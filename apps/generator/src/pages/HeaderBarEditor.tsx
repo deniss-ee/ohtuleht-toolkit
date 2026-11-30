@@ -5,6 +5,7 @@ import { BAR_HEIGHT, headerTextColor, LOGO_HEIGHT, LOGO_MIN } from "@ohtuleht/te
 import { AutoColorField, ColorField } from "@/components/editor/ColorField";
 import { goTo, HoverPill } from "@/components/editor/HoverPill";
 import { Section } from "@/components/editor/FormParts";
+import { DESK_STYLE, DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { SwapFrame } from "@/components/editor/SwapFrame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { Toggles } from "@/layout/AppShell";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { copyText } from "@/lib/clipboard";
 import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/lib/header";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 // The bar is fluid (100% wide), so it is previewed at three real widths.
 const widths = () => [
@@ -105,6 +107,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
               )
             }
           </HoverPill>
+          <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
             variant="outline"
             size="sm"
@@ -124,9 +127,10 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
         <div className="mx-auto w-full max-w-[1282px] space-y-4 px-4 pb-24 pt-4">
-          <div className="space-y-3">
+          {/* v2: the bar at its three widths on the same dotted desk as the other editors (full width: a header bar is a wide strip) */}
+          <div className="space-y-3 rounded-xl p-4" style={DESK_STYLE}>
             <div>
               <h2 className="text-sm font-semibold">{t.previewTitle}</h2>
               <p className="text-xs text-muted-foreground">{t.previewNote}</p>

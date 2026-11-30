@@ -14,6 +14,7 @@ import { formatSize } from "@/lib/format";
 import { read, write } from "@/lib/saved";
 import { downloadMovieZips, movieProblems, newMovieDraft, readPicture, renderMoviePreview, VERSIONS, type MovieDraft, type VersionKey } from "@/lib/movie";
 import type { VideoPosition } from "@ohtuleht/templates";
+import { DESK_STYLE } from "@/components/editor/SettingsTabs";
 
 
 const SETTINGS_KEY = "ol-movie";
@@ -109,7 +110,8 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
       <p className="text-muted-foreground">{t.intro}</p>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-2">
+        {/* v2: the banner on the same dotted desk as in the editors */}
+        <div className="min-w-0 space-y-2 rounded-xl p-3" style={DESK_STYLE}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{t.previewTitle}</h2>
             <Tabs value={shown} onValueChange={(k) => setShown(k as VersionKey)}>
@@ -155,7 +157,7 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
                 <span className="text-sm font-medium">{t.position}</span>
                 <div role="radiogroup" aria-label={t.position} className="grid grid-cols-3 gap-2">
                   {t.positions.map((p) => (
-                    <label key={p.id} className="flex cursor-pointer items-center justify-center rounded-lg border p-2 text-sm has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                    <label key={p.id} className="flex cursor-pointer items-center justify-center rounded-xl bg-foreground/[0.04] p-2 text-sm hover:bg-foreground/[0.07] has-checked:bg-primary/[0.08] has-checked:ring-1 has-checked:ring-primary/60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                       <input type="radio" name="mv-position" className="sr-only" checked={d.position === p.id} onChange={() => setD({ ...d, position: p.id as VideoPosition })} />
                       {p.label}
                     </label>

@@ -14,7 +14,7 @@ const ICONS: Record<Topic["icon"], LucideIcon> = { hand: HandHelping, door: Door
 // One step: a number, a short title, a line or two of text, small extras, and a screenshot slot.
 function StepView({ n, step, topic, flash }: { n: number; step: Step; topic: string; flash: boolean }) {
   return (
-    <li id={`${topic}-${n}`} className={`scroll-mt-20 rounded-2xl border bg-card p-5 shadow-xs transition-shadow duration-700 ${flash ? "ring-2 ring-primary/50" : ""}`}>
+    <li id={`${topic}-${n}`} className={`scroll-mt-20 rounded-2xl bg-card p-5 transition-shadow duration-700 ${flash ? "ring-2 ring-primary/50" : ""}`}>
       <div className="flex items-start gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
           {n}
@@ -34,7 +34,7 @@ function StepView({ n, step, topic, flash }: { n: number; step: Step; topic: str
           {step.people && (
             <ul className="grid gap-2 sm:grid-cols-2">
               {step.people.map((p) => (
-                <li key={p.key} className="flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
+                <li key={p.key} className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
                     <User className="size-5" />
                   </span>
@@ -131,10 +131,10 @@ export function Guide({ topic, step, onTopic }: { topic: string | null; step: nu
     const count = FIRST_DAYS.filter((f) => done.has(f.id)).length;
     return (
       <ValuesProvider value={values}>
-        <div className="mx-auto max-w-5xl space-y-6">
+        <div className="space-y-6">
           <PageHeader icon={BookOpen} title={t.title} intro={t.intro} />
 
-          <section aria-label={t.startHere} className="rounded-2xl border bg-card p-5 shadow-xs">
+          <section aria-label={t.startHere} className="rounded-2xl bg-card p-5">
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <h2 className="font-semibold">{t.startHere}</h2>
               <span className="text-sm text-muted-foreground">{t.progress(count, FIRST_DAYS.length)}</span>
@@ -169,7 +169,7 @@ export function Guide({ topic, step, onTopic }: { topic: string | null; step: nu
               <StartCard key={x.id} icon={ICONS[x.icon]} title={x.title} text={x.text} badges={[t.steps(x.steps.length)]} action={t.open} onAction={() => open(x.id)} />
             ))}
           </div>
-          <p className="rounded-xl border border-dashed bg-muted/50 p-4 text-center font-medium text-primary">{t.welcome}</p>
+          <p className="rounded-xl bg-foreground/[0.04] p-4 text-center font-medium text-primary">{t.welcome}</p>
         </div>
       </ValuesProvider>
     );

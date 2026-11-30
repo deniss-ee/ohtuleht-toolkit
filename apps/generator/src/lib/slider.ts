@@ -79,12 +79,18 @@ interface Resolved {
 // Preview: pictures as data URLs. Export: pictures as 1.jpg, 2.jpg ... and bg.png next to index.html.
 function resolve(d: SliderDraft, mode: "preview" | "export"): Resolved {
   const out: Resolved["out"] = [];
+  const written = new Map<string, string>(); // picture key -> its file name in the zip
   const pick = (key: string, base: string) => {
     const f = d.files[key];
     if (!f) return "";
+    if (mode === "preview") return f.dataUrl;
+    // A picture used by several slides (a duplicated slide) goes into the zip once; every slide that uses it points to that file.
+    const done = written.get(key);
+    if (done) return done;
     const name = `${base}.${extOf(f.name)}`;
     out.push({ name, bytes: f.bytes });
-    return mode === "preview" ? f.dataUrl : name;
+    written.set(key, name);
+    return name;
   };
   // The background goes into the desktop zip only (the phone banner has none).
   const background = isMobileSlider(d.config) ? "" : pick(d.config.background, "bg");
@@ -132,12 +138,16 @@ export async function importSliderZip(file: File): Promise<SliderDraft | null> {
   if (parsed.v !== 1 || (parsed.format !== "image-slider-1250x400" && parsed.format !== "image-slider-600x500")) throw new Error(ui.errBannerVersion);
   const config = parsed as ImageSliderConfig;
   const files: SliderDraft["files"] = {};
+  const seen = new Map<string, string>(); // file name in the zip -> picture key
   const read = async (src: string): Promise<string> => {
+    const known = seen.get(src);
+    if (known) return known;
     const entry = zip.file(src);
     if (!entry) return "";
     const bytes = await entry.async("uint8array");
     const key = newKey();
     files[key] = { name: src, bytes, dataUrl: toDataUrl(bytes, src) };
+    seen.set(src, key);
     return key;
   };
   const background = await read(config.background ?? "");

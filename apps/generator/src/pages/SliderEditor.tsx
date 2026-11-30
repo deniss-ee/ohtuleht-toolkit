@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { isMobileSlider } from "@ohtuleht/templates";
 import type { SliderEffect, SliderView, SliderViewMobile } from "@ohtuleht/templates";
@@ -19,6 +19,9 @@ import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSliderPreview, sliderProblems, sliderWeightKb, switchSliderFormat, tidy, type SliderDraft } from "@/lib/slider";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
+import { QuickPanel } from "@/components/editor/QuickBar";
+import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 100;
 const PHONES = [375, 390, 430];
@@ -128,8 +131,21 @@ function Thumb({ src }: { src?: string }) {
 }
 
 // Full-screen editor for the image slider.
-export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; onChange: (d: SliderDraft) => void; onBack: () => void }) {
+const SLIDER_TABS = ["campaign", "more"] as const;
+
+// `quick`: opened from a zip, so only the preview and the pictures show until "All settings" is pressed.
+export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: SliderDraft; onChange: (d: SliderDraft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<(typeof SLIDER_TABS)[number]>("campaign"); // the settings tab on the right
+  // "To fix" pointed at a field in another tab: open that tab (HoverPill's goTo sends the tab's name).
+  useEffect(() => {
+    const show = (ev: Event) => {
+      const id = (ev as CustomEvent<string>).detail;
+      if ((SLIDER_TABS as readonly string[]).includes(id)) setTab(id as (typeof SLIDER_TABS)[number]);
+    };
+    window.addEventListener("ol-show-tab", show);
+    return () => window.removeEventListener("ol-show-tab", show);
+  }, []);
   const [pinned, setPinned] = useState(false);
   const [working, setWorking] = useState<"bg" | "slides" | "example" | null>(null); // pictures are being prepared
   const bgInput = useRef<HTMLInputElement>(null);
@@ -193,6 +209,8 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
     set({ slides });
   };
   const sort = useDragSort((from, to) => set({ slides: reorder(c.slides, from, to) }));
+  // A copy of the slide right after it: the same picture (not a new file) and the same link.
+  const duplicate = (i: number) => set({ slides: [...c.slides.slice(0, i + 1), { ...c.slides[i]! }, ...c.slides.slice(i + 1)] });
   const setSlideHref = (i: number, href: string) => set({ slides: c.slides.map((s, j) => (j === i ? { ...s, href } : s)) });
 
   const loadExample = () =>
@@ -286,6 +304,7 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
               )
             }
           </HoverPill>
+          <FullPreview build={() => renderSliderPreview(draft, 0)} width={mobile ? 375 : 1250} height={mobile ? 313 : 400} />
           <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
             {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
             <span className="hidden md:inline">{e.loadExample}</span>
@@ -303,15 +322,22 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[1282px] px-4">
-          <div className={pinned ? "sticky top-0 z-20 -mx-4 border-b bg-background px-4 py-3" : "py-3"}>
-            <SliderPreview draft={draft} pinned={pinned} onPin={setPinned} onTryExample={loadExample} working={working === "example"} />
-          </div>
+      <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
+        <div className="mx-auto w-full max-w-[1600px] px-4">
 
           <div className="pb-24 pt-4">
-            <div className="grid items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-              <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
+            {/* v2 (docs/REDESIGN.md), the same frame as the articles banner: pictures left, the banner on a desk in the middle, settings in tabs right. */}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[400px_minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
+              <div data-quick-hidden={quick || undefined} className={quick ? "hidden" : "order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1"}>
+                <div role="tablist" aria-label={e.settingsTabs} className="inline-flex w-full gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
+                  {SLIDER_TABS.map((id) => (
+                    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-full px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${tab === id ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}>
+                      {t.settingsTab[id]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div data-quick-hidden={quick || undefined} data-tab-panel="campaign" className={quick ? "hidden" : `${tab === "campaign" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
                 <Section title={t.campaignTitle} icon={Images} tone="red">
                   <div className="space-y-1.5">
                     <Label htmlFor="campaign">{t.campaignName}</Label>
@@ -345,7 +371,12 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
                 )}
               </div>
 
-              <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              {/* The desk: the banner in the middle, on a dotted ground; it stays in view while the lists scroll. */}
+              <div className={`order-1 min-w-0 rounded-xl p-3 lg:order-none lg:col-span-2 lg:row-start-1 xl:sticky xl:top-3 xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1 ${pinned ? "max-xl:sticky max-xl:top-0 max-xl:z-20 max-xl:bg-background" : ""}`}>
+            <SliderPreview draft={draft} pinned={pinned} onPin={setPinned} onTryExample={loadExample} working={working === "example"} />
+              </div>
+
+              <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
                 <Section title={t.slidesTitle(c.slides.length)} description={t.slidesHint} icon={Images} tone="red">
                   <div className="space-y-2">
                     <input ref={slideInput} type="file" multiple className="sr-only" aria-label={t.slidesAdd} accept="image/png,image/jpeg,image/webp" onChange={(ev) => { void onSlides(ev.target.files); ev.target.value = ""; }} />
@@ -385,6 +416,9 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
                           <Button variant="ghost" size="icon-sm" aria-label={t.slideLater} disabled={i === c.slides.length - 1} onClick={() => move(i, 1)}>
                             <ArrowDown className="size-4" />
                           </Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t.slideDuplicate} title={t.slideDuplicate} onClick={() => duplicate(i)}>
+                            <Copy className="size-4" />
+                          </Button>
                           <Button variant="ghost" size="icon-sm" aria-label={t.slideRemove} onClick={() => set({ slides: c.slides.filter((_, j) => j !== i) })}>
                             <Trash2 className="size-4" />
                           </Button>
@@ -404,7 +438,7 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
                 </Section>
               </div>
 
-              <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
+              <div data-quick-hidden={quick || undefined} data-tab-panel="more" className={quick ? "hidden" : `${tab === "more" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
                 <h2 className="pt-2 text-sm font-semibold text-muted-foreground">{e.advanced}</h2>
                 {!mobile && (
                   <Collapsible title={t.layoutTitle} description={t.layoutHint} icon={LayoutDashboard} tone="yellow" className="animate-in fade-in-0 duration-300">
@@ -465,6 +499,18 @@ export function SliderEditor({ draft, onChange, onBack }: { draft: SliderDraft; 
                   </div>
                 </Collapsible>
               </div>
+              {quick && (
+                <QuickPanel
+                  place="lg:col-start-2 lg:row-start-2 lg:row-span-2 xl:col-start-3 xl:row-start-1"
+                  what="pictures"
+                  onFull={() => onFull?.()}
+                  facts={[
+                    { label: e.quickCampaign, value: c.campaign },
+                    { label: e.quickSize, value: mobile ? "600x500" : "1250x400" },
+                    { label: e.quickPictures2, value: String(c.slides.length) },
+                  ]}
+                />
+              )}
             </div>
           </div>
         </div>

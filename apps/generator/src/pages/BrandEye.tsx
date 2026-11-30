@@ -213,7 +213,7 @@ export function BrandEye() {
       </div>
 
       <div className="space-y-3">
-        <section aria-label={t.safety} className="rounded-xl border bg-card p-2">
+        <section aria-label={t.safety} className="rounded-2xl bg-card p-2">
           <div className="mb-1 px-1">
             <h2 className="text-sm font-semibold">{t.safety}</h2>
             <p className="text-xs text-muted-foreground [@media(min-width:640px)_and_(max-height:860px)]:hidden">{t.safetyIntro}</p>
@@ -265,7 +265,7 @@ export function BrandEye() {
         </section>
 
 
-        <section className="space-y-3 rounded-xl border bg-card p-3">
+        <section className="space-y-3 rounded-2xl bg-card p-3">
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <div className="text-sm font-medium">{t.download}</div>
@@ -303,7 +303,7 @@ export function BrandEye() {
           <Slider label={t.size} value={eye.size * 100} min={40} max={220} unit="%" onChange={(v) => change({ ...eye, size: v / 100 })} />
         </section>
 
-        <details className="group rounded-xl border bg-card">
+        <details className="group rounded-2xl bg-card">
           <summary className="flex cursor-pointer list-none items-center gap-2 p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
             <span className="flex-1">
               {t.moreOptions}
@@ -336,7 +336,7 @@ export function BrandEye() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => (setCustom(false), setEye({ ...eye, background: s.value }))}
-                      className={`flex items-center gap-2 rounded-md border px-2 py-1 text-sm ${on ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted"}`}
+                      className={`flex items-center gap-2 rounded-full px-2.5 py-1 text-sm transition-colors ${on ? "bg-foreground/15 font-medium" : "bg-foreground/[0.05] hover:bg-foreground/10"}`}
                     >
                       <span className="size-4 rounded-full border" style={s.value ? { backgroundColor: s.value } : { backgroundImage: "repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%)", backgroundSize: "8px 8px" }} />
                       {s.label()}
@@ -347,7 +347,7 @@ export function BrandEye() {
                   type="button"
                   aria-pressed={custom}
                   onClick={() => (setCustom(true), setEye({ ...eye, background: customColor }))}
-                  className={`rounded-md border px-2 py-1 text-sm ${custom ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted"}`}
+                  className={`rounded-full px-2.5 py-1 text-sm transition-colors ${custom ? "bg-foreground/15 font-medium" : "bg-foreground/[0.05] hover:bg-foreground/10"}`}
                 >
                   {t.custom}
                 </button>

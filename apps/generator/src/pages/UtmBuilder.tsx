@@ -105,7 +105,7 @@ export function UtmBuilder({ onBack }: { onBack: () => void }) {
       )}
 
       {good.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t.empty}</p>
+        <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.empty}</p>
       ) : (
         <div className="space-y-3">
           {good.map((link, i) => (

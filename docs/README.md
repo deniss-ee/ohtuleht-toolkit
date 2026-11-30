@@ -8,6 +8,7 @@ Pick what you need. New to the project? Read the first group in order.
 |---|---|
 | [TRANSFER.md](TRANSFER.md) | Take over: what exists, who owns what, secrets and accounts, first-week plan |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Understand the layout, the banner zip format and how to add a module |
+| [REDESIGN.md](REDESIGN.md) | The redesign: audit, three directions, steps |
 | [ONE-ARTICLES-BANNER.md](ONE-ARTICLES-BANNER.md) | Proposal: one articles banner for desktop and mobile; interface review of the five editors |
 | [DEPLOY.md](DEPLOY.md) | Publish the site (GitHub Pages today, Cloudflare as the target) |
 | [RELEASES.md](RELEASES.md) | Make a release: version number, changelog, GitHub release notes (`yarn release:notes`) |
@@ -38,6 +39,7 @@ Pick what you need. New to the project? Read the first group in order.
 | Movie banner | [MOVIE-BANNER.md](MOVIE-BANNER.md) |
 | Article scraper, Picture link converter, Tracking links | [MARKETING-TOOLS.md](MARKETING-TOOLS.md) |
 | Gift card (A4 PDF and e-mail picture, logos of all titles) | [GIFT-CARD.md](GIFT-CARD.md) |
+| Video subtitles (subtitles on a timeline, small MP4, made in the browser) | [VIDEO-SUBTITLES.md](VIDEO-SUBTITLES.md) |
 | Article bookmarks | [BOOKMARKLET.md](BOOKMARKLET.md) |
 | Email signature | [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) |
 | Brand manual (colours, logos, fonts) | [BRAND-MANUAL.md](BRAND-MANUAL.md) |

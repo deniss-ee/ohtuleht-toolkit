@@ -7,7 +7,7 @@ import type { BrandTab } from "@/lib/route";
 // One value with its own Copy button. Long values wrap; nothing is cut.
 export function CopyField({ label, value, missing }: { label: string; value: string; missing?: string }) {
   return (
-    <section className="rounded-xl border bg-card p-4" aria-label={label}>
+    <section className="rounded-2xl bg-card p-4" aria-label={label}>
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 className="font-medium">{label}</h3>
         <Button
@@ -33,7 +33,7 @@ export function BrandStrip({ onGo }: { onGo: (tab: BrandTab) => void }) {
     { tab: "fonts", label: t.brandFonts, icon: Type },
   ];
   return (
-    <section aria-label={t.brandTitle} className="flex flex-col gap-3 rounded-xl border border-dashed bg-muted/50 p-4 sm:flex-row sm:items-center">
+    <section aria-label={t.brandTitle} className="flex flex-col gap-3 rounded-xl bg-foreground/[0.04] p-4 sm:flex-row sm:items-center">
       <div className="min-w-0 sm:flex-1">
         <h2 className="font-semibold">{t.brandTitle}</h2>
         <p className="text-sm text-muted-foreground">{t.brandText}</p>

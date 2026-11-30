@@ -37,6 +37,22 @@ describe("opening a zip finds the right kind and keeps the settings", () => {
     expect(work.draft.config).toEqual(draft.config);
   });
 
+  test("image slider with a duplicated slide: the picture is in the zip once, both slides come back", async () => {
+    const JSZip = (await import("jszip")).default;
+    const draft = newSliderDraft("image-slider-600x500");
+    const bytes = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+    draft.files = { p1: { name: "a.png", bytes, dataUrl: "data:image/png;base64,iVBORw==" } };
+    draft.config.slides = [{ image: "p1", href: "" }, { image: "p1", href: "" }];
+    const blob = await buildSliderZip(draft);
+    const names = Object.keys((await JSZip.loadAsync(blob)).files).filter((n) => n.endsWith(".png"));
+    expect(names).toEqual(["1.png"]);
+    const { work } = await openZip(asFile(blob));
+    expect(work.kind).toBe("slider");
+    const slides = (work.draft as typeof draft).config.slides;
+    expect(slides).toHaveLength(2);
+    expect(slides[0]!.image).toBe(slides[1]!.image);
+  });
+
   test("image slider, mobile", async () => {
     const draft = newSliderDraft("image-slider-600x500");
     const { work } = await openZip(asFile(await buildSliderZip(draft)));

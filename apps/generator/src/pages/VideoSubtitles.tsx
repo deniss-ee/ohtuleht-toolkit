@@ -1,0 +1,683 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { ChevronDown, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { toast } from "sonner";
+import { SwitchRow } from "@/components/editor/FormParts";
+import { Choice } from "@/components/editor/Fields";
+import { ToolShell, type ToolProblem } from "@/components/editor/ToolShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ui, videoSubs as t } from "@/content";
+import { formatSize } from "@/lib/format";
+import { cueBounds, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+
+// The video library (about 140 KB) loads when a video is chosen, not with the page.
+const exporter = () => import("@/lib/subsExport");
+import { download } from "@/lib/zip";
+import markUrl from "@/assets/subs-watermark.svg";
+
+// Tool: subtitles on a short video (docs/VIDEO-SUBTITLES.md). The subtitle list on the left, the video with the live subtitles in the
+// middle, the look and the export on the right, the timeline across the bottom. Everything happens in the browser.
+export function VideoSubtitles({ onBack }: { onBack: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [url, setUrl] = useState("");
+  const [info, setInfo] = useState<VideoInfo | null>(null);
+  const [cues, setCues] = useState<Cue[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [look, setLook] = useState<SubsLook>(DEFAULT_LOOK);
+  const [quality, setQuality] = useState<ExportQuality>(QUALITIES[0]!);
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null); // export running: 0..1
+  const [peaks, setPeaks] = useState<Float32Array | null>(null);
+  const [fontsReady, setFontsReady] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const srtInput = useRef<HTMLInputElement>(null);
+  const cancelRef = useRef<{ cancel?: () => Promise<void> }>({});
+  const history = useRef<{ past: Cue[][]; future: Cue[][] }>({ past: [], future: [] });
+  const cuesRef = useRef<Cue[]>([]);
+  cuesRef.current = cues;
+  // Remember the subtitles as they are, before a change (a drag remembers once, when it starts).
+  const remember = useCallback(() => {
+    const h = history.current;
+    h.past.push(cuesRef.current);
+    if (h.past.length > 100) h.past.shift();
+    h.future = [];
+  }, []);
+  const undo = () => {
+    const prev = history.current.past.pop();
+    if (!prev) return;
+    history.current.future.push(cuesRef.current);
+    setCues(prev);
+  };
+  const redo = () => {
+    const next = history.current.future.pop();
+    if (!next) return;
+    history.current.past.push(cuesRef.current);
+    setCues(next);
+  };
+  const [hover, setHover] = useState(false); // the pointer is over a card on the video (it can be dragged)
+
+  // The fonts and the Õ mark must be there before the first subtitle is drawn.
+  useEffect(() => {
+    const img = new Image();
+    img.src = markUrl;
+    setWatermark(img);
+    void Promise.all([document.fonts.load(`700 60px ${SUB_FONT}`), document.fonts.load(`500 48px ${SUB_FONT}`)]).then(() => setFontsReady(true));
+  }, []);
+
+  const open = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const i = await (await exporter()).readInfo(f);
+      if (url) URL.revokeObjectURL(url);
+      setFile(f);
+      setInfo(i);
+      setUrl(URL.createObjectURL(f));
+      setTime(0);
+      setPeaks(null);
+      // The subtitles of this video from an earlier visit (kept in this browser), so a reload or a closed tab loses nothing.
+      const kept = loadKept(f);
+      setCues(kept?.cues ?? []);
+      if (kept?.look) setLook(kept.look);
+      setSelected(null);
+      void wave(f).then(setPeaks).catch(() => setPeaks(null));
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      toast.error(code === "no-video" ? t.errors["no-video"] : t.errors.open);
+    }
+  };
+
+  // Draw the subtitles over the video for the current moment (the same function the export uses).
+  const draw = useCallback(() => {
+    const c = canvasRef.current;
+    const v = videoRef.current;
+    if (!c || !info) return;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    const now = v ? v.currentTime : time;
+    drawSubs(ctx, c.width, c.height, now, cues, look);
+    const sel = cues.find((q) => q.id === selected);
+    if (sel && !playing && now >= sel.start && now < sel.end) {
+      const b = cueBounds(ctx, sel, c.width, c.height, look);
+      if (b) {
+        const k = Math.min(c.width, c.height) / 1080;
+        ctx.save();
+        ctx.setLineDash([12 * k, 8 * k]);
+        ctx.lineWidth = 4 * k;
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = "rgba(0,0,0,.6)";
+        ctx.shadowBlur = 6 * k;
+        ctx.strokeRect(b.x - 10 * k, b.y - 10 * k, b.w + 20 * k, b.h + 20 * k);
+        ctx.restore();
+      }
+    }
+  }, [info, cues, look, time, selected, playing]);
+  useEffect(draw, [draw, fontsReady]);
+  // While playing: follow the video every frame.
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    const loop = () => {
+      const v = videoRef.current;
+      if (v) setTime(v.currentTime);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  // Keep the subtitles and the look of this video in the browser while working.
+  useEffect(() => {
+    if (file) saveKept(file, { cues, look });
+  }, [file, cues, look]);
+
+  const duration = info?.duration ?? 0;
+  const seek = (s: number) => {
+    const v = videoRef.current;
+    const to = Math.min(Math.max(0, s), duration);
+    if (v) v.currentTime = to;
+    setTime(to);
+  };
+  const toggle = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) void v.play();
+    else v.pause();
+  };
+  const sorted = useMemo(() => sortCues(cues), [cues]);
+  const update = (id: string, patch: Partial<Cue>) => setCues((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const remove = (id: string) => {
+    remember();
+    setCues((cs) => cs.filter((c) => c.id !== id));
+    setSelected((s) => (s === id ? null : s));
+  };
+  // A new subtitle at the playhead: 3 s long, or up to the next one.
+  const add = (at = time) => {
+    if (!info) return;
+    const next = sorted.find((c) => c.start > at + 0.05);
+    let end = Math.min(at + 3, next ? next.start : duration, duration);
+    if (end - at < 0.5) end = Math.min(duration, at + 0.5);
+    const cue = newCue(Math.max(0, at), end);
+    remember();
+    setCues((cs) => [...cs, cue]);
+    setSelected(cue.id);
+    window.setTimeout(() => document.getElementById(`cue-${cue.id}-text`)?.focus(), 50);
+  };
+
+  // Split the subtitle under the playhead in two: both halves keep the text, so it can be shortened in each.
+  const under = sorted.find((c) => time > c.start + 0.15 && time < c.end - 0.15);
+  const split = () => {
+    if (!under) return;
+    remember();
+    const second = { ...under, id: newCue(0, 0).id, start: time };
+    setCues((cs) => [...cs.map((c) => (c.id === under.id ? { ...c, end: time } : c)), second]);
+    setSelected(second.id);
+  };
+  const example = () => {
+    if (!info) return;
+    remember();
+    setCues(exampleCues(duration));
+    setSelected(null);
+    seek(0.8);
+  };
+
+  // Keys: Space play or pause, N new subtitle, Delete remove the chosen one, arrows one second (Shift: a tenth).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !info) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      } else if (e.key === "s" || e.key === "S") split();
+      else if (e.code === "Space") {
+        e.preventDefault();
+        toggle();
+      } else if (e.key === "n" || e.key === "N") add();
+      else if ((e.key === "Delete" || e.key === "Backspace") && selected) remove(selected);
+      else if (e.key === "ArrowLeft") seek(time - (e.shiftKey ? 0.1 : 1));
+      else if (e.key === "ArrowRight") seek(time + (e.shiftKey ? 0.1 : 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const problems: ToolProblem[] = !info
+    ? [{ field: "video-choose", message: t.needVideo }]
+    : cues.length === 0
+      ? [{ field: "cue-add", message: t.needCue }]
+      : sorted.flatMap((c, i) => (c.text.trim() || c.title.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }]));
+
+  const baseName = (file?.name ?? "video").replace(/\.[^.]+$/, "");
+  const saveMp4 = async () => {
+    if (!file || progress !== null) return;
+    setProgress(0);
+    videoRef.current?.pause();
+    try {
+      const blob = await (await exporter()).exportVideo(file, sorted, look, quality, (p) => setProgress(p), cancelRef.current);
+      download(blob, `${baseName}_subtiitrid.mp4`);
+      toast.success(t.done(formatSize(blob.size)));
+    } catch (e) {
+      const name = e instanceof Error ? e.name : "";
+      const code = e instanceof Error ? e.message : "";
+      if (name === "ConversionCanceledError") toast(t.canceled);
+      else toast.error(code in t.errors ? t.errors[code as keyof typeof t.errors] : t.errors.other);
+    } finally {
+      setProgress(null);
+    }
+  };
+  const saveSrt = () => download(new Blob([toSrt(sorted)], { type: "text/plain" }), `${baseName}.srt`);
+  const loadSrt = async (f: File | undefined) => {
+    if (!f) return;
+    const loaded = fromSrt(await f.text());
+    remember();
+    setCues(loaded);
+    toast.success(t.srtLoaded(loaded.length));
+  };
+
+  // On the video: press on a card and drag it to a new place (that subtitle keeps its own place); a press anywhere else plays or pauses.
+  const toVideo = (e: { clientX: number; clientY: number }) => {
+    const c = canvasRef.current!;
+    const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
+  };
+  const hitCue = (p: { x: number; y: number }) => {
+    const c = canvasRef.current;
+    if (!c) return null;
+    const ctx = c.getContext("2d")!;
+    const now = videoRef.current?.currentTime ?? time;
+    for (const cue of [...sorted].reverse()) {
+      if (now < cue.start || now >= cue.end) continue;
+      const b = cueBounds(ctx, cue, c.width, c.height, look);
+      if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { cue, b };
+    }
+    return null;
+  };
+  const pressVideo = (e: RPointerEvent) => {
+    if (progress !== null || !info) return;
+    const hit = hitCue(toVideo(e));
+    if (!hit) {
+      toggle();
+      return;
+    }
+    e.preventDefault();
+    videoRef.current?.pause();
+    setSelected(hit.cue.id);
+    remember();
+    const start = toVideo(e);
+    const W = info.width;
+    const H = info.height;
+    const move = (ev: PointerEvent) => {
+      const p = toVideo(ev);
+      // The card stays inside the picture.
+      const left = Math.min(Math.max(0, hit.b.x + p.x - start.x), W - hit.b.w);
+      const bottom = Math.min(Math.max(hit.b.h, hit.b.y + hit.b.h + p.y - start.y), H);
+      update(hit.cue.id, { x: left / W, y: bottom / H });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const out = info ? outputSize(info.width, info.height) : null;
+
+  return (
+    <ToolShell
+      title={t.title}
+      subtitle={t.subtitle}
+      problems={problems}
+      readyText={t.readyText}
+      doneText={t.doneText}
+      busy={progress !== null}
+      onDownload={() => void saveMp4()}
+      onBack={onBack}
+      downloadLabel={
+        <>
+          {progress !== null ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {ui.downloadWord} {t.downloadMp4}
+        </>
+      }
+      moreDownloads={[{ key: "srt", onClick: saveSrt, label: <><FileText className="size-4" /> {ui.downloadWord} {t.downloadSrt}</> }]}
+    >
+      <input ref={fileInput} type="file" accept="video/*" className="sr-only" aria-label={t.choose} onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={srtInput} type="file" accept=".srt,text/plain" className="sr-only" aria-label={t.importSrt} onChange={(e) => { void loadSrt(e.target.files?.[0]); e.target.value = ""; }} />
+      <div className="mx-auto w-full max-w-[1600px] space-y-3 px-4 pb-6 pt-3">
+        {!info ? (
+          <button
+            id="video-choose"
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); void open(e.dataTransfer.files?.[0]); }}
+            className="mx-auto mt-6 grid w-full max-w-2xl place-items-center gap-3 rounded-2xl border-2 border-dashed border-foreground/15 bg-card/60 px-6 py-16 text-center shadow-panel transition-colors hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Video className="size-7" /></span>
+            <span className="text-lg font-semibold">{t.dropTitle}</span>
+            <span className="max-w-md text-sm text-muted-foreground">{t.dropText}</span>
+            <span className="text-xs text-muted-foreground">{t.browserNote}</span>
+          </button>
+        ) : (
+          <>
+            <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px]">
+              {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
+              <div className="order-2 min-w-0 xl:order-none xl:col-span-2 xl:col-start-2 xl:row-start-2">
+                <Timeline duration={duration} time={time} cues={sorted} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
+              </div>
+
+              {/* The subtitles */}
+              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto" title={t.cuesTitle(cues.length)} actions={
+                <>
+                  <IconButton label={t.importSrt} onClick={() => srtInput.current?.click()}><FileUp className="size-4" /></IconButton>
+                  <IconButton label={t.example} onClick={example}><FlaskConical className="size-4" /></IconButton>
+                </>
+              }>
+                <Button id="cue-add" variant="secondary" className="w-full gap-2" title={t.addHint} onClick={() => add()}>
+                  <Plus className="size-4" /> {t.addCue}
+                  <kbd className="ml-auto rounded bg-foreground/10 px-1.5 font-mono text-[11px] text-muted-foreground">N</kbd>
+                </Button>
+                {sorted.length === 0 ? (
+                  <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.noCues}</p>
+                ) : (
+                  <ol className="space-y-2">
+                    {sorted.map((c, i) => (
+                      <CueCard key={c.id} cue={c} index={i} open={selected === c.id} active={time >= c.start && time < c.end} onOpen={() => { setSelected(selected === c.id ? null : c.id); seek(Math.min(c.end - 0.05, c.start + 0.8)); }} onChange={(p) => update(c.id, p)} onEditStart={remember} onRemove={() => remove(c.id)} duration={duration} />
+                    ))}
+                  </ol>
+                )}
+              </Panel>
+
+              {/* The video with the live subtitles, and its toolbar */}
+              <div className="order-1 min-w-0 space-y-2 xl:order-none xl:col-start-2 xl:row-start-1">
+                <div className="grid place-items-center">
+                  <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
+                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-20rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
+                    <canvas ref={canvasRef} width={info.width} height={info.height} title={t.dragCardHint} className={`absolute inset-0 size-full touch-none ${hover ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onPointerMove={(e) => setHover(!!hitCue(toVideo(e)))} onPointerLeave={() => setHover(false)} />
+                    {progress !== null && (
+                      <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-white">
+                        <div className="grid w-full max-w-xs gap-3 text-center">
+                          <span className="text-sm font-medium">{t.making(Math.round(progress * 100))}</span>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress * 100}%` }} /></div>
+                          <Button variant="secondary" size="sm" className="justify-self-center" onClick={() => void cancelRef.current.cancel?.()}>{t.cancel}</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-center">
+                  <div className="inline-flex items-center gap-1 rounded-full bg-card p-1 pr-2 shadow-panel">
+                    <button type="button" aria-label={playing ? t.pause : t.play} title={playing ? t.pause : t.play} onClick={toggle} className="grid size-9 place-items-center rounded-full bg-foreground text-background transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                      {playing ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
+                    </button>
+                    <span className="px-2 font-mono text-sm tabular-nums">{formatTime(time, true)} <span className="text-muted-foreground">/ {formatTime(duration, true)}</span></span>
+                    <span className="mx-1 h-5 w-px bg-foreground/10" aria-hidden />
+                    <IconButton label={t.splitHint} disabled={!under} onClick={split}><Scissors className="size-4" /></IconButton>
+                    <IconButton label={t.undo} onClick={undo}><Undo2 className="size-4" /></IconButton>
+                    <IconButton label={t.redo} onClick={redo}><Redo2 className="size-4" /></IconButton>
+                  </div>
+                </div>
+              </div>
+
+              {/* Look and export */}
+              <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
+                <Panel title={t.lookTitle}>
+                  <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
+                  <Choice label={t.place} value={look.place} options={(["lower", "middle"] as const).map((id) => ({ id, label: t.places[id] }))} onChange={(place) => setLook({ ...look, place })} />
+                  <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
+                </Panel>
+                <Panel title={t.exportTitle}>
+                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
+                  {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {t.soundNote(info.audio)}</p>}
+                  <Button variant="ghost" size="sm" className="-ml-2 gap-2 text-muted-foreground" onClick={() => fileInput.current?.click()}>
+                    <Video className="size-4" /> {t.otherVideo}
+                  </Button>
+                </Panel>
+              </div>
+            </div>
+
+          </>
+        )}
+      </div>
+    </ToolShell>
+  );
+}
+
+// One subtitle in the list (studio look): a soft tile without an outline; the fields say what they are inside them (placeholders),
+// the chosen one has a red edge and a playing one a red dot. Open it for the title, name and role, and exact times.
+function CueCard({ cue, index, open, active, duration, onOpen, onChange, onEditStart, onRemove }: { cue: Cue; index: number; open: boolean; active: boolean; duration: number; onOpen: () => void; onChange: (p: Partial<Cue>) => void; onEditStart: () => void; onRemove: () => void }) {
+  const id = `cue-${cue.id}`;
+  const num = (v: string, fallback: number) => (Number.isFinite(Number(v)) ? Math.min(duration, Math.max(0, Number(v))) : fallback);
+  return (
+    <li className={`group rounded-xl p-2.5 transition-colors ${open ? "bg-foreground/[0.07] ring-1 ring-primary/50" : "bg-foreground/[0.04] hover:bg-foreground/[0.06]"}`}>
+      <div className="flex items-center gap-2">
+        <span className="relative grid size-6 shrink-0 place-items-center rounded-md bg-foreground/10 text-[11px] font-semibold text-muted-foreground">
+          {index + 1}
+          {active && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" aria-hidden />}
+        </span>
+        <button type="button" className="min-w-0 flex-1 truncate text-left font-mono text-xs text-muted-foreground hover:text-foreground" onClick={onOpen}>
+          {formatTime(cue.start, true)} → {formatTime(cue.end, true)}
+        </button>
+        <IconButton label={open ? t.close : t.more} onClick={onOpen}>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</IconButton>
+        <IconButton label={t.remove} onClick={onRemove} className="opacity-60 group-hover:opacity-100"><Trash2 className="size-4" /></IconButton>
+      </div>
+      <Label htmlFor={`${id}-text`} className="sr-only">{t.fieldText}</Label>
+      <Textarea id={`${id}-text`} rows={2} className="mt-2 min-h-14 resize-none" placeholder={t.fieldText} value={cue.text} onChange={(e) => onChange({ text: e.target.value })} onFocus={() => { onEditStart(); if (!open) onOpen(); }} />
+      {open && (
+        <div className="mt-2 grid gap-2">
+          <Label htmlFor={`${id}-title`} className="sr-only">{t.fieldTitle}</Label>
+          <Input id={`${id}-title`} placeholder={t.fieldTitle} value={cue.title} onChange={(e) => onChange({ title: e.target.value })} onFocus={onEditStart} />
+          <div className="grid grid-cols-2 gap-2">
+            <Label htmlFor={`${id}-name`} className="sr-only">{t.fieldName}</Label>
+            <Input id={`${id}-name`} placeholder={t.fieldName} value={cue.name} onChange={(e) => onChange({ name: e.target.value })} onFocus={onEditStart} />
+            <Label htmlFor={`${id}-role`} className="sr-only">{t.fieldRole}</Label>
+            <Input id={`${id}-role`} placeholder={t.fieldRole} value={cue.role} onChange={(e) => onChange({ role: e.target.value })} onFocus={onEditStart} />
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Label htmlFor={`${id}-start`} className="sr-only">{t.start}</Label>
+            <Input id={`${id}-start`} type="number" step={0.1} min={0} title={t.start} className="h-8 w-20 font-mono text-xs" value={cue.start.toFixed(1)} onChange={(e) => { const v = num(e.target.value, cue.start); onChange({ start: Math.min(v, cue.end - 0.2) }); }} />
+            →
+            <Label htmlFor={`${id}-end`} className="sr-only">{t.end}</Label>
+            <Input id={`${id}-end`} type="number" step={0.1} min={0} title={t.end} className="h-8 w-20 font-mono text-xs" value={cue.end.toFixed(1)} onChange={(e) => { const v = num(e.target.value, cue.end); onChange({ end: Math.max(v, cue.start + 0.2) }); }} />
+            <span>s</span>
+            {cue.x !== undefined && (
+              <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={() => { onEditStart(); onChange({ x: undefined, y: undefined }); }}>
+                {t.resetPlace}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// Studio parts: a panel without an outline (a soft shade tells it apart) and a small icon button with a tooltip.
+function Panel({ title, actions, className = "", children }: { title: string; actions?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <section className={`min-w-0 space-y-3 rounded-2xl bg-card p-4 ${className}`}>
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{title}</h2>
+        {actions}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function IconButton({ label, onClick, disabled, className = "", children }: { label: string; onClick: () => void; disabled?: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={`grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35 ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+// The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
+// Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
+function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const waveRef = useRef<HTMLCanvasElement>(null);
+  const [boxW, setBoxW] = useState(800);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => Math.min(12, Math.max(1, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  const pps = duration > 0 ? ((boxW - 2) * zoom) / duration : 1; // pixels per second
+  const width = Math.max(boxW - 2, duration * pps);
+  const step = [0.5, 1, 2, 5, 10, 15, 30, 60].find((s) => s * pps >= 70) ?? 120;
+
+  // The sound wave
+  useEffect(() => {
+    const c = waveRef.current;
+    if (!c) return;
+    c.width = Math.min(16000, Math.round(width));
+    c.height = 36;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (!peaks) return;
+    ctx.fillStyle = getComputedStyle(c).color;
+    for (let x = 0; x < c.width; x++) {
+      const v = peaks[Math.floor((x / c.width) * peaks.length)] ?? 0;
+      const hgt = Math.max(1, v * 32);
+      ctx.fillRect(x, 18 - hgt / 2, 1, hgt);
+    }
+  }, [peaks, width]);
+
+  // Keep the playhead in view while playing.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const x = time * pps;
+    if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = Math.max(0, x - 80);
+  }, [time, pps]);
+
+  const at = (clientX: number) => {
+    const el = box.current!;
+    return Math.min(duration, Math.max(0, (clientX - el.getBoundingClientRect().left + el.scrollLeft) / pps));
+  };
+  // Press and drag on the time marks, the sound or the playhead: the video follows (scrub).
+  const scrub = (e: RPointerEvent) => {
+    e.preventDefault();
+    onSeek(at(e.clientX));
+    const move = (ev: PointerEvent) => onSeek(at(ev.clientX));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  // Dragging a block or one of its ends.
+  const drag = (e: RPointerEvent, cue: Cue, mode: "move" | "start" | "end") => {
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect(cue.id);
+    onDragStart();
+    const x0 = e.clientX;
+    const { start, end } = cue;
+    const len = end - start;
+    // Edges snap to the playhead and to the other subtitles when they come within 8 px.
+    const marks = [0, duration, time, ...cues.filter((c) => c.id !== cue.id).flatMap((c) => [c.start, c.end])];
+    const snap = (v: number) => {
+      const m = marks.find((x) => Math.abs(x - v) * pps < 8);
+      return m ?? v;
+    };
+    const move = (ev: PointerEvent) => {
+      const d = (ev.clientX - x0) / pps;
+      if (mode === "move") {
+        let s = start + d;
+        const sStart = snap(s);
+        const sEnd = snap(s + len);
+        if (sStart !== s) s = sStart;
+        else if (sEnd !== s + len) s = sEnd - len;
+        s = Math.min(Math.max(0, s), duration - len);
+        onChange(cue.id, { start: s, end: s + len });
+      } else if (mode === "start") onChange(cue.id, { start: Math.min(Math.max(0, snap(start + d)), end - 0.3) });
+      else onChange(cue.id, { end: Math.max(Math.min(duration, snap(end + d)), start + 0.3) });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div className="rounded-2xl bg-card px-3 pt-1.5 pb-3">
+      <div className="mb-1 flex items-center gap-1">
+        <span className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
+        {/* the keys, in the free space of the header, so they need no line of their own */}
+        <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
+        <span className="flex-1 lg:hidden" />
+        <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
+        <button type="button" title={t.zoomFit} onClick={() => setZoom(1)} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
+          {Math.round(zoom * 100)}%
+        </button>
+        <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
+      </div>
+      <div ref={box} className="relative overflow-x-auto overflow-y-hidden rounded-xl bg-foreground/[0.03]">
+        <div className="relative select-none touch-none" style={{ width, height: 104 }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
+          {/* time marks */}
+          <div className="absolute inset-x-0 top-0 h-5">
+            {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step).filter((s) => s * pps <= width - 34).map((s) => (
+              <span key={s} className="absolute top-0 h-full border-l border-foreground/10 pl-1 font-mono text-[10px] leading-5 text-muted-foreground" style={{ left: s * pps }}>
+                {formatTime(s)}
+              </span>
+            ))}
+          </div>
+          {/* sound */}
+          <canvas ref={waveRef} className="pointer-events-none absolute top-6 left-0 h-9 text-foreground/20" style={{ width }} />
+          {/* subtitles */}
+          {cues.map((c) => (
+            <div
+              key={c.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`${formatTime(c.start, true)} ${c.text || c.title}`}
+              onPointerDown={(e) => drag(e, c, "move")}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className={`absolute top-[62px] flex h-9 cursor-grab items-center overflow-hidden rounded-lg px-2.5 text-xs font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
+              style={{ left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
+            >
+              <span className="pointer-events-none truncate">{c.text || c.title || t.untitled}</span>
+              <span onPointerDown={(e) => drag(e, c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
+              <span onPointerDown={(e) => drag(e, c, "end")} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
+            </div>
+          ))}
+          {/* playhead */}
+          <div className="absolute inset-y-0 z-10 -ml-2 w-4 cursor-ew-resize" style={{ left: time * pps }} onPointerDown={(e) => { e.stopPropagation(); scrub(e); }} title={t.playhead}>
+            <span className="absolute inset-y-0 left-[7px] w-0.5 bg-primary" />
+            <span className="absolute top-1 left-[1px] h-4 w-3.5 rounded-[3px] bg-primary shadow-panel" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
+const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
+function loadKept(f: File): { cues: Cue[]; look?: SubsLook } | null {
+  try {
+    const raw = localStorage.getItem(keptKey(f));
+    return raw ? (JSON.parse(raw) as { cues: Cue[]; look?: SubsLook }) : null;
+  } catch {
+    return null;
+  }
+}
+function saveKept(f: File, data: { cues: Cue[]; look: SubsLook }) {
+  try {
+    localStorage.setItem(keptKey(f), JSON.stringify(data));
+  } catch {
+    // storage full or blocked: the work stays only in the page
+  }
+}
+
+// The sound as a row of peaks, for the timeline (the loudness in 2000 small pieces). Short videos only: the whole sound is decoded.
+async function wave(file: File): Promise<Float32Array> {
+  if (file.size > 400 * 1024 * 1024) throw new Error("too big");
+  const ctx = new AudioContext();
+  try {
+    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+    const data = audio.getChannelData(0);
+    const n = 2000;
+    const size = Math.max(1, Math.floor(data.length / n));
+    const peaks = new Float32Array(n);
+    let max = 0;
+    for (let i = 0; i < n; i++) {
+      let m = 0;
+      for (let j = i * size; j < Math.min(data.length, (i + 1) * size); j += 4) m = Math.max(m, Math.abs(data[j]!));
+      peaks[i] = m;
+      max = Math.max(max, m);
+    }
+    if (max > 0) for (let i = 0; i < n; i++) peaks[i] = peaks[i]! / max;
+    return peaks;
+  } finally {
+    void ctx.close();
+  }
+}

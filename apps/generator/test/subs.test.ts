@@ -1,0 +1,38 @@
+// Video subtitles: SRT in and out keep the times and the text.
+import { describe, expect, test } from "vitest";
+import { fromSrt, newCue, toSrt } from "@/lib/subs";
+
+describe("SRT", () => {
+  test("written with times to the millisecond, title, text and name, role on their own lines", () => {
+    const c = { ...newCue(1.25, 3.5, "Tere"), title: "Pealkiri", name: "Mari", role: "Toimetaja" };
+    expect(toSrt([c])).toBe("1\n00:00:01,250 --> 00:00:03,500\nPealkiri\nTere\nMari, Toimetaja\n");
+  });
+
+  test("read back: times and text, in time order, tags removed", () => {
+    const srt = "2\n00:00:05,000 --> 00:00:06,000\nTeine\n\n1\n00:00:01,000 --> 00:00:02,500\n<i>Esimene</i>\nrida kaks\n";
+    const cues = fromSrt(srt);
+    expect(cues.map((c) => [c.start, c.end, c.text])).toEqual([
+      [1, 2.5, "Esimene\nrida kaks"],
+      [5, 6, "Teine"],
+    ]);
+  });
+
+  test("a broken block is skipped", () => {
+    expect(fromSrt("1\nno time here\n\n2\n00:00:02,000 --> 00:00:01,000\nbackwards\n")).toEqual([]);
+  });
+});
+
+import { exampleCues } from "@/lib/subs";
+describe("examples", () => {
+  test("at least 2.5 s each, inside the video, in time order", () => {
+    for (const d of [3, 8, 20, 60]) {
+      const cues = exampleCues(d);
+      expect(cues.length).toBe(Math.max(1, Math.min(6, Math.floor(d / 2.5))));
+      for (const c of cues) {
+        expect(c.end - c.start).toBeGreaterThanOrEqual(Math.min(2.3, d - 0.2));
+        expect(c.start).toBeGreaterThanOrEqual(0);
+        expect(c.end).toBeLessThanOrEqual(d);
+      }
+    }
+  });
+});
