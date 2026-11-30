@@ -232,7 +232,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
   const bgFile = draft.files[c.background];
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+    <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
         <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
           <ArrowLeft className="size-4" />
@@ -323,9 +323,9 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
       </header>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
-        <div className="mx-auto w-full max-w-[1600px] px-4">
+        <div className="w-full px-3">
 
-          <div className="pb-24 pt-4">
+          <div className="pb-3 pt-3">
             {/* v2 (docs/REDESIGN.md), the same frame as the articles banner: pictures left, the banner on a desk in the middle, settings in tabs right. */}
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[400px_minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
               <div data-quick-hidden={quick || undefined} className={quick ? "hidden" : "order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1"}>

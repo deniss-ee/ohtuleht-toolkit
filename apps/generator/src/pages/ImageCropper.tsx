@@ -174,7 +174,7 @@ export function ImageCropper({ onBack }: { onBack: () => void }) {
         </>
       }
     >
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-24 pt-4">
+    <div className="w-full space-y-4 px-3 pb-3 pt-3">
       <p className="text-muted-foreground">{t.intro}</p>
 
       <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { open(e.target.files?.[0]); e.target.value = ""; }} />

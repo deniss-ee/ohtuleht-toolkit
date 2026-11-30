@@ -213,7 +213,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
         </>
       }
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-4">
+      <div className="w-full px-3 pb-3 pt-3">
         {/* v2 (docs/REDESIGN.md), the same frame as the other editors: the pictures left, the loop on a desk in the middle, settings in tabs right. */}
         <div className={EDITOR_GRID}>
           <div className={DESK_CLASS} style={DESK_STYLE}>

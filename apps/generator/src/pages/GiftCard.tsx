@@ -197,7 +197,7 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
         </>
       }
     >
-      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-24 pt-4">
+      <div className="w-full space-y-4 px-3 pb-3 pt-3">
         <p className="text-muted-foreground">{t.intro}</p>
         {/* v2: the card on the desk on the left, the form on the right, as in the editors; on a phone the form comes first */}
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">

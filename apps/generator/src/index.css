@@ -264,3 +264,10 @@
 [data-slot="textarea"][aria-invalid="true"] {
   border-color: var(--destructive);
 }
+
+/* A full-screen editor or tool covers the page: the page behind it does not scroll and keeps no space for its scrollbar,
+   so the editor reaches both edges of the screen evenly. */
+html:has(.ol-fullscreen) {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+}
