@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Duplicate a slide
+
+- Image slider (desktop and mobile): a **Duplicate** button on every slide adds a copy right after it with the same picture and link, without uploading the picture again. A picture used by several slides goes into the zip once.
+
 ### New look (v2, test copy at /v2/)
 
 - A soft grey ground with white panels that float slightly; red only on the main action; small lift on hover (off when the system asks for less motion). See `docs/REDESIGN.md`.
