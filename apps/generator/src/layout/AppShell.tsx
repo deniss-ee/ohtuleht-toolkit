@@ -79,14 +79,14 @@ export function Toggles() {
 export function AppShell({ page, onNavigate, children }: { page: PageId; onNavigate: (id: PageId) => void; children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-30 border-t-[3px] border-b border-t-primary border-b-foreground/[0.06] bg-background">
+      <header className="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background">
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:px-6">
           {/* The brand: the red wordmark (packages/brand), right on both grounds (near white and near black, brand.json usage); a click goes Home */}
           <button type="button" onClick={() => onNavigate("home")} aria-label={ui.logoHome} title={ui.logoHome} className="-mx-1 rounded-md px-1 py-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <img src={wordmark} alt="" width={105} height={20} className="block h-5 w-auto" />
           </button>
           <nav aria-label={ui.mainNav} className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:px-0">
-            <div className="inline-flex gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
+            <div className="inline-flex gap-0.5 rounded-full bg-foreground/[0.06] p-1">
               {nav.map((item) => (
                 <NavButton key={item.id} item={item} active={item.id === page} onSelect={onNavigate} />
               ))}
