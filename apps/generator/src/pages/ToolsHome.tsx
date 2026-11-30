@@ -6,7 +6,7 @@ import { tools as t, type ToolInfo } from "@/content";
 // Start screen of the Tools section: one tile per tool.
 export function ToolsHome({ onOpen }: { onOpen: (id: ToolInfo["id"]) => void }) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader icon={Wrench} title={t.title} intro={t.intro} />
       {/* v2: the same tiles with a drawing as on the first screen */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">

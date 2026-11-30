@@ -284,7 +284,7 @@ function Logos() {
 
 export function BrandManual({ tab, onTab }: { tab: BrandTab; onTab: (t: BrandTab) => void }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader icon={Palette} title={t.title} intro={t.intro} />
       <Tabs value={tab} onValueChange={(v) => onTab(v as BrandTab)}>
         <TabsList>

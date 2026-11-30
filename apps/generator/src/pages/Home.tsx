@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
+import { ArrowRight, Clapperboard, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
 import { ContinueCard } from "@/components/editor/ContinueCard";
 import { OpenZipCard } from "@/components/editor/OpenZipCard";
-import { PictureTile } from "@/components/editor/BannerPicture";
+import { BannerPicture, PictureTile } from "@/components/editor/BannerPicture";
 import { Input } from "@/components/ui/input";
-import { home as t, nav, ui, type PageId, type ToolInfo } from "@/content";
+import { brandManual, contentMarketing, guide, home as t, nav, tools, type PageId, type ToolInfo } from "@/content";
 import type { BrandTab } from "@/lib/route";
 import type { SavedInfo } from "@/lib/saved";
 
@@ -57,58 +57,98 @@ export function Home({ saved, onContinue, onDiscard, onGo, onUpload }: { saved: 
   }, []);
   const q = query.trim().toLowerCase();
   const groups = t.groups.map((g) => ({ ...g, items: q ? g.items.filter((i) => `${i.name} ${i.text}`.toLowerCase().includes(q)) : g.items })).filter((g) => g.items.length > 0);
-  // v2 (docs/REDESIGN.md): every group as tiles with a small drawing of what it makes; continue, open a zip and the tips on the right.
+  // Home is the way into the four sections, not a copy of them (v2 feedback): one card per section with its own short list of
+  // what is inside. A search shows the matching banners and tools from every section as tiles.
+  const sections: { page: PageId; picture: string; title: string; intro: string; groups: string[] }[] = [
+    { page: "content", picture: "articles-1250x400", title: contentMarketing.title, intro: contentMarketing.intro, groups: ["banners"] },
+    { page: "tools", picture: "image-cropper", title: tools.title, intro: tools.intro, groups: ["pictures", "marketing"] },
+    { page: "brand", picture: "colours", title: brandManual.title, intro: brandManual.intro, groups: ["brand"] },
+    { page: "guide", picture: "guide", title: guide.title, intro: guide.intro, groups: ["guide"] },
+  ];
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0 space-y-8">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
-          <p className="text-muted-foreground">{t.intro}</p>
-        </div>
-
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input ref={box} type="search" aria-label={t.search} className="h-11 rounded-xl bg-card pl-10 shadow-panel" placeholder={t.searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-        {q && groups.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>}
-
-        {groups.map((g) => (
-          <section key={g.title} aria-labelledby={`home-${g.id}`} className="space-y-3">
-            <div>
-              <h2 id={`home-${g.id}`} className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                {g.title}
-              </h2>
-              {g.text && <p className="text-sm text-muted-foreground">{g.text}</p>}
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {g.items.map((i) => {
-                const item = ITEMS[i.id];
-                if (!item) return null;
-                const off = nav.find((n) => n.id === item.to.page)?.ready === false;
-                return <PictureTile key={i.id} id={i.id} title={i.name} text={i.text} disabled={off} soon={ui.soon} onOpen={() => onGo(item.to)} />;
-              })}
-            </div>
-          </section>
-        ))}
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
+        <p className="text-muted-foreground">{t.intro}</p>
       </div>
 
-      <aside className="order-first min-w-0 space-y-4 lg:order-none lg:sticky lg:top-20">
+      <div className="grid gap-4 md:grid-cols-2">
         {saved && <ContinueCard saved={saved} onContinue={onContinue} onDiscard={onDiscard} />}
         <OpenZipCard onUpload={onUpload} />
-        <section aria-labelledby="home-tips" className="hidden rounded-xl bg-card p-5 shadow-panel ring-1 ring-foreground/[0.07] lg:block">
-          <h2 id="home-tips" className="mb-3 flex items-center gap-2 font-semibold">
-            <Lightbulb className="size-4 text-muted-foreground" aria-hidden /> {t.tipsTitle}
-          </h2>
-          <ul className="grid gap-2 text-sm">
-            {t.tips.map((tip) => (
-              <li key={tip} className="flex gap-2">
-                <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                {tip}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </aside>
+      </div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input ref={box} type="search" aria-label={t.search} className="h-11 rounded-xl bg-card pl-10 shadow-panel" placeholder={t.searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+
+      {q ? (
+        groups.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {groups.flatMap((g) =>
+              g.items.map((i) => {
+                const item = ITEMS[i.id];
+                if (!item) return null;
+                return <PictureTile key={i.id} id={i.id} title={i.name} text={i.text} onOpen={() => onGo(item.to)} />;
+              }),
+            )}
+          </div>
+        )
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {sections.map((sec) => {
+            const off = nav.find((n) => n.id === sec.page)?.ready === false;
+            const items = t.groups.filter((g) => sec.groups.includes(g.id)).flatMap((g) => g.items);
+            return (
+              <section key={sec.page} className="flex flex-col gap-3 rounded-xl bg-card p-3 shadow-panel ring-1 ring-foreground/[0.07]">
+                <button type="button" disabled={off} onClick={() => onGo({ page: sec.page })} className="group grid gap-3 rounded-lg text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-center">
+                  <BannerPicture id={sec.picture} />
+                  <span className="grid gap-1 px-1">
+                    <span className="flex items-center gap-1.5 text-lg font-semibold">
+                      {sec.title}
+                      <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                    </span>
+                    <span className="text-sm text-muted-foreground">{sec.intro}</span>
+                  </span>
+                </button>
+                {items.length > 1 && (
+                  <ul className="flex flex-wrap gap-1.5 px-1 pb-1" aria-label={sec.title}>
+                    {items.map((i) => {
+                      const item = ITEMS[i.id];
+                      if (!item) return null;
+                      const Icon = item.icon;
+                      return (
+                        <li key={i.id}>
+                          <button type="button" onClick={() => onGo(item.to)} title={i.text} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground ring-1 ring-foreground/[0.06] transition-colors hover:bg-card hover:shadow-panel focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                            <Icon className="size-3.5 text-muted-foreground" aria-hidden />
+                            {i.name}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      <section aria-labelledby="home-tips" className="rounded-xl bg-card p-5 shadow-panel ring-1 ring-foreground/[0.07]">
+        <h2 id="home-tips" className="mb-3 flex items-center gap-2 font-semibold">
+          <Lightbulb className="size-4 text-muted-foreground" aria-hidden /> {t.tipsTitle}
+        </h2>
+        <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          {t.tips.map((tip) => (
+            <li key={tip} className="flex gap-2">
+              <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              {tip}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

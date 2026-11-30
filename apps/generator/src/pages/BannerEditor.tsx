@@ -24,6 +24,7 @@ import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/lib/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
+import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 
 const BUDGET_KB = 100;
 
@@ -244,7 +245,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
         <div className="mx-auto w-full max-w-[1600px] px-4">
 
           <div className="pb-24 pt-4">
@@ -374,7 +375,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
             <BookmarkletDialog open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
 
               {/* The desk: the banner in the middle, on a dotted ground; it stays in view while the lists scroll. */}
-              <div className={`order-1 min-w-0 rounded-xl p-3 lg:order-none lg:col-span-2 lg:row-start-1 xl:sticky xl:top-3 xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1 ${pinned ? "max-xl:sticky max-xl:top-0 max-xl:z-20 max-xl:bg-background" : ""}`} style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
+              <div className={`order-1 min-w-0 rounded-xl p-3 lg:order-none lg:col-span-2 lg:row-start-1 xl:sticky xl:top-3 xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1 ${pinned ? "max-xl:sticky max-xl:top-0 max-xl:z-20 max-xl:bg-background" : ""}`}>
             <Preview draft={draft} pinned={pinned} onPin={setPinned} onAddArticles={() => goTo("paste")} onTryExample={loadExample} working={working === "example"} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
 

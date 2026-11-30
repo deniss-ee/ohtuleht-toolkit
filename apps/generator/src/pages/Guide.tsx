@@ -131,7 +131,7 @@ export function Guide({ topic, step, onTopic }: { topic: string | null; step: nu
     const count = FIRST_DAYS.filter((f) => done.has(f.id)).length;
     return (
       <ValuesProvider value={values}>
-        <div className="mx-auto max-w-5xl space-y-6">
+        <div className="space-y-6">
           <PageHeader icon={BookOpen} title={t.title} intro={t.intro} />
 
           <section aria-label={t.startHere} className="rounded-2xl border bg-card p-5 shadow-xs">
