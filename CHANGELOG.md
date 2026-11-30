@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Title logos in the brand manual
+
+- Brand manual, Logos: **Our titles**, the logos of the 15 magazines and puzzle books, each in colour, white and black: SVG and PNG made on the spot in the brand red, and **Print files**, the design team's zip with the CMYK PDF for print (kept on the GitHub release `title-logos`, not in git).
+
 ### Brand in the top bar
 
 - The **Õhtuleht wordmark** (red, from `packages/brand`) instead of the "ÕL Toolkit" badge; a click on it goes Home.
