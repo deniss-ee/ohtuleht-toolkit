@@ -15,11 +15,13 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 1. Drop a video on the page (or choose one). MP4, MOV or WebM.
 2. Play it; stop where someone starts speaking and press **Add subtitle** (or **N**, or double-click the timeline). A subtitle is 3 seconds, or until the next one.
 3. Type the text. Open a subtitle (the arrow) for the optional **title** (red bar), **name** and **role** (chips under the text) and exact start and end times.
-4. On the timeline: drag a block to move it, drag its ends to make it longer or shorter, click to jump. The sound wave shows where people speak. Zoom with the slider.
-5. Right column: **animation** (rise as in the design, fade, none), **place** (lower part or middle), the **Õ mark** on or off, and the **quality**.
-6. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
+4. On the timeline: drag a block to move it, drag its ends to make it longer or shorter; the edges snap to the playhead and to the other subtitles. Press and drag on the time marks or the red playhead to move through the video. The sound wave shows where people speak. Zoom with the slider. **Split** (or S) cuts the subtitle under the playhead in two.
+5. **On the video: drag a subtitle to put it somewhere else.** That subtitle keeps its own place (open it for **Back to the usual place**). The chosen subtitle has a dashed frame while the video is paused. A click elsewhere on the video plays or pauses.
+6. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
+7. Right column: **animation** (rise as in the design, fade, none), **place** (lower part or middle), the **Õ mark** on or off, and the **quality**.
+8. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
 
-Keys: Space play or pause, N new subtitle, Delete remove the chosen one, arrows one second (Shift: a tenth).
+Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving and dragging; typing in a field has the field's own undo.
 
 The subtitles and the look are **kept in the browser for each video** (by file name and size): opening the same video again brings them back. The video itself is never stored.
 

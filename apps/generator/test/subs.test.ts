@@ -21,3 +21,18 @@ describe("SRT", () => {
     expect(fromSrt("1\nno time here\n\n2\n00:00:02,000 --> 00:00:01,000\nbackwards\n")).toEqual([]);
   });
 });
+
+import { exampleCues } from "@/lib/subs";
+describe("examples", () => {
+  test("at least 2.5 s each, inside the video, in time order", () => {
+    for (const d of [3, 8, 20, 60]) {
+      const cues = exampleCues(d);
+      expect(cues.length).toBe(Math.max(1, Math.min(6, Math.floor(d / 2.5))));
+      for (const c of cues) {
+        expect(c.end - c.start).toBeGreaterThanOrEqual(Math.min(2.3, d - 0.2));
+        expect(c.start).toBeGreaterThanOrEqual(0);
+        expect(c.end).toBeLessThanOrEqual(d);
+      }
+    }
+  });
+});

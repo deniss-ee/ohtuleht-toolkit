@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 ### Video subtitles (new tool in Tools)
 
 - Put a short video in, place subtitle cards on a timeline (sound wave, drag to move, drag the ends to resize, double-click to add), see them live on the video, and download a small MP4 with the subtitles in the picture. Made in the browser with WebCodecs (Mediabunny), nothing uploaded; H.264 at 2.25 Mbit/s (our HandBrake setting) or 4 Mbit/s, at most 1080 px on the short side, AAC sound copied. The card and its animation follow the Figma design (`subs-1`), with the Õ watermark. SRT out and in. The subtitles are kept in the browser for each video. See `docs/VIDEO-SUBTITLES.md`.
+- Drag a subtitle on the video to place it (dashed frame on the chosen one); drag the playhead or the time marks to move through the video; edges snap; Split (S); undo and redo (Ctrl+Z, Ctrl+Shift+Z); **Try examples** with every kind of card in different places. The timeline sits right under the video.
 
 ### Full size, slider background
 

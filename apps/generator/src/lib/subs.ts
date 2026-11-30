@@ -12,6 +12,10 @@ export interface Cue {
   text: string; // white box: what is said
   name: string; // dark chip (optional)
   role: string; // grey chip next to the name (optional)
+  // Its own place, dragged on the video: the card's left edge and bottom edge as a share of the video's width and height.
+  // Not set: the place of the look (lower part or middle).
+  x?: number;
+  y?: number;
 }
 
 export type Motion = "rise" | "fade" | "none";
@@ -111,8 +115,8 @@ function wrap(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
 // The parts of one card, placed for a video of width w and height h.
 function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook): Block[] {
   const k = Math.min(w, h) / 1080;
-  const left = D.left * k;
-  const maxW = Math.min(D.maxWidth * k, w - 2 * left);
+  const left = cue.x !== undefined ? cue.x * w : D.left * k;
+  const maxW = Math.min(D.maxWidth * k, w - D.left * k - left);
   const make = (kind: Block["kind"], text: string, size: number, lh: number, padX: number, padY: number, bg: string, color: string, weight: number, fill: boolean, limit = maxW): Block | null => {
     if (!text.trim()) return null;
     ctx.font = `${weight} ${size * k}px ${SUB_FONT}`;
@@ -126,13 +130,17 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
   const text = make("text", cue.text, D.textSize, 1.5, 32, 48, COLORS.white, COLORS.ink, 500, false);
   const name = make("name", cue.name, D.chipSize, 1.25, 32, 32, COLORS.name, COLORS.white, 500, false, maxW * 0.6);
   const role = make("role", cue.role, D.chipSize, 1.25, 32, 32, COLORS.role, COLORS.white, 500, false, maxW * 0.6);
+  if (name) name.x = left;
+  if (role) role.x = left;
+  if (title) title.x = left;
+  if (text) text.x = left;
   // The title bar and the text box are as wide as the wider of them (the design aligns them); chips fit their text.
   const boxW = Math.max(title?.w ?? 0, text?.w ?? 0);
   if (title) title.w = boxW;
   if (text) text.w = boxW;
   if (name && role) role.x = name.x + name.w;
   // Stack upwards from the bottom line: chips, gap, text, title.
-  const bottom = look.place === "middle" ? h / 2 + 200 * k : h - D.bottom * k * (h > w ? 1 : 0.5);
+  const bottom = cue.y !== undefined ? cue.y * h : look.place === "middle" ? h / 2 + 200 * k : h - D.bottom * k * (h > w ? 1 : 0.5);
   let y = bottom;
   const chips = [name, role].filter((b): b is Block => !!b);
   if (chips.length) {
@@ -150,6 +158,17 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
     title.y = y;
   }
   return [title, text, name, role].filter((b): b is Block => !!b);
+}
+
+// The box around a card at rest, in video pixels (null when the subtitle has nothing to show).
+export function cueBounds(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook) {
+  const blocks = layout(ctx, cue, w, h, look);
+  if (!blocks.length) return null;
+  const x = Math.min(...blocks.map((b) => b.x));
+  const y = Math.min(...blocks.map((b) => b.y));
+  const r = Math.max(...blocks.map((b) => b.x + b.w));
+  const bot = Math.max(...blocks.map((b) => b.y + b.h));
+  return { x, y, w: r - x, h: bot - y };
 }
 
 // ---- drawing ----
@@ -262,4 +281,21 @@ export function outputSize(w: number, h: number) {
   const k = Math.min(1, MAX_SHORT_SIDE / Math.min(w, h));
   const even = (n: number) => Math.max(2, Math.round((n * k) / 2) * 2);
   return { width: even(w), height: even(h) };
+}
+
+// ---- examples ----
+// Every kind of card the design allows, spread over the video and in different places, to see and copy what works.
+export function exampleCues(duration: number): Cue[] {
+  const kinds: Omit<Cue, "id" | "start" | "end">[] = [
+    { title: "Kahtlased valikud", text: "Olles teinud terve oma karjääri küsitletavaid valikuid, otsustas endine ajakirjanik juuksurisse minna.", name: "Küsitletav Kristofer", role: "Ettevõtja" },
+    { title: "", text: "Me ei osanud arvata, et see nii kiiresti juhtub.", name: "Mari Maasikas", role: "" },
+    { title: "", text: "Ainult tekst: lühike lause, mida inimene ütleb.", name: "", role: "" },
+    { title: "Täna Tallinnas", text: "", name: "", role: "", y: 0.3 },
+    { title: "", text: "Nimi ja amet ilma pealkirjata, kaart on keskel.", name: "Jaan Tamm", role: "Arst", y: 0.62 },
+    { title: "Pealkiri ja tekst", text: "Ilma nimeta: kui räägib toimetaja või kõlab taustatekst.", name: "", role: "" },
+  ];
+  // At least 2.5 s each (a full card takes 1.25 s to come in): a short video gets the first, most useful kinds; a longer one all six.
+  const n = Math.max(1, Math.min(kinds.length, Math.floor(duration / 2.5)));
+  const slot = duration / n;
+  return kinds.slice(0, n).map((k, i) => ({ ...k, id: newId(), start: +(i * slot + 0.1).toFixed(2), end: +Math.min(duration, (i + 1) * slot - 0.1).toFixed(2) }));
 }
