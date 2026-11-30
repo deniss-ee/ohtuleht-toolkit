@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Copy, Download, Eye, FileArchive, Info, Palette, Shapes, Type } from "lucide-react";
 import { toast } from "sonner";
-import { brand, contrastRatio, formatColor, safeZone, textOnStep, tokensCss, tokensJson, tokensTailwind, wcagLevel, type ColorFormat, type LogoVariant } from "@ohtuleht/brand";
+import { brand, contrastRatio, formatColor, safeZone, textOnStep, tokensCss, tokensJson, tokensTailwind, wcagLevel, type ColorFormat, type LogoVariant, type Title } from "@ohtuleht/brand";
 import { PageHeader } from "@/components/editor/PageHeader";
 import { Fonts } from "@/pages/BrandFonts";
 import { BrandEye } from "@/pages/BrandEye";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { brandManual as t } from "@/content";
-import { logoBox, logoFileName, logoPng, logoSvg, logoZip, svgDataUrl } from "@/lib/logos";
+import { brandTitles, logoBox, logoFileName, logoPng, logoSvg, logoZip, svgDataUrl, TITLE_VARIANTS, titleFileName, titlePng, titlePrintUrl, titleSvg, titleUrl, type TitleVariant } from "@/lib/logos";
 import type { BrandTab } from "@/lib/route";
 import { copyText } from "@/lib/clipboard";
 import { download } from "@/lib/zip";
@@ -208,6 +208,51 @@ function LogoCard({ logo, withSafeZone, pixelWidth, background }: { logo: LogoVa
   );
 }
 
+// One title (magazine or puzzle book): its logo in colour, white or black, made here as SVG or PNG, and the design team's print files.
+function TitleCard({ title, pixelWidth, background }: { title: Title; pixelWidth: number; background: string }) {
+  const [v, setV] = useState<TitleVariant>("colour");
+  const [busy, setBusy] = useState(false);
+  const outHeight = Math.round((pixelWidth * title.height) / title.width);
+  const run = async (make: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await make();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.pngFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="h-full gap-0 py-0">
+      {/* the white version on the dark grey of the brand rules, the others on white */}
+      <div className="m-3 mb-0 flex h-32 items-center justify-center overflow-hidden rounded-xl p-5" style={{ background: v === "white" ? "#464649" : "#ffffff" }}>
+        <img src={titleUrl(title, v)} alt={title.name} className="max-h-full max-w-full object-contain" />
+      </div>
+      <CardHeader className="px-4 pt-3">
+        <CardTitle>{title.name}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 px-4 pb-3 pt-2">
+        <Segmented label={t.variant} options={TITLE_VARIANTS.map((id) => ({ id, label: t.variants[id] }))} value={v} onChange={setV} />
+        <p className="text-xs text-muted-foreground">{t.sizeInfo(title.width, title.height)}</p>
+      </CardContent>
+      <CardFooter className="mt-auto flex flex-wrap gap-2 px-4 py-3">
+        <Button size="sm" className="gap-2" disabled={busy} onClick={() => run(async () => download(new Blob([await titleSvg(title, v)], { type: "image/svg+xml" }), titleFileName(title, v, "svg")))}>
+          <Download className="size-4" /> SVG
+        </Button>
+        <Button size="sm" variant="outline" className="gap-2" disabled={busy} onClick={() => run(async () => download(await titlePng(title, v, pixelWidth, bgColor(background)), titleFileName(title, v, "png", pixelWidth)))}>
+          <Download className="size-4" /> PNG {pixelWidth}×{outHeight}
+        </Button>
+        <Button size="sm" variant="outline" className="gap-2" asChild>
+          <a href={titlePrintUrl(title)} title={t.printFilesHint} download>
+            <FileArchive className="size-4" /> {t.printFiles}
+          </a>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
 function Logos() {
   const [safe, setSafe] = useState(false);
   const [width, setWidth] = useState(512);
@@ -278,6 +323,18 @@ function Logos() {
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         {t.clearSpaceNote}
       </p>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">{t.titlesHeading}</h2>
+          <p className="max-w-3xl text-sm text-muted-foreground">{t.titlesIntro}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brandTitles.map((x) => (
+            <TitleCard key={x.id} title={x} pixelWidth={pixelWidth} background={background} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
