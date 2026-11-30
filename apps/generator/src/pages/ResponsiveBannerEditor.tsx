@@ -329,7 +329,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
           <div className={DESK_CLASS} style={DESK_STYLE}>
             <Preview draft={draft} safe={safe} onSafe={setSafe} onTryExample={loadExample} working={working > 0} />
           </div>
-          <div className="order-3 min-w-0 space-y-5 lg:order-none lg:col-start-3 lg:row-start-1">
+          <div className="order-3 min-w-0 space-y-5 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1">
             <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
               <ScanLine className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.howItWorks}
             </p>
@@ -348,7 +348,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
             </Section>
           </div>
 
-          <div className="order-2 min-w-0 space-y-4 lg:order-none lg:col-start-1 lg:row-start-1">
+          <div className="order-2 min-w-0 space-y-4 lg:order-none lg:col-start-1 lg:row-start-2 xl:row-start-1">
             <SettingsTabs ids={VERSION_TABS} labels={t.settingsTab} tab={tab} onTab={setTab} label={t.settingsTabs} />
             {(["small", "large"] as VersionName[]).map((n) => (
               <div key={n} data-tab-panel={n} className={tab === n ? "" : "hidden"}>

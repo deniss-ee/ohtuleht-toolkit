@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### v2 look, round 2
+
+- **Editors on laptops:** three columns only from 1280 px wide. From 1024 to 1279 px the banner is full width on top and the list and the settings sit in two columns under it (three columns there left the banner about 200 px wide).
+- **Tabs** everywhere (brand manual, preview light/dark, editor switches) are the pill switch of the top bar; the active tab used the page colour and almost disappeared on the grey ground.
+- **Brand manual:** the format choice (HEX, RGB ...) is a pill switch instead of red buttons.
+- **Guide:** the topic cards are clickable as a whole and lift on hover, with "Open →" instead of a red button on every card.
+- Dark mode checked on Home, Content marketing, Tools, the brand manual, the guide and the articles editor.
+
 ### Duplicate a slide
 
 - Image slider (desktop and mobile): a **Duplicate** button on every slide adds a copy right after it with the same picture and link, without uploading the picture again. A picture used by several slides goes into the zip once.

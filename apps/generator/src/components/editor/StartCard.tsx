@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, type LucideIcon } from "lucide-react";
 import { IconChip, type Tone } from "@/components/editor/IconChip";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-// The card of every start screen (Home, Content marketing, Tools): icon, title and text, optional small labels,
-// and one button in a band at the bottom. All buttons have the same width and sit at the same place in every card,
-// so the rows line up. The whole card is clickable; the button is the way in for keyboard users.
+// A card that is a way in (v2, docs/REDESIGN.md; the Guide topics): icon, title and text, optional small labels, and "Open →" at the bottom.
+// The whole card is the button and lifts a little on hover, like the tiles of the start screens; no red button on every card
+// (red stays for the main action of a screen). `variant` is kept for old callers and no longer changes the look.
 export function StartCard({
   icon,
   title,
@@ -15,7 +13,6 @@ export function StartCard({
   badges,
   action,
   onAction,
-  variant = "default",
   tone = "red",
   disabled,
   extra,
@@ -32,31 +29,27 @@ export function StartCard({
   extra?: ReactNode; // anything the card needs besides the button (for example a hidden file input)
 }) {
   return (
-    <Card className={disabled ? "h-full opacity-60" : "h-full cursor-pointer transition-colors hover:bg-muted/40"} onClick={disabled ? undefined : onAction}>
-      <CardHeader>
-        <div className="flex items-start gap-3">
-          <IconChip icon={icon} tone={disabled ? "ink" : tone} />
-          <div className="min-w-0">
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{text}</CardDescription>
-          </div>
-        </div>
-      </CardHeader>
+    <button type="button" disabled={disabled} onClick={onAction} className="ol-lift flex h-full flex-col gap-3 rounded-xl bg-card p-4 text-left shadow-panel ring-1 ring-foreground/[0.07] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60">
+      <span className="flex items-start gap-3">
+        <IconChip icon={icon} tone={disabled ? "ink" : tone} />
+        <span className="grid min-w-0 gap-0.5">
+          <span className="font-semibold">{title}</span>
+          <span className="text-sm text-muted-foreground">{text}</span>
+        </span>
+      </span>
       {badges && badges.length > 0 && (
-        <CardContent className="flex flex-wrap gap-2">
-          {badges.map((b, i) => (
-            <Badge key={b} variant={i === 0 ? "secondary" : "outline"}>
+        <span className="flex flex-wrap gap-1.5">
+          {badges.map((b) => (
+            <Badge key={b} variant="secondary" className="font-normal">
               {b}
             </Badge>
           ))}
-        </CardContent>
+        </span>
       )}
-      <CardFooter className="mt-auto">
-        <Button className="min-w-40" variant={disabled ? "secondary" : variant} disabled={disabled}>
-          {action}
-        </Button>
-        {extra}
-      </CardFooter>
-    </Card>
+      <span className="mt-auto flex items-center gap-1 text-sm font-medium text-muted-foreground">
+        {action} {!disabled && <ArrowRight className="size-3.5" aria-hidden />}
+      </span>
+      {extra}
+    </button>
   );
 }
