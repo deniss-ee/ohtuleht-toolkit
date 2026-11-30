@@ -39,6 +39,7 @@ Pick what you need. New to the project? Read the first group in order.
 | Movie banner | [MOVIE-BANNER.md](MOVIE-BANNER.md) |
 | Article scraper, Picture link converter, Tracking links | [MARKETING-TOOLS.md](MARKETING-TOOLS.md) |
 | Gift card (A4 PDF and e-mail picture, logos of all titles) | [GIFT-CARD.md](GIFT-CARD.md) |
+| Video subtitles (subtitles on a timeline, small MP4, made in the browser) | [VIDEO-SUBTITLES.md](VIDEO-SUBTITLES.md) |
 | Article bookmarks | [BOOKMARKLET.md](BOOKMARKLET.md) |
 | Email signature | [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) |
 | Brand manual (colours, logos, fonts) | [BRAND-MANUAL.md](BRAND-MANUAL.md) |

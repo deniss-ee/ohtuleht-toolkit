@@ -244,3 +244,23 @@
     transform: none;
   }
 }
+
+/* Studio look (docs/REDESIGN.md round 3), the whole site: fields without outlines, a soft fill instead; the red ring only on the field in use. */
+[data-slot="input"],
+[data-slot="textarea"] {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+  box-shadow: none;
+}
+[data-slot="input"]:hover,
+[data-slot="textarea"]:hover {
+  background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible {
+  border-color: var(--ring);
+}
+[data-slot="input"][aria-invalid="true"],
+[data-slot="textarea"][aria-invalid="true"] {
+  border-color: var(--destructive);
+}

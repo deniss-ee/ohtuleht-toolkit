@@ -27,7 +27,7 @@ export function Section({ title, description, icon, tone, children, className }:
 // Closed by default: advanced settings stay out of the way for people who do not need them.
 export function Collapsible({ title, description, icon, tone, children, className }: { title: string; description: string; icon: LucideIcon; tone: Tone; children: ReactNode; className?: string }) {
   return (
-    <details className={`group rounded-xl border bg-card ${className ?? ""}`}>
+    <details className={`group rounded-2xl bg-card ${className ?? ""}`}>
       <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
         <IconChip icon={icon} tone={tone} />
         <div className="flex-1">
@@ -36,7 +36,7 @@ export function Collapsible({ title, description, icon, tone, children, classNam
         </div>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground group-open:rotate-90" />
       </summary>
-      <div className="space-y-4 border-t p-4">{children}</div>
+      <div className="space-y-4 px-4 pb-4">{children}</div>
     </details>
   );
 }

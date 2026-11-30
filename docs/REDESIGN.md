@@ -27,6 +27,28 @@ The toolkit works, but it looks like a default component library and has grown s
 
 Small details asked about separately (they fit any direction): whole card clickable instead of red "Open" buttons; pictures of the banners on Home; settings in tabs; denser layout; always-dark editors; small motion.
 
+## Round 3: the studio pilot (2026-11-30)
+
+The owner found the look "not modern enough": too many frames, the zoom slider old-fashioned. Tried first on **Video subtitles** only (`studio` option of `ToolShell`), to roll out if liked or roll back with one revert:
+
+- **Dark studio** for the tool, whatever the site theme.
+- **No outlines**: panels are a lighter shade on the ground; fields have a soft fill instead of a border (`.studio` rules in `index.css`), with the red ring only on the field in use.
+- **Pill switches** instead of the boxed choices; short labels, the long hint under them.
+- **Fewer words**: placeholders instead of labels in the subtitle fields; secondary actions as small icon buttons with tooltips.
+- **A toolbar under the video** (round play button, time, split, undo, redo) and a timeline with **− 100 % +** (click the level to fit; Ctrl + scroll zooms), instead of a range slider.
+
+**Result (2026-12-01): liked, rolled out to the whole site in both themes** (the owner liked it most in dark; the forced dark was dropped so the theme switch works). Where the rules live, so they stay in one place:
+
+| Rule | Place |
+|---|---|
+| Panels without outline or shadow | `components/ui/card.tsx` (`Card`, so every `Section`), `Collapsible` in `FormParts.tsx` |
+| Fields with a soft fill, red ring only in use, red edge on a mistake | `index.css`, the `[data-slot="input"]` and `[data-slot="textarea"]` rules |
+| Pill switch for a choice, hint of the chosen option under it | `Choice` in `components/editor/Fields.tsx` |
+| Tabs and settings tabs as the same pill switch | `components/ui/tabs.tsx`, `SettingsTabs.tsx` |
+| Small boxes inside panels, empty states | a soft fill `bg-foreground/[0.04]` instead of `border` (page files) |
+
+Drop zones keep a dashed edge (it says "drop here"). Pictures keep a thin edge where a white picture would melt into a white panel.
+
 ## Votes (step 1)
 
 | Choice | Vote |

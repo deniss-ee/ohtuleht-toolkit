@@ -44,7 +44,7 @@ export function ThemeToggle() {
 export function LangToggle() {
   const lang = useSyncExternalStore(subscribeLang, getLang);
   return (
-    <div role="group" aria-label={ui.language} className="inline-flex h-8 items-center rounded-lg border p-0.5 text-xs font-medium">
+    <div role="group" aria-label={ui.language} className="inline-flex h-8 items-center rounded-full bg-foreground/[0.06] p-0.5 text-xs font-medium">
       <Languages className="mx-1.5 size-3.5 text-muted-foreground" aria-hidden />
       {LANGS.map((l) => (
         <button
@@ -54,7 +54,7 @@ export function LangToggle() {
           title={l.name}
           aria-pressed={lang === l.id}
           onClick={() => setLang(l.id)}
-          className={`h-full rounded-md px-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${lang === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+          className={`h-full rounded-full px-2.5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${lang === l.id ? "bg-foreground/15 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           {l.label}
         </button>

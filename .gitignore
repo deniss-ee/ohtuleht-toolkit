@@ -26,3 +26,4 @@ example-output/
 /banners*/
 
 notes.md
+apps/generator/public/__test-*

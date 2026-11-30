@@ -18,9 +18,9 @@ export function useSettingsTab<T extends string>(ids: readonly T[]) {
 
 export function SettingsTabs<T extends string>({ ids, labels, tab, onTab, label }: { ids: readonly T[]; labels: Record<T, string>; tab: T; onTab: (id: T) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex w-full gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
+    <div role="tablist" aria-label={label} className="inline-flex w-full gap-0.5 rounded-full bg-foreground/[0.06] p-1">
       {ids.map((id) => (
-        <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)} className={`flex-1 rounded-full px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${tab === id ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}>
+        <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)} className={`flex-1 rounded-full px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${tab === id ? "bg-foreground/15 font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           {labels[id]}
         </button>
       ))}

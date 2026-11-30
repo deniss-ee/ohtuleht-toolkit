@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Clapperboard, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
+import { ArrowRight, Captions, Clapperboard, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
 import { ContinueCard } from "@/components/editor/ContinueCard";
 import { OpenZipCard } from "@/components/editor/OpenZipCard";
 import { BannerPicture, PictureTile } from "@/components/editor/BannerPicture";
@@ -31,6 +31,7 @@ const ITEMS: Record<string, { icon: LucideIcon; to: Destination }> = {
   "picture-converter": { icon: Replace, to: { page: "tools", tool: "picture-converter" } },
   "utm-builder": { icon: Link2, to: { page: "tools", tool: "utm-builder" } },
   "gift-card": { icon: Gift, to: { page: "tools", tool: "gift-card" } },
+  "video-subtitles": { icon: Captions, to: { page: "tools", tool: "video-subtitles" } },
   "email-signature": { icon: PenLine, to: { page: "tools", tool: "email-signature" } },
   guide: { icon: BookOpen, to: { page: "guide" } },
   colours: { icon: Palette, to: { page: "brand", tab: "colours" } },
@@ -84,7 +85,7 @@ export function Home({ saved, onContinue, onDiscard, onGo, onUpload }: { saved: 
 
       {q ? (
         groups.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>
+          <p className="rounded-xl bg-foreground/[0.04] p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {groups.flatMap((g) =>

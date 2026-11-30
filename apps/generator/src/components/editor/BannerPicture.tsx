@@ -146,6 +146,26 @@ function drawing(id: string): ReactNode {
           </span>
         </div>
       );
+    case "video-subtitles":
+      // A phone video with the subtitle card of the design: red title bar, white text box, dark name chip; a timeline under it.
+      return (
+        <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+          <div className={`relative aspect-[9/16] w-14 overflow-hidden rounded-md ${photo(1)}`}>
+            <div className="absolute right-1 bottom-3 left-1 grid gap-0.5">
+              <div className="h-1.5 w-3/4 rounded-[1px] bg-primary" />
+              <div className="h-3 rounded-[1px] bg-white" />
+              <div className="h-1.5 w-1/2 rounded-[1px] bg-ink-950" />
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <div className="h-3 rounded-sm bg-foreground/10" />
+            <div className="flex gap-1">
+              <div className="h-3 w-1/3 rounded-sm bg-primary" />
+              <div className="h-3 w-1/4 rounded-sm bg-foreground/60" />
+            </div>
+          </div>
+        </div>
+      );
     case "gift-card":
       return (
         <div className="mx-auto grid aspect-[3/2] w-3/5 content-center justify-items-center gap-1.5 rounded-md bg-card p-2 shadow-panel ring-1 ring-foreground/10">

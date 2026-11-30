@@ -52,7 +52,7 @@ function TitlePicker({ value, onChange }: { value: string; onChange: (id: string
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button id="gc-title" type="button" aria-label={`${t.titleChoose}: ${current.name}`} className="flex w-full items-center gap-3 rounded-lg border bg-background p-2 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+        <button id="gc-title" type="button" aria-label={`${t.titleChoose}: ${current.name}`} className="flex w-full items-center gap-3 rounded-xl bg-foreground/[0.04] p-2 text-left hover:bg-foreground/[0.07] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
           <span className="flex h-12 w-28 shrink-0 items-center justify-center rounded-md bg-white p-1 ring-1 ring-border">
             <img src={logoAddress(current)} alt="" className="max-h-full max-w-full object-contain" />
           </span>
@@ -67,7 +67,7 @@ function TitlePicker({ value, onChange }: { value: string; onChange: (id: string
               <button
                 type="button"
                 aria-pressed={x.id === value}
-                className={`flex h-full w-full flex-col items-center gap-1.5 rounded-lg border p-2 text-center text-xs hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${x.id === value ? "border-primary bg-primary/5" : ""}`}
+                className={`flex h-full w-full flex-col items-center gap-1.5 rounded-xl p-2 text-center text-xs transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${x.id === value ? "bg-primary/[0.08] ring-1 ring-primary/60" : "bg-foreground/[0.04] hover:bg-foreground/[0.07]"}`}
                 onClick={() => {
                   onChange(x.id);
                   setOpen(false);
@@ -295,7 +295,7 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
                 </figure>
               </div>
             ) : (
-              <p className="flex items-center gap-2 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2 rounded-xl bg-foreground/[0.04] p-6 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" /> {t.loading}
               </p>
             )}

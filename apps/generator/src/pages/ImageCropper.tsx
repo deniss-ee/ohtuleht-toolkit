@@ -219,7 +219,7 @@ export function ImageCropper({ onBack }: { onBack: () => void }) {
             <CardContent>
               <div role="radiogroup" aria-label={t.modeTitle} className="space-y-2">
                 {t.modes.map((m) => (
-                  <label key={m.id} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                  <label key={m.id} className="flex cursor-pointer items-start gap-3 rounded-xl bg-foreground/[0.04] p-3 hover:bg-foreground/[0.07] has-checked:bg-primary/[0.08] has-checked:ring-1 has-checked:ring-primary/60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                     <input type="radio" name="fitmode" className="mt-1 accent-primary" checked={state.mode === m.id} onChange={() => update({ mode: m.id as FitMode, zoom: 1, ox: 0, oy: 0 })} />
                     <span>
                       <span className="block text-sm font-medium">{m.name}</span>
@@ -255,7 +255,7 @@ export function ImageCropper({ onBack }: { onBack: () => void }) {
                   { id: "blur", label: t.backgroundBlur },
                   { id: "colour", label: t.backgroundColour },
                 ].map((b) => (
-                  <label key={b.id} className="flex cursor-pointer items-center justify-center rounded-lg border p-2 text-center text-sm has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                  <label key={b.id} className="flex cursor-pointer items-center justify-center rounded-xl bg-foreground/[0.04] p-2 text-center text-sm hover:bg-foreground/[0.07] has-checked:bg-primary/[0.08] has-checked:ring-1 has-checked:ring-primary/60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                     <input
                       type="radio"
                       name="background"
