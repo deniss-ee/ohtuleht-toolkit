@@ -232,7 +232,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                   {c.frames.map((f, i) => {
                     const file = draft.files[f.image];
                     return (
-                      <li key={f.image + i} {...sort.item(i)} className={"flex items-center gap-3 rounded-xl border bg-card p-2 " + DRAG_CLASSES}>
+                      <li key={f.image + i} {...sort.item(i)} className={"flex items-center gap-3 rounded-2xl bg-card p-2 " + DRAG_CLASSES}>
                         {sort.grip(i)}
                         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted-foreground">{i + 1}</span>
                         <ZoomPicture src={file?.dataUrl}>

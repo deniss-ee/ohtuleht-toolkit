@@ -307,14 +307,14 @@ export function ArticleList({
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary/[0.07] p-4">
           <p className="max-w-xl text-sm">{t.firstTime}</p>
           <Button className="gap-2" onClick={onOpenBookmark}>
             <Bookmark className="size-4" /> {t.howToSnippet}
           </Button>
         </div>
 
-        <div className="space-y-2 rounded-lg border border-dashed p-4">
+        <div className="space-y-2 rounded-xl bg-foreground/[0.04] p-4">
           <Label htmlFor="paste">{t.pasteLabel}</Label>
           <Textarea id="paste" rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={t.pastePlaceholder} className="font-mono text-xs" />
           <div className="flex flex-wrap items-center gap-3">

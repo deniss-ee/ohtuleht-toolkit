@@ -37,7 +37,17 @@ The owner found the look "not modern enough": too many frames, the zoom slider o
 - **Fewer words**: placeholders instead of labels in the subtitle fields; secondary actions as small icon buttons with tooltips.
 - **A toolbar under the video** (round play button, time, split, undo, redo) and a timeline with **− 100 % +** (click the level to fit; Ctrl + scroll zooms), instead of a range slider.
 
-If it is liked, the same rules go to the other editors and pages, one pull request each.
+**Result (2026-12-01): liked, rolled out to the whole site in both themes** (the owner liked it most in dark; the forced dark was dropped so the theme switch works). Where the rules live, so they stay in one place:
+
+| Rule | Place |
+|---|---|
+| Panels without outline or shadow | `components/ui/card.tsx` (`Card`, so every `Section`), `Collapsible` in `FormParts.tsx` |
+| Fields with a soft fill, red ring only in use, red edge on a mistake | `index.css`, the `[data-slot="input"]` and `[data-slot="textarea"]` rules |
+| Pill switch for a choice, hint of the chosen option under it | `Choice` in `components/editor/Fields.tsx` |
+| Tabs and settings tabs as the same pill switch | `components/ui/tabs.tsx`, `SettingsTabs.tsx` |
+| Small boxes inside panels, empty states | a soft fill `bg-foreground/[0.04]` instead of `border` (page files) |
+
+Drop zones keep a dashed edge (it says "drop here"). Pictures keep a thin edge where a white picture would melt into a white panel.
 
 ## Votes (step 1)
 

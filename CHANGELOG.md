@@ -4,11 +4,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+Planned as **0.4.0**: the studio look on the whole site and the Video subtitles tool.
+
+### Studio look, the whole site
+
+- **No outlines**: panels, cards and the small boxes inside them are told apart by shade, not by frames; fields have a soft fill and get the red ring only while you type in them (a field with a mistake keeps its red edge).
+- **Pill switches** everywhere: the choices in the editors and tools (one pill switch, the chosen option's hint in one quiet line under it), the tabs, the light / dark switch of the preview, the language switch. Option tiles with a description (Image cropper, Gift card) are soft tiles with a red edge on the chosen one.
+- Empty states are a quiet shaded note instead of a dashed frame; drop zones keep their dashed edge, because you drop things there.
+- **Light and dark** both get the look; the theme switch works in every tool again (the Video subtitles pilot was always dark).
+
 ### Video subtitles (new tool in Tools)
 
 - Put a short video in, place subtitle cards on a timeline (sound wave, drag to move, drag the ends to resize, double-click to add), see them live on the video, and download a small MP4 with the subtitles in the picture. Made in the browser with WebCodecs (Mediabunny), nothing uploaded; H.264 at 2.25 Mbit/s (our HandBrake setting) or 4 Mbit/s, at most 1080 px on the short side, AAC sound copied. The card and its animation follow the Figma design (`subs-1`), with the Õ watermark. SRT out and in. The subtitles are kept in the browser for each video. See `docs/VIDEO-SUBTITLES.md`.
 - Drag a subtitle on the video to place it (dashed frame on the chosen one); drag the playhead or the time marks to move through the video; edges snap; Split (S); undo and redo (Ctrl+Z, Ctrl+Shift+Z); **Try examples** with every kind of card in different places. The timeline sits right under the video.
-- **Studio look (pilot, this tool only):** dark, no outlines (panels and fields are told apart by shade), pill switches, icon buttons with tooltips, a toolbar under the video, and a timeline zoom of − 100 % + with Ctrl + scroll instead of a slider. See `docs/REDESIGN.md`, round 3.
+- Studio look: icon buttons with tooltips, a toolbar under the video, and a timeline zoom of − 100 % + with Ctrl + scroll instead of a slider. **Fits one screen** on a laptop or a zoomed 2K screen: the video takes the height that is left above the toolbar and a lower timeline, the subtitle list scrolls in its own column, and the keys are listed in the timeline header.
 
 ### Full size, slider background
 

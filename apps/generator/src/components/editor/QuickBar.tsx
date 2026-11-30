@@ -20,7 +20,7 @@ export function QuickPanel({ what, facts, onFull, place = "lg:col-start-2 lg:row
         <div className="font-semibold">{t.quickTitle}</div>
       </div>
       <p className="text-sm text-muted-foreground">{what === "articles" ? t.quickArticles : t.quickPictures}</p>
-      <dl className="divide-y rounded-lg border text-sm">
+      <dl className="divide-y divide-foreground/[0.06] rounded-xl bg-foreground/[0.04] text-sm">
         {facts.map((f) => (
           <div key={f.label} className="flex items-baseline justify-between gap-3 px-3 py-2">
             <dt className="shrink-0 text-muted-foreground">{f.label}</dt>

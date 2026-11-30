@@ -473,7 +473,6 @@ export const videoSubs: typeof En.videoSubs = {
   zoomIn: "Suurenda (Ctrl + kerimine)",
   zoomOut: "Vähenda",
   zoomFit: "Kogu video mahub",
-  dragCard: "Lohista subtiitrit, et seda liigutada; klõpsa mujal, et esitada või peatada",
   dragCardHint: "Lohista subtiitrit videol, et see mujale panna. Klõpsa videol, et esitada või peatada.",
   split: "Poolita",
   splitHint: "Poolita esitusjoone kohal olev subtiiter kaheks (S)",

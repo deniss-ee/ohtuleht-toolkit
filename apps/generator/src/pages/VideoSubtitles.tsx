@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { ChevronDown, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
+import { Choice } from "@/components/editor/Fields";
 import { ToolShell, type ToolProblem } from "@/components/editor/ToolShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -299,7 +300,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       readyText={t.readyText}
       doneText={t.doneText}
       busy={progress !== null}
-      studio
       onDownload={() => void saveMp4()}
       onBack={onBack}
       downloadLabel={
@@ -311,7 +311,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     >
       <input ref={fileInput} type="file" accept="video/*" className="sr-only" aria-label={t.choose} onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={srtInput} type="file" accept=".srt,text/plain" className="sr-only" aria-label={t.importSrt} onChange={(e) => { void loadSrt(e.target.files?.[0]); e.target.value = ""; }} />
-      <div className="mx-auto w-full max-w-[1600px] space-y-4 px-4 pb-24 pt-4">
+      <div className="mx-auto w-full max-w-[1600px] space-y-3 px-4 pb-6 pt-3">
         {!info ? (
           <button
             id="video-choose"
@@ -328,14 +328,14 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
           </button>
         ) : (
           <>
-            <div className="grid items-start gap-4 xl:grid-cols-[380px_minmax(0,1fr)_320px]">
+            <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-2 xl:col-start-2 xl:row-start-2">
                 <Timeline duration={duration} time={time} cues={sorted} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
-              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1" title={t.cuesTitle(cues.length)} actions={
+              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto" title={t.cuesTitle(cues.length)} actions={
                 <>
                   <IconButton label={t.importSrt} onClick={() => srtInput.current?.click()}><FileUp className="size-4" /></IconButton>
                   <IconButton label={t.example} onClick={example}><FlaskConical className="size-4" /></IconButton>
@@ -357,11 +357,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               </Panel>
 
               {/* The video with the live subtitles, and its toolbar */}
-              <div className="order-1 min-w-0 space-y-3 xl:order-none xl:col-start-2 xl:row-start-1">
+              <div className="order-1 min-w-0 space-y-2 xl:order-none xl:col-start-2 xl:row-start-1">
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
-                    <video ref={videoRef} src={url} playsInline className="block max-h-[64vh] w-auto max-w-full" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
-                    <canvas ref={canvasRef} width={info.width} height={info.height} title={t.dragCard} className={`absolute inset-0 size-full touch-none ${hover ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onPointerMove={(e) => setHover(!!hitCue(toVideo(e)))} onPointerLeave={() => setHover(false)} />
+                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-20rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
+                    <canvas ref={canvasRef} width={info.width} height={info.height} title={t.dragCardHint} className={`absolute inset-0 size-full touch-none ${hover ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onPointerMove={(e) => setHover(!!hitCue(toVideo(e)))} onPointerLeave={() => setHover(false)} />
                     {progress !== null && (
                       <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-white">
                         <div className="grid w-full max-w-xs gap-3 text-center">
@@ -385,19 +385,17 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <IconButton label={t.redo} onClick={redo}><Redo2 className="size-4" /></IconButton>
                   </div>
                 </div>
-                <p className="text-center text-xs text-muted-foreground">{t.dragCardHint}</p>
               </div>
 
               {/* Look and export */}
-              <div className="order-4 min-w-0 space-y-4 xl:order-none xl:col-start-3 xl:row-start-1">
+              <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
                 <Panel title={t.lookTitle}>
-                  <Pills label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
-                  <Pills label={t.place} value={look.place} options={(["lower", "middle"] as const).map((id) => ({ id, label: t.places[id] }))} onChange={(place) => setLook({ ...look, place })} />
+                  <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
+                  <Choice label={t.place} value={look.place} options={(["lower", "middle"] as const).map((id) => ({ id, label: t.places[id] }))} onChange={(place) => setLook({ ...look, place })} />
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                 </Panel>
                 <Panel title={t.exportTitle}>
-                  <Pills label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
-                  <p className="text-xs text-muted-foreground">{t.qualityHint[quality.id]}</p>
+                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {t.soundNote(info.audio)}</p>}
                   <Button variant="ghost" size="sm" className="-ml-2 gap-2 text-muted-foreground" onClick={() => fileInput.current?.click()}>
                     <Video className="size-4" /> {t.otherVideo}
@@ -406,7 +404,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            <p className="text-center text-xs text-muted-foreground">{t.shortcuts}</p>
           </>
         )}
       </div>
@@ -463,7 +460,7 @@ function CueCard({ cue, index, open, active, duration, onOpen, onChange, onEditS
   );
 }
 
-// Studio parts: a panel without an outline (a soft shade tells it apart), a small icon button with a tooltip, and a pill switch.
+// Studio parts: a panel without an outline (a soft shade tells it apart) and a small icon button with a tooltip.
 function Panel({ title, actions, className = "", children }: { title: string; actions?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
     <section className={`min-w-0 space-y-3 rounded-2xl bg-card p-4 ${className}`}>
@@ -481,21 +478,6 @@ function IconButton({ label, onClick, disabled, className = "", children }: { la
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={`grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35 ${className}`}>
       {children}
     </button>
-  );
-}
-
-function Pills<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <div className="text-sm">{label}</div>
-      <div role="radiogroup" aria-label={label} className="flex w-full gap-0.5 rounded-full bg-foreground/[0.06] p-1">
-        {options.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)} className={`flex-1 rounded-full px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${value === o.id ? "bg-foreground/15 font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -533,15 +515,15 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
     const c = waveRef.current;
     if (!c) return;
     c.width = Math.min(16000, Math.round(width));
-    c.height = 48;
+    c.height = 36;
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, c.width, c.height);
     if (!peaks) return;
     ctx.fillStyle = getComputedStyle(c).color;
     for (let x = 0; x < c.width; x++) {
       const v = peaks[Math.floor((x / c.width) * peaks.length)] ?? 0;
-      const hgt = Math.max(1, v * 44);
-      ctx.fillRect(x, 24 - hgt / 2, 1, hgt);
+      const hgt = Math.max(1, v * 32);
+      ctx.fillRect(x, 18 - hgt / 2, 1, hgt);
     }
   }, [peaks, width]);
 
@@ -606,9 +588,12 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
   };
 
   return (
-    <div className="rounded-2xl bg-card p-3">
-      <div className="mb-2 flex items-center gap-1">
-        <span className="flex-1 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
+    <div className="rounded-2xl bg-card px-3 pt-1.5 pb-3">
+      <div className="mb-1 flex items-center gap-1">
+        <span className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
+        {/* the keys, in the free space of the header, so they need no line of their own */}
+        <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
+        <span className="flex-1 lg:hidden" />
         <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
         <button type="button" title={t.zoomFit} onClick={() => setZoom(1)} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
           {Math.round(zoom * 100)}%
@@ -616,17 +601,17 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
         <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
       </div>
       <div ref={box} className="relative overflow-x-auto overflow-y-hidden rounded-xl bg-foreground/[0.03]">
-        <div className="relative select-none touch-none" style={{ width, height: 136 }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
+        <div className="relative select-none touch-none" style={{ width, height: 104 }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
           {/* time marks */}
-          <div className="absolute inset-x-0 top-0 h-6">
+          <div className="absolute inset-x-0 top-0 h-5">
             {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step).filter((s) => s * pps <= width - 34).map((s) => (
-              <span key={s} className="absolute top-0 h-full border-l border-foreground/10 pl-1 font-mono text-[10px] leading-6 text-muted-foreground" style={{ left: s * pps }}>
+              <span key={s} className="absolute top-0 h-full border-l border-foreground/10 pl-1 font-mono text-[10px] leading-5 text-muted-foreground" style={{ left: s * pps }}>
                 {formatTime(s)}
               </span>
             ))}
           </div>
           {/* sound */}
-          <canvas ref={waveRef} className="pointer-events-none absolute top-7 left-0 h-12 text-foreground/20" style={{ width }} />
+          <canvas ref={waveRef} className="pointer-events-none absolute top-6 left-0 h-9 text-foreground/20" style={{ width }} />
           {/* subtitles */}
           {cues.map((c) => (
             <div
@@ -636,7 +621,7 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
               aria-label={`${formatTime(c.start, true)} ${c.text || c.title}`}
               onPointerDown={(e) => drag(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
-              className={`absolute top-[84px] flex h-11 cursor-grab items-center overflow-hidden rounded-lg px-2.5 text-xs font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
+              className={`absolute top-[62px] flex h-9 cursor-grab items-center overflow-hidden rounded-lg px-2.5 text-xs font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
               style={{ left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
             >
               <span className="pointer-events-none truncate">{c.text || c.title || t.untitled}</span>

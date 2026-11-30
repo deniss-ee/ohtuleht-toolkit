@@ -33,7 +33,7 @@ function Rules() {
         {t.fontRules.map((r, i) => {
           const font = byId(r.font);
           return (
-            <li key={r.font} className="flex gap-3 rounded-lg border bg-background p-4">
+            <li key={r.font} className="flex gap-3 rounded-xl bg-foreground/[0.04] p-4">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{i + 1}</span>
               <div className="min-w-0">
                 <div className="text-sm text-muted-foreground">{r.when}</div>
@@ -55,7 +55,7 @@ function Rules() {
 function FontCard({ font }: { font: Font }) {
   const style = { fontFamily: stackOf(font) };
   return (
-    <div className="overflow-hidden rounded-xl border bg-card text-card-foreground min-w-0 xl:row-span-5 xl:grid xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-subgrid xl:gap-y-0">
+    <div className="overflow-hidden rounded-2xl bg-card text-card-foreground min-w-0 xl:row-span-5 xl:grid xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-subgrid xl:gap-y-0">
       <div className="space-y-1.5 px-4 pt-4 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-xl font-semibold" style={style}>
@@ -67,7 +67,7 @@ function FontCard({ font }: { font: Font }) {
       </div>
 
       <div className="px-4 pb-3">
-        <div className="h-full space-y-2 rounded-lg border bg-muted/30 p-4">
+        <div className="h-full space-y-2 rounded-xl bg-foreground/[0.04] p-4">
           <span className="block text-7xl leading-none font-semibold" style={style} aria-hidden>
             Aa
           </span>
@@ -82,7 +82,7 @@ function FontCard({ font }: { font: Font }) {
 
       <div className="px-4 pb-3">
         <div className="mb-1.5 text-sm font-medium">{t.fontWeights}</div>
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y divide-foreground/[0.06] rounded-xl bg-foreground/[0.04]">
           {font.weights.map((w) => (
             <li key={w} className="flex items-baseline justify-between gap-3 px-3 py-2">
               <span className="truncate text-lg" style={{ ...style, fontWeight: w }}>
@@ -115,7 +115,7 @@ function FontCard({ font }: { font: Font }) {
         </div>
         <div>
           <div className="mb-1 text-sm font-medium">{t.fontCss}</div>
-          <code className="block rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs break-words">{cssFor(font)}</code>
+          <code className="block rounded-lg bg-foreground/[0.04] px-3 py-2 font-mono text-xs break-words">{cssFor(font)}</code>
         </div>
       </div>
 

@@ -60,7 +60,7 @@ export function PictureConverter({ onBack, onBrand, embedded }: { onBack?: () =>
       </div>
 
       {good.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t.converterEmpty}</p>
+        <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.converterEmpty}</p>
       ) : (
         <div className="space-y-3">
           <CopyField label={t.converterDesktop} value={all("desktop")} />

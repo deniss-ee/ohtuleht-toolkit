@@ -507,7 +507,6 @@ export const videoSubs = {
   zoomIn: "Zoom in (Ctrl + scroll)",
   zoomOut: "Zoom out",
   zoomFit: "Fit the whole video",
-  dragCard: "Drag a subtitle to move it; click elsewhere to play or pause",
   dragCardHint: "Drag a subtitle on the video to put it somewhere else. Click the video to play or pause.",
   split: "Split",
   splitHint: "Split the subtitle at the playhead in two (S)",

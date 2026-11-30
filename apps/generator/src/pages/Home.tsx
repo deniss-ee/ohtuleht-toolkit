@@ -85,7 +85,7 @@ export function Home({ saved, onContinue, onDiscard, onGo, onUpload }: { saved: 
 
       {q ? (
         groups.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>
+          <p className="rounded-xl bg-foreground/[0.04] p-6 text-center text-sm text-muted-foreground">{t.noResults(query.trim())}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {groups.flatMap((g) =>

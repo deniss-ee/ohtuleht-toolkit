@@ -62,10 +62,10 @@ export function ArticleScraper({ onBack, onBrand }: { onBack: () => void; onBran
           {article.image && <img src={article.image} alt={t.pictureAlt} className="max-h-60 rounded-xl border object-cover" />}
         </section>
       ) : (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t.noData}</p>
+        <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.noData}</p>
       )}
 
-      <section aria-labelledby="install" className="space-y-3 rounded-xl border bg-card p-4">
+      <section aria-labelledby="install" className="space-y-3 rounded-2xl bg-card p-4">
         <h2 id="install" className="text-lg font-semibold">
           {t.installTitle}
         </h2>
@@ -91,7 +91,7 @@ export function ArticleScraper({ onBack, onBrand }: { onBack: () => void; onBran
         </ol>
       </section>
 
-      <section aria-labelledby="by-id" className="space-y-2 rounded-xl border bg-card p-4 opacity-70">
+      <section aria-labelledby="by-id" className="space-y-2 rounded-2xl bg-card p-4 opacity-70">
         <h2 id="by-id" className="font-semibold">
           {t.idTitle}
         </h2>

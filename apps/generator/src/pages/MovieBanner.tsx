@@ -157,7 +157,7 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
                 <span className="text-sm font-medium">{t.position}</span>
                 <div role="radiogroup" aria-label={t.position} className="grid grid-cols-3 gap-2">
                   {t.positions.map((p) => (
-                    <label key={p.id} className="flex cursor-pointer items-center justify-center rounded-lg border p-2 text-sm has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                    <label key={p.id} className="flex cursor-pointer items-center justify-center rounded-xl bg-foreground/[0.04] p-2 text-sm hover:bg-foreground/[0.07] has-checked:bg-primary/[0.08] has-checked:ring-1 has-checked:ring-primary/60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                       <input type="radio" name="mv-position" className="sr-only" checked={d.position === p.id} onChange={() => setD({ ...d, position: p.id as VideoPosition })} />
                       {p.label}
                     </label>
