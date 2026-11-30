@@ -244,3 +244,19 @@
     transform: none;
   }
 }
+
+/* Studio (pilot, docs/REDESIGN.md round 3): fields without outlines, a soft fill instead; the red ring only on the field in use. */
+.studio [data-slot="input"],
+.studio [data-slot="textarea"] {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+  box-shadow: none;
+}
+.studio [data-slot="input"]:hover,
+.studio [data-slot="textarea"]:hover {
+  background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+.studio [data-slot="input"]:focus-visible,
+.studio [data-slot="textarea"]:focus-visible {
+  border-color: var(--ring);
+}
