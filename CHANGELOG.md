@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Editors and tools use the whole screen
+
+- Every banner editor and tool (Articles banner, sliders, header bar, frame and responsive banners, Video subtitles, Image cropper, Movie banner, Gift card) reaches the edges of the screen with the same small margin (12 px) on all four sides, instead of a centred column of at most 1600 px with a big space under it.
+- The page behind a full-screen editor no longer keeps space for its scrollbar, so the right edge is the same as the left.
+- Video subtitles: wider side columns on very wide screens; the video takes all the height that is left.
+
 ### Title logos in the brand manual
 
 - Brand manual, Logos: **Our titles**, the logos of the 15 magazines and puzzle books, each in colour, white and black: SVG and PNG made on the spot in the brand red, and **Print files**, the design team's zip with the CMYK PDF for print (kept on the GitHub release `title-logos`, not in git).

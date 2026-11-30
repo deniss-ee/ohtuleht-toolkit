@@ -311,7 +311,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     >
       <input ref={fileInput} type="file" accept="video/*" className="sr-only" aria-label={t.choose} onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={srtInput} type="file" accept=".srt,text/plain" className="sr-only" aria-label={t.importSrt} onChange={(e) => { void loadSrt(e.target.files?.[0]); e.target.value = ""; }} />
-      <div className="mx-auto w-full max-w-[1600px] space-y-3 px-4 pb-6 pt-3">
+      <div className="w-full space-y-3 px-3 pb-3 pt-3">
         {!info ? (
           <button
             id="video-choose"
@@ -328,7 +328,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
           </button>
         ) : (
           <>
-            <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px]">
+            <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-2 xl:col-start-2 xl:row-start-2">
                 <Timeline duration={duration} time={time} cues={sorted} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
@@ -360,7 +360,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className="order-1 min-w-0 space-y-2 xl:order-none xl:col-start-2 xl:row-start-1">
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
-                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-20rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
+                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-19.25rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
                     <canvas ref={canvasRef} width={info.width} height={info.height} title={t.dragCardHint} className={`absolute inset-0 size-full touch-none ${hover ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onPointerMove={(e) => setHover(!!hitCue(toVideo(e)))} onPointerLeave={() => setHover(false)} />
                     {progress !== null && (
                       <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-white">

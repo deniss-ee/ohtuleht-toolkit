@@ -325,7 +325,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
         </>
       }
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-4">
+      <div className="w-full px-3 pb-3 pt-3">
         {/* v2 (docs/REDESIGN.md), the same frame as the other editors: name and link left, the banner on a desk in the middle, the two versions (with their picture lists) in tabs left, as the lists of the other editors; name and link right. */}
         <div className={EDITOR_GRID}>
           <div className={DESK_CLASS} style={DESK_STYLE}>

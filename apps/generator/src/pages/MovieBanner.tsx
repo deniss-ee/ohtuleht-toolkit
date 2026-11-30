@@ -106,7 +106,7 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
         </>
       }
     >
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-24 pt-4">
+    <div className="w-full space-y-4 px-3 pb-3 pt-3">
       <p className="text-muted-foreground">{t.intro}</p>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
