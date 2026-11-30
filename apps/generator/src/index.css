@@ -191,6 +191,8 @@
     }
   html {
     @apply font-sans;
+    /* the scrollbar space is always kept, so short and long pages put the centred bar and page in the same place */
+    scrollbar-gutter: stable;
     }
   /* The interface is Inter (text and headlines) and DM Mono (codes). Fira stays only for brand previews and banners. */
   h1, h2, h3, h4 {

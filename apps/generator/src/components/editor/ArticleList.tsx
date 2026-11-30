@@ -57,7 +57,7 @@ function MiniThumb({ src, aspect }: { src: string; aspect: number }) {
 }
 
 // One article: a single line in the list (picture, number, title, buttons). Opening it shows the whole form in a side panel
-// that slides over the page from the right (the "side peek" of Notion and Linear), at a width the form is made for; the banner stays
+// that slides over the page from the left, over the list it came from (the "side peek" of Notion and Linear), at a width the form is made for; the banner stays
 // in view on the left. The form stays in the page while closed (hidden), so "to fix" links can find its fields.
 function ArticleRow({
   index,
@@ -127,7 +127,7 @@ function ArticleRow({
           </Button>
         </div>
       </div>
-      <div id={`${id}-body`} hidden={!open} role="dialog" aria-label={article.title.trim() || t.untitledArticle} className="fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-[540px] flex-col border-l bg-card shadow-lifted lg:top-14 animate-in fade-in-0 slide-in-from-right-8 duration-200">
+      <div id={`${id}-body`} hidden={!open} role="dialog" aria-label={article.title.trim() || t.untitledArticle} className="fixed top-0 bottom-0 left-0 z-50 flex w-full max-w-[540px] flex-col border-r bg-card shadow-lifted lg:top-14 animate-in fade-in-0 slide-in-from-left-8 duration-200">
       <div className="flex items-center gap-1 border-b px-3 py-2.5">
         <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold text-muted-foreground">{index + 1}</span>
         <span className="min-w-0 flex-1 truncate px-1 font-semibold">{article.title.trim() || t.untitledArticle}</span>

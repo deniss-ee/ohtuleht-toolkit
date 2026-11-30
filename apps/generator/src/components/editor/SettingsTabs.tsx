@@ -28,8 +28,10 @@ export function SettingsTabs<T extends string>({ ids, labels, tab, onTab, label 
   );
 }
 
-// The desk in the middle of an editor: the banner on a dotted ground, staying in view while the lists scroll.
+// The dotted ground (v2 feedback): behind the whole working area of an editor or a tool, not only behind the banner.
+export const DOTS_STYLE: CSSProperties = { backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)", backgroundSize: "16px 16px" };
+// The desk in the middle of an editor: the place of the banner; it stays in view while the lists scroll.
 export const DESK_CLASS = "order-1 min-w-0 rounded-xl p-3 lg:order-none lg:col-span-2 lg:row-start-1 xl:sticky xl:top-3 xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1";
-export const DESK_STYLE: CSSProperties = { backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)", backgroundSize: "16px 16px" };
+export const DESK_STYLE: CSSProperties = {}; // the dots are on the whole area now (DOTS_STYLE)
 // The three columns: the list, the desk, the settings.
 export const EDITOR_GRID = "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[400px_minmax(0,1fr)_340px]";

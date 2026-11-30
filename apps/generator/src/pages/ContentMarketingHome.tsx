@@ -11,7 +11,7 @@ import type { SavedInfo } from "@/lib/saved";
 // Every card is built the same way (title, details, button at the bottom) so rows line up.
 export function ContentMarketingHome({ onCreate, onUpload, saved, onContinue, onDiscard }: { onCreate: (typeId: string) => void; onUpload: (file: File) => void; saved: SavedInfo | null; onContinue: () => void; onDiscard: () => void }) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader icon={LayoutTemplate} title={t.title} intro={t.intro} />
 
       {saved && <ContinueCard saved={saved} onContinue={onContinue} onDiscard={onDiscard} />}

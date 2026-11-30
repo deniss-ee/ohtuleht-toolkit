@@ -4,6 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### v2 feedback
+
+- **Home** is the way into the four sections (Content marketing, Tools, Brand manual, Guide): one card each with a short list of what is inside, instead of repeating every banner and tool. A search still shows matching banners and tools as tiles.
+- **Same width on every section page**: Content marketing, Tools, the brand manual and the guide use the full width like Home, so the content no longer jumps to a narrow middle column.
+- **Top menu does not jump**: every item has the same weight, and the space for the scrollbar is always kept.
+- **Article details open on the left**, over the list they came from.
+- **Hover picture** opens at once and closes as soon as the pointer leaves the small picture.
+- **Dotted ground** behind the whole working area of every editor and tool, not only behind the banner.
+
 ### v2 look, round 2
 
 - **Editors on laptops:** three columns only from 1280 px wide. From 1024 to 1279 px the banner is full width on top and the list and the settings sit in two columns under it (three columns there left the banner about 200 px wide).

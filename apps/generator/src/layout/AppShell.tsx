@@ -16,7 +16,7 @@ function NavButton({ item, active, onSelect }: { item: NavItem; active: boolean;
       disabled={!item.ready}
       aria-current={active ? "page" : undefined}
       onClick={() => onSelect(item.id)}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 ${active ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 ${active ? "bg-card text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}
     >
       <Icon className="size-4" aria-hidden />
       {item.label}

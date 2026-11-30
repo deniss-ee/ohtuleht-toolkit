@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { ui } from "@/content";
 import { Toggles } from "@/layout/AppShell";
+import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 
 export interface ToolProblem {
   field: string; // id of the control to jump to
@@ -105,7 +106,10 @@ export function ToolShell({
           </div>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto">{children}</div>
+      {/* v2: the dotted ground behind the whole working area of a tool */}
+      <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
+        {children}
+      </div>
     </div>
   );
 }
