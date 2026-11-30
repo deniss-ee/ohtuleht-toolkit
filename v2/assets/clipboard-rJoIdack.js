@@ -1,1 +1,0 @@
-import{w as e}from"./index-wbGFdUZe.js";import{$ as t}from"./App-yGRzfUUe.js";async function n(n,r){try{await navigator.clipboard.writeText(n),t.success(r)}catch{t.error(e.copyFailed)}}export{n as t};
