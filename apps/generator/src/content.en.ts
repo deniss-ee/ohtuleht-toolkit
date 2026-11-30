@@ -395,7 +395,7 @@ export const brandManual = {
 
 // Tools section: small stand-alone helpers (not banners made from articles).
 export interface ToolInfo {
-  id: "image-cropper" | "movie-banner" | "article-scraper" | "picture-converter" | "email-signature" | "utm-builder" | "gift-card";
+  id: "image-cropper" | "movie-banner" | "article-scraper" | "picture-converter" | "email-signature" | "utm-builder" | "gift-card" | "video-subtitles";
   name: string;
   description: string;
   tag: string;
@@ -414,6 +414,7 @@ export const tools = {
     { id: "picture-converter", name: "Picture link converter", description: "Change the size number of CMS picture links to the banner sizes (54 and 48).", tag: "54 and 48", ready: true },
     { id: "email-signature", name: "Email signature", description: "Name, job title, phone and logo as a signature for Outlook or any mail program.", tag: "Outlook", ready: true },
     { id: "utm-builder", name: "Tracking links", description: "Add UTM labels to links, so the statistics show where each visit came from.", tag: "UTM", ready: true },
+    { id: "video-subtitles", name: "Video subtitles", description: "Subtitles on a short video on a timeline, downloaded as a small MP4 with the subtitles in the picture.", tag: "MP4", ready: true },
     { id: "gift-card", name: "Gift card", description: "A4 gift card for printing and a 600x400 picture for e-mail, for any of our titles.", tag: "A4 + 600x400", ready: true },
   ] satisfies ToolInfo[],
 };
@@ -441,6 +442,65 @@ export const signature = {
     "Make a new signature and paste (Ctrl+V). Save.",
   ],
   logoNote: "The logo is loaded from the toolkit site, so it shows in the mail only after the site is published.",
+};
+
+export const videoSubs = {
+  title: "Video subtitles",
+  subtitle: "Subtitles on a short video, as an MP4",
+  intro: "Put a short video here, add the subtitles on the timeline and download a small MP4 with the subtitles in the picture. The video stays on your computer.",
+  dropTitle: "Drop a video here",
+  dropText: "or click to choose one (MP4, MOV or WebM). It stays on your computer; nothing is uploaded.",
+  choose: "Choose video",
+  otherVideo: "Other video",
+  browserNote: "Works best in Chrome or Edge on a computer.",
+  readyText: "Ready to download",
+  doneText: "Every subtitle has its text. Download the MP4.",
+  downloadMp4: "MP4",
+  downloadSrt: "SRT",
+  importSrt: "Open SRT",
+  play: "Play (Space)",
+  pause: "Pause (Space)",
+  addCue: "Add subtitle",
+  addHint: "At the playhead. Also: N, or double-click the timeline.",
+  cuesTitle: (n: number) => `Subtitles (${n})`,
+  noCues: "No subtitles yet. Play the video, stop where someone starts speaking and press Add subtitle.",
+  fieldTitle: "Title (red bar)",
+  fieldText: "Text",
+  fieldName: "Name",
+  fieldRole: "Role",
+  optional: "optional",
+  start: "Start (s)",
+  end: "End (s)",
+  remove: "Remove subtitle",
+  untitled: "Empty subtitle",
+  lookTitle: "Look",
+  motion: "Animation",
+  motions: { rise: "Rise (as in the design)", fade: "Fade", none: "None" },
+  place: "Place",
+  places: { lower: "Lower part", middle: "Middle" },
+  watermark: "Õ mark in the corner",
+  exportTitle: "Export",
+  quality: "Quality",
+  qualities: { small: "Small file (2.25 Mbit/s, our HandBrake setting)", better: "Better picture (4 Mbit/s)" },
+  sizeNote: (w: number, h: number, ow: number, oh: number) => (w === ow && h === oh ? `${w} × ${h}, as the video is.` : `${w} × ${h} becomes ${ow} × ${oh} (at most 1080 px on the short side).`),
+  soundNote: (codec: string | null): string => (codec === null ? "No sound." : codec === "aac" ? "Sound is copied as it is." : "Sound becomes AAC 160 kbit/s."),
+  making: (p: number) => `Making the video… ${p} %`,
+  cancel: "Stop",
+  done: (size: string) => `Downloaded: ${size}.`,
+  canceled: "Stopped.",
+  errors: {
+    "no-video": "This file has no video in it.",
+    "no-h264": "This browser cannot make H.264 video. Use Chrome or Edge.",
+    "no-aac": "This browser cannot make AAC sound. Use Chrome or Edge.",
+    open: "This video could not be opened. Try an MP4 or MOV file.",
+    other: "The video could not be made. Try again, or use Chrome or Edge.",
+  },
+  needVideo: "Choose a video",
+  needCue: "Add at least one subtitle",
+  cueEmpty: (n: number) => `Subtitle ${n} has no text`,
+  shortcuts: "Space play or pause · N new subtitle · Delete remove the chosen one · ← → one second",
+  zoom: "Zoom",
+  srtLoaded: (n: number) => `${n} subtitles loaded.`,
 };
 
 export const giftCard = {
@@ -941,6 +1001,7 @@ export const home = {
       items: [
         { id: "article-scraper", name: "Article scraper", text: "Title, lead, link and picture link of an article." },
         { id: "utm-builder", name: "Tracking links", text: "UTM labels on links, for the statistics." },
+        { id: "video-subtitles", name: "Video subtitles", text: "Subtitles on a short video, as a small MP4." },
         { id: "gift-card", name: "Gift card", text: "A4 gift card and an e-mail picture for any title." },
         { id: "email-signature", name: "Email signature", text: "Your details and the logo as a signature for Outlook." },
         { id: "picture-converter", name: "Picture link converter", text: "CMS picture links to the banner sizes." },

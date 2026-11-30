@@ -1,0 +1,58 @@
+# Video subtitles
+
+A tool for journalists: put a short video (Instagram reel, story, a clip for the site) in, place the subtitles on a timeline, and download a small MP4 with the subtitles in the picture. Tools, **Video subtitles** (`?section=tools&tool=video-subtitles`). Code: `apps/generator/src/pages/VideoSubtitles.tsx`, `lib/subs.ts` (the cards, timing, animation, SRT), `lib/subsExport.ts` (the export).
+
+## Website or app?
+
+**Website.** Browsers can now decode and encode H.264 video themselves, with the computer's video hardware (WebCodecs). The tool reads the video, draws the subtitles on every frame and writes the MP4 **in the browser**: nothing is uploaded, no server, no install, and an 8-second 1080x1920 clip is made in about 3 seconds. The library for reading and writing MP4 files is [Mediabunny](https://mediabunny.dev/) (`mediabunny` 1.66.0, loaded only on this page).
+
+A separate app (ffmpeg inside) would be needed only for very long videos (an hour and more), for formats browsers cannot read, or for automatic speech-to-text on the computer. None of that is needed for short clips.
+
+**Browsers:** Chrome and Edge on a computer (Windows, Mac) work fully. Safari 17 and newer should work. Firefox can play the preview, but its video and AAC encoding depends on the system; the tool says so when it cannot export.
+
+## How to use
+
+1. Drop a video on the page (or choose one). MP4, MOV or WebM.
+2. Play it; stop where someone starts speaking and press **Add subtitle** (or **N**, or double-click the timeline). A subtitle is 3 seconds, or until the next one.
+3. Type the text. Open a subtitle (the arrow) for the optional **title** (red bar), **name** and **role** (chips under the text) and exact start and end times.
+4. On the timeline: drag a block to move it, drag its ends to make it longer or shorter, click to jump. The sound wave shows where people speak. Zoom with the slider.
+5. Right column: **animation** (rise as in the design, fade, none), **place** (lower part or middle), the **Õ mark** on or off, and the **quality**.
+6. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
+
+Keys: Space play or pause, N new subtitle, Delete remove the chosen one, arrows one second (Shift: a tenth).
+
+The subtitles and the look are **kept in the browser for each video** (by file name and size): opening the same video again brings them back. The video itself is never stored.
+
+## The look (Figma)
+
+Figma "Õhtuleht - Brand hub", page "Adobe Express", frame `subs-1` (1080x1920), and the watermark frames.
+
+| Part | Design |
+|---|---|
+| Title | Red bar (brand red 600), white Fira Sans Condensed Bold 60 px, line 1.25, padding 32 px |
+| Text | White box, Magazine grey 950, Fira Sans Condensed Medium 48 px, line 1.5, padding 32 x 48 px |
+| Name and role | Chips under the text (48 px gap): name on grey 950, role on grey 800, white Medium 48 px |
+| Place | 64 px from the left, at most 952 px wide; the card ends 260 px above the bottom (portrait) |
+| Watermark | The Õ mark, 112 px, white 25 % with black 12.5 %; portrait 64 px from the right and 285 px from the top, landscape 128 px from the right and bottom |
+| Animation | The parts come in one after another, 250 ms apart: each rises 32 px and fades in over 500 ms (the design's curves); at the end they fade out in 250 ms |
+
+All sizes are for a 1080 px short side and scale with the video (a 720x1280 video gets two thirds). The third Figma example (`subs`, the "Kahtlased valikud" card with the logo in the title) is a picture of a reference, not a design yet.
+
+## Export settings
+
+From the HandBrake preset "OL" (`oleht.json`), translated to the browser:
+
+| | HandBrake "OL" | This tool |
+|---|---|---|
+| Video | x264, High profile, level 3.2, average 2250 kbit/s, 2 passes, slow | H.264 High (level chosen for the size, e.g. 4.0 for 1080x1920), **2250 kbit/s** ("Small file"), or 4000 kbit/s ("Better picture"); one pass, hardware encoder |
+| Size | Keep, never upscale | Keep, never upscale; **at most 1080 px on the short side** (what Instagram and the site show) |
+| Sound | AAC 160 kbit/s stereo | AAC is **copied as it is** (phone videos are AAC); anything else becomes AAC 160 kbit/s |
+| File | MP4, "web optimized" | MP4 with the index at the start (`fastStart: 'in-memory'`), so it starts playing before it has fully loaded |
+
+A hardware encoder at the same bitrate gives a slightly softer picture than x264 "slow" with two passes. "Better picture" is there when it matters.
+
+## Limits and ideas for later
+
+- The whole result is made in memory: fine for clips of a few minutes, not for hour-long videos.
+- One style (the design card). Ideas: a plain one-line subtitle style, word-by-word highlighting, square and landscape crops for other platforms, a picture strip on the timeline.
+- No automatic speech-to-text. It would need a speech model (in the browser it is a download of 40 to 150 MB, or a paid service with the video sent to it); worth a test when the tool is in use.

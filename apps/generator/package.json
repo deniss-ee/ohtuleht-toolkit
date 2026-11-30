@@ -26,6 +26,7 @@
     "cn": "^0.5.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.63.0",
+    "mediabunny": "1.66.0",
     "opentype.js": "^2.0.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
