@@ -4,7 +4,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
-Planned as **0.4.0**: the studio look on the whole site and the Video subtitles tool.
+## [0.4.0] - 2026-12-01
+
+### Highlights
+
+A new look for the whole toolkit: calm panels without frames, pill switches, light and dark. A new tool, **Video subtitles**: put a short video in, add the brand subtitle cards on a timeline and download a small MP4, all in the browser. Banner zips open by dropping them anywhere, with a quick edit; slides can be duplicated; every editor has a Full size preview.
+
+### Added
+
+- Video subtitles tool (Tools): timeline, live preview, the Figma card and its animation, the Õ mark, MP4 made in the browser, SRT out and in.
+- Full size preview in every banner editor.
+- Duplicate a slide in the image sliders.
+- Drop a banner zip anywhere on the site to open it; quick edit for an opened banner.
+
+### Changed
+
+- The studio look on every page, in both themes: no outlines, soft fields, pill switches and tabs.
+- New layout (v2): a top bar with the sections, Home as the way into them, settings in tabs, pictures of the banners, dotted work area.
+- One Articles banner card for desktop and mobile.
+
+### Fixed
+
+- Image slider background in dark mode; editors on laptop widths; the top menu no longer jumps.
+
+### In detail
 
 ### Studio look, the whole site
 
