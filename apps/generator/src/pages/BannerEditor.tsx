@@ -17,7 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { editor as t } from "@/content";
 import { Toggles } from "@/layout/AppShell";
-import { adFileOf, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, switchFormat, type Draft } from "@/lib/banner";
+import { adFileOf, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, renderPreview, switchFormat, type Draft } from "@/lib/banner";
 import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
@@ -25,6 +25,7 @@ import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/lib/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 100;
 
@@ -228,6 +229,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
             )
           }
         </HoverPill>
+        <FullPreview build={(theme) => renderPreview(draft, theme, 0)} width={FORMATS[c.format].width} height={FORMATS[c.format].height} themes />
         <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
           {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
           <span className="hidden md:inline">{t.loadExample}</span>

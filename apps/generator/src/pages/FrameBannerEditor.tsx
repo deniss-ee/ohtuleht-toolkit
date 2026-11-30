@@ -17,6 +17,7 @@ import { downloadFrameZip, exampleFrameDraft, fileToFramePicture, frameProblems,
 import { DRAG_CLASSES, reorder, useDragSort } from "@/components/editor/useDragSort";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { DESK_CLASS, DESK_STYLE, EDITOR_GRID, SettingsTabs, useSettingsTab } from "@/components/editor/SettingsTabs";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 150;
 const PREVIEW_WIDTHS = [0, 600, 320]; // responsive only: 0 = as designed
@@ -177,6 +178,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
       onBack={onBack}
       extra={
         <>
+          <FullPreview build={() => renderFramePreview(draft, 0)} width={c.width} height={c.height} />
           <HoverPill tone={weightKb > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${weightKb.toFixed(0)} KB`}>
             {() => (
               <div className="space-y-2">

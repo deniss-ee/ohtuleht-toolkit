@@ -18,6 +18,7 @@ import { downloadResponsiveZip, exampleResponsiveDraft, fileToPicture, fileToVid
 import { DRAG_CLASSES, reorder, useDragSort } from "@/components/editor/useDragSort";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { DESK_CLASS, DESK_STYLE, EDITOR_GRID, SettingsTabs, useSettingsTab } from "@/components/editor/SettingsTabs";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 250; // a soft guide for what one viewer downloads
 const PREVIEW_WIDTHS = [320, 430, 540, 600, 700];
@@ -286,6 +287,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
       onBack={onBack}
       extra={
         <>
+          <FullPreview build={() => renderResponsivePreview(draft, 0)} width={RB.maxWidth} height={RB.height} />
           <HoverPill tone={worst > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${worst.toFixed(0)} KB`}>
             {() => (
               <div className="space-y-2">

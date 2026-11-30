@@ -863,6 +863,11 @@ export const movieBanner = {
 
 // Small texts used all over the app.
 export const ui = {
+  fullSize: "Full size",
+  fullSizeTheme: "Theme",
+  themeLight: "Light",
+  themeDark: "Dark",
+  closeEsc: "Close (Esc)",
   dropZipTitle: "Drop the zip to open the banner",
   dropZipText: "Any banner made here, or an old one.",
   dragToMove: "Drag to move",

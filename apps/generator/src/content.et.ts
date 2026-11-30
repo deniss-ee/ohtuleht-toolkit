@@ -828,6 +828,11 @@ export const movieBanner: typeof En.movieBanner = {
 };
 
 export const ui: typeof En.ui = {
+  fullSize: "Täissuurus",
+  fullSizeTheme: "Teema",
+  themeLight: "Hele",
+  themeDark: "Tume",
+  closeEsc: "Sulge (Esc)",
   dropZipTitle: "Lase zip lahti, et bänner avada",
   dropZipText: "Iga siin tehtud bänner või vana bänner.",
   dragToMove: "Lohista, et liigutada",

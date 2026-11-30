@@ -15,6 +15,7 @@ import { Toggles } from "@/layout/AppShell";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { copyText } from "@/lib/clipboard";
 import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/lib/header";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 // The bar is fluid (100% wide), so it is previewed at three real widths.
 const widths = () => [
@@ -106,6 +107,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
               )
             }
           </HoverPill>
+          <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
             variant="outline"
             size="sm"
