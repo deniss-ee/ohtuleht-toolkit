@@ -120,7 +120,7 @@ Client banners: a background picture with a slider of pictures on top. Made from
 
 **Cube (mobile).** One slide at a time, turning like a cube (90 degrees per step, perspective). Arrows, keys, swipe and autoplay work; a swipe turns one step (the cube does not follow the finger). Runs in `dist/fx.js`, the script for the 3D effects (ring and cube, about 1.7 KB gzip), inlined only into banners that use one. With a single slide it shows the picture and does not turn. Behind the turning cube the page is **transparent**, so the site shows through (white on the light site, dark grey on the dark one); it used to be black.
 
-**Pictures.** Optimised in the browser (see below); in the zip as `bg.png`/`bg.jpg` and `1.jpg`, `2.jpg` ...
+**Pictures.** Optimised in the browser (see below); in the zip as `bg.png`/`bg.jpg` and `1.jpg`, `2.jpg` ... **Duplicate** (the copy button on a slide) adds the same slide again right after it: the same picture and link, no new file. A picture used by several slides is written into the zip once, and opening the zip again keeps them sharing it.
 
 **Opening old banners.** An old desktop image slider zip (the Dacia/Renault kind: `.slider-track > .slide`, `style.css`, `script.js`) opens with the background and its link, every slide with its link (one shared link when all are the same), position and size, gap, visible count, delay, speed and arrows. A dialog lists what to check (campaign name from the page title, links, position, optimised pictures, extra scripts such as `ads.js` that are not carried over, shuffle off). The mobile size needs no extra work: the same pictures fill the phone banner. Old mobile 600x500 slider banners (`.st-wrapper`) still cannot be opened: no sample was available.
 

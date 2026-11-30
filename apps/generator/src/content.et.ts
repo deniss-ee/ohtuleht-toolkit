@@ -958,6 +958,7 @@ export const sliderEditor = {
   slideEarlier: "Liiguta varasemaks",
   slideLater: "Liiguta hilisemaks",
   slideRemove: "Eemalda slaid",
+  slideDuplicate: "Kopeeri slaid (sama pilt, uut faili ei teki)",
   linksLabel: "Slaidide lingid",
   linkShared: "Üks link kõigile",
   linkEach: "Igaühele oma link",

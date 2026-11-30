@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { isMobileSlider } from "@ohtuleht/templates";
 import type { SliderEffect, SliderView, SliderViewMobile } from "@ohtuleht/templates";
@@ -207,6 +207,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     set({ slides });
   };
   const sort = useDragSort((from, to) => set({ slides: reorder(c.slides, from, to) }));
+  // A copy of the slide right after it: the same picture (not a new file) and the same link.
+  const duplicate = (i: number) => set({ slides: [...c.slides.slice(0, i + 1), { ...c.slides[i]! }, ...c.slides.slice(i + 1)] });
   const setSlideHref = (i: number, href: string) => set({ slides: c.slides.map((s, j) => (j === i ? { ...s, href } : s)) });
 
   const loadExample = () =>
@@ -410,6 +412,9 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                           </Button>
                           <Button variant="ghost" size="icon-sm" aria-label={t.slideLater} disabled={i === c.slides.length - 1} onClick={() => move(i, 1)}>
                             <ArrowDown className="size-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t.slideDuplicate} title={t.slideDuplicate} onClick={() => duplicate(i)}>
+                            <Copy className="size-4" />
                           </Button>
                           <Button variant="ghost" size="icon-sm" aria-label={t.slideRemove} onClick={() => set({ slides: c.slides.filter((_, j) => j !== i) })}>
                             <Trash2 className="size-4" />

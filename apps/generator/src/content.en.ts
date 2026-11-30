@@ -994,6 +994,7 @@ export const sliderEditor = {
   slideEarlier: "Move earlier",
   slideLater: "Move later",
   slideRemove: "Remove slide",
+  slideDuplicate: "Duplicate slide (same picture, no new file)",
   linksLabel: "Links of the slides",
   linkShared: "One link for all",
   linkEach: "A link for each",
