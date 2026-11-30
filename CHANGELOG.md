@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Full size, slider background
+
+- **Full size** button in every banner editor: the page goes dark and the banner shows at its real size (1 px = 1 px) before you download it; a light / dark switch for the articles banner; Esc, the cross or a click outside closes it.
+- **Image slider background** like the articles banners: white, in dark mode `#1c1c1c` (phone) or `#0f0f0f` (desktop), with `color-scheme: light dark`. On a dark site the area behind the cube was the browser's own page colour. Golden files of the four slider formats changed in that one rule.
+- The cube was tested again: arrows, swipe both ways, the loop from the last slide to the first and back all work; clicks during a turn are ignored until it ends.
+
 ### v2 feedback
 
 - **Home** is the way into the four sections (Content marketing, Tools, Brand manual, Guide): one card each with a short list of what is inside, instead of repeating every banner and tool. A search still shows matching banners and tools as tiles.

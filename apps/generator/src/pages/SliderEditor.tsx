@@ -21,6 +21,7 @@ import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSlide
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
+import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 100;
 const PHONES = [375, 390, 430];
@@ -303,6 +304,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
               )
             }
           </HoverPill>
+          <FullPreview build={() => renderSliderPreview(draft, 0)} width={mobile ? 375 : 1250} height={mobile ? 313 : 400} />
           <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
             {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
             <span className="hidden md:inline">{e.loadExample}</span>
