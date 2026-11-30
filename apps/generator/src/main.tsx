@@ -12,3 +12,11 @@ void ready.then(async () => {
     </StrictMode>,
   );
 });
+
+// The browser tab shows the Õhtuleht mark (packages/brand, one source; no copy in public/).
+import markUrl from "../../../packages/brand/logos/logomark-squircle.svg?url";
+const icon = document.createElement("link");
+icon.rel = "icon";
+icon.type = "image/svg+xml";
+icon.href = markUrl;
+document.head.appendChild(icon);
