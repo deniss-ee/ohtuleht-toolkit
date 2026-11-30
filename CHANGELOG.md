@@ -29,26 +29,26 @@ A new look for the whole toolkit: calm panels without frames, pill switches, lig
 
 ### In detail
 
-### Studio look, the whole site
+#### Studio look, the whole site
 
 - **No outlines**: panels, cards and the small boxes inside them are told apart by shade, not by frames; fields have a soft fill and get the red ring only while you type in them (a field with a mistake keeps its red edge).
 - **Pill switches** everywhere: the choices in the editors and tools (one pill switch, the chosen option's hint in one quiet line under it), the tabs, the light / dark switch of the preview, the language switch. Option tiles with a description (Image cropper, Gift card) are soft tiles with a red edge on the chosen one.
 - Empty states are a quiet shaded note instead of a dashed frame; drop zones keep their dashed edge, because you drop things there.
 - **Light and dark** both get the look; the theme switch works in every tool again (the Video subtitles pilot was always dark).
 
-### Video subtitles (new tool in Tools)
+#### Video subtitles (new tool in Tools)
 
 - Put a short video in, place subtitle cards on a timeline (sound wave, drag to move, drag the ends to resize, double-click to add), see them live on the video, and download a small MP4 with the subtitles in the picture. Made in the browser with WebCodecs (Mediabunny), nothing uploaded; H.264 at 2.25 Mbit/s (our HandBrake setting) or 4 Mbit/s, at most 1080 px on the short side, AAC sound copied. The card and its animation follow the Figma design (`subs-1`), with the Õ watermark. SRT out and in. The subtitles are kept in the browser for each video. See `docs/VIDEO-SUBTITLES.md`.
 - Drag a subtitle on the video to place it (dashed frame on the chosen one); drag the playhead or the time marks to move through the video; edges snap; Split (S); undo and redo (Ctrl+Z, Ctrl+Shift+Z); **Try examples** with every kind of card in different places. The timeline sits right under the video.
 - Studio look: icon buttons with tooltips, a toolbar under the video, and a timeline zoom of − 100 % + with Ctrl + scroll instead of a slider. **Fits one screen** on a laptop or a zoomed 2K screen: the video takes the height that is left above the toolbar and a lower timeline, the subtitle list scrolls in its own column, and the keys are listed in the timeline header.
 
-### Full size, slider background
+#### Full size, slider background
 
 - **Full size** button in every banner editor: the page goes dark and the banner shows at its real size (1 px = 1 px) before you download it; a light / dark switch for the articles banner; Esc, the cross or a click outside closes it.
 - **Image slider background** like the articles banners: white, in dark mode `#1c1c1c` (phone) or `#0f0f0f` (desktop), with `color-scheme: light dark`. On a dark site the area behind the cube was the browser's own page colour. Golden files of the four slider formats changed in that one rule.
 - The cube was tested again: arrows, swipe both ways, the loop from the last slide to the first and back all work; clicks during a turn are ignored until it ends.
 
-### v2 feedback
+#### v2 feedback
 
 - **Home** is the way into the four sections (Content marketing, Tools, Brand manual, Guide): one card each with a short list of what is inside, instead of repeating every banner and tool. A search still shows matching banners and tools as tiles.
 - **Same width on every section page**: Content marketing, Tools, the brand manual and the guide use the full width like Home, so the content no longer jumps to a narrow middle column.
@@ -57,7 +57,7 @@ A new look for the whole toolkit: calm panels without frames, pill switches, lig
 - **Hover picture** opens at once and closes as soon as the pointer leaves the small picture.
 - **Dotted ground** behind the whole working area of every editor and tool, not only behind the banner.
 
-### v2 look, round 2
+#### v2 look, round 2
 
 - **Editors on laptops:** three columns only from 1280 px wide. From 1024 to 1279 px the banner is full width on top and the list and the settings sit in two columns under it (three columns there left the banner about 200 px wide).
 - **Tabs** everywhere (brand manual, preview light/dark, editor switches) are the pill switch of the top bar; the active tab used the page colour and almost disappeared on the grey ground.
@@ -65,11 +65,11 @@ A new look for the whole toolkit: calm panels without frames, pill switches, lig
 - **Guide:** the topic cards are clickable as a whole and lift on hover, with "Open →" instead of a red button on every card.
 - Dark mode checked on Home, Content marketing, Tools, the brand manual, the guide and the articles editor.
 
-### Duplicate a slide
+#### Duplicate a slide
 
 - Image slider (desktop and mobile): a **Duplicate** button on every slide adds a copy right after it with the same picture and link, without uploading the picture again. A picture used by several slides goes into the zip once.
 
-### New look (v2, test copy at /v2/)
+#### New look (v2, test copy at /v2/)
 
 - A soft grey ground with white panels that float slightly; red only on the main action; small lift on hover (off when the system asks for less motion). See `docs/REDESIGN.md`.
 - Top bar with the sections as a pill switch instead of the side menu.
@@ -80,11 +80,11 @@ A new look for the whole toolkit: calm panels without frames, pill switches, lig
 - **Tools in the same order:** the preview on the dotted desk on the left, the settings on the right (gift card turned round to match the image cropper and the movie banner).
 - **Every tool and brand page has a small drawing** on its tile; Home, Content marketing and Tools use the same tiles. Page titles are the same plain bold title everywhere.
 
-### Quick edit for opened banners
+#### Quick edit for opened banners
 
 - A banner opened from a zip (articles banner or image slider) starts in **Quick edit**: the preview on top, the list of articles or pictures on the left and a small panel on the right (campaign, size, count, **All settings**); on a phone the panel sits above the list. **All settings** shows the whole form; nothing is lost either way. If "things left to do" points at a hidden field, all settings open by themselves. A new banner and "Continue" still open the whole form.
 
-### One articles banner card; drop a zip anywhere
+#### One articles banner card; drop a zip anywhere
 
 - Home and Content marketing show **one Articles banner** card instead of a desktop and a mobile one; the Desktop / Mobile switch is at the top of the editor. Old links with `make=articles-mobile` still open the mobile size.
 - **Drop a banner zip anywhere on the site** to open it: a full-page sign appears while a zip is dragged over the window. Any banner made here opens, and so do old ones (an old mobile banner opens as the mobile size of the articles banner, ready for Desktop + mobile).
