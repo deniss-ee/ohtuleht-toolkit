@@ -47,6 +47,8 @@ The owner found the look "not modern enough": too many frames, the zoom slider o
 | Tabs and settings tabs as the same pill switch | `components/ui/tabs.tsx`, `SettingsTabs.tsx` |
 | Small boxes inside panels, empty states | a soft fill `bg-foreground/[0.04]` instead of `border` (page files) |
 
+The top bar carries the brand: the red wordmark (right on the near-white and the near-black ground, `brand.json` usage), a 3 px brand red line along the top edge, and the Õ mark as the browser tab icon (2026-12-01).
+
 Drop zones keep a dashed edge (it says "drop here"). Pictures keep a thin edge where a white picture would melt into a white panel.
 
 ## Votes (step 1)

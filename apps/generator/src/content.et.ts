@@ -918,6 +918,7 @@ export const ui: typeof En.ui = {
   wip: "Töö käib",
   wipShort: "Töös",
   wipText: "Tööriistakast on veel tegemisel. Midagi võib muutuda või puududa.",
+  logoHome: "Õhtuleht Toolkit: avalehele",
   mainNav: "Peamenüü",
   toLight: "Lülita heledale teemale",
   toDark: "Lülita tumedale teemale",

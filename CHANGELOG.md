@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Brand in the top bar
+
+- The **Õhtuleht wordmark** (red, from `packages/brand`) instead of the "ÕL Toolkit" badge; a click on it goes Home.
+- A thin **brand red line** along the top edge of the page, like the Õhtuleht site.
+- The browser tab shows the Õ mark.
+
 ## [0.4.0] - 2026-12-01
 
 ### Highlights
