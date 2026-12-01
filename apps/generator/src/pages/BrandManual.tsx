@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Copy, Download, Eye, FileArchive, Info, Palette, Shapes, Type } from "lucide-react";
 import { toast } from "sonner";
-import { brand, contrastRatio, formatColor, safeZone, textOnStep, tokensCss, tokensJson, tokensTailwind, wcagLevel, type ColorFormat, type LogoVariant } from "@ohtuleht/brand";
+import { brand, contrastRatio, formatColor, safeZone, textOnStep, tokensCss, tokensJson, tokensTailwind, wcagLevel, type ColorFormat, type LogoVariant, type Title } from "@ohtuleht/brand";
 import { PageHeader } from "@/components/editor/PageHeader";
 import { Fonts } from "@/pages/BrandFonts";
 import { BrandEye } from "@/pages/BrandEye";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { brandManual as t } from "@/content";
-import { logoBox, logoFileName, logoPng, logoSvg, logoZip, svgDataUrl } from "@/lib/logos";
+import { brandTitles, logoBox, logoFileName, logoPng, logoSvg, logoZip, svgDataUrl, TITLE_VARIANTS, titleFileName, titlePng, titlePrintUrl, titleSvg, titleUrl, type TitleVariant } from "@/lib/logos";
 import type { BrandTab } from "@/lib/route";
 import { copyText } from "@/lib/clipboard";
 import { download } from "@/lib/zip";
@@ -39,9 +39,9 @@ function readFormat(): ColorFormat {
 // A pill switch where one is active (v2: the same switch as the top bar; red stays for the main action).
 function Segmented<T extends string | number>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
+    <div role="group" aria-label={label} className="flex w-full gap-0.5 rounded-full bg-foreground/[0.06] p-1 sm:inline-flex sm:w-fit">
       {options.map((o) => (
-        <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`rounded-full px-3 py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${o.id === value ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}>
+        <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`flex-auto rounded-full px-1.5 py-1.5 text-center text-[13px] whitespace-nowrap sm:flex-none sm:px-3 sm:py-1 sm:text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${o.id === value ? "bg-foreground/15 font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           {o.label}
         </button>
       ))}
@@ -106,7 +106,9 @@ function Colours() {
           <div className="text-xs text-muted-foreground">{t.formatHint}</div>
         </div>
         <Segmented label={t.formatLabel} options={formats()} value={format} onChange={pick} />
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="pt-1 text-sm font-medium">{t.exportLabel}</div>
+        {/* Three short buttons of the same kind in one even row, also on the smallest phone */}
+        <div className="grid grid-cols-3 gap-2 sm:flex">
           <Button variant="outline" size="sm" className="gap-2" onClick={() => save(tokensCss(), "ohtuleht-colors.css", "text/css")}>
             <Download className="size-4" /> {t.exportCss}
           </Button>
@@ -149,7 +151,7 @@ const PREVIEW_BG: Record<string, string> = {
   "logomark-squircle": "#efeff1",
 };
 
-const SIZES = [128, 256, 512, 1024, 2048].map((w) => ({ id: w, label: `${w} px` }));
+const SIZES = [128, 256, 512, 1024, 2048].map((w) => ({ id: w, label: String(w) }));
 const backgrounds = () => [
   { id: "transparent", label: t.bgTransparent },
   { id: "white", label: t.bgWhite },
@@ -194,14 +196,61 @@ function LogoCard({ logo, withSafeZone, pixelWidth, background }: { logo: LogoVa
         <p className="text-xs text-muted-foreground">
           {t.sizeInfo(logo.width, logo.height)}
           {withSafeZone && ` · ${t.safeZonePad(safeZone(logo))}`}
+          {` · PNG ${pixelWidth}×${outHeight}`}
         </p>
       </CardContent>
-      <CardFooter className="mt-auto flex flex-wrap gap-2 px-4 py-3">
+      <CardFooter className="mt-auto grid grid-cols-2 gap-2 px-4 py-3">
         <Button size="sm" className="gap-2" onClick={() => download(new Blob([logoSvg(logo, o)], { type: "image/svg+xml" }), logoFileName(logo, o, "svg"))}>
           <Download className="size-4" /> SVG
         </Button>
         <Button size="sm" variant="outline" className="gap-2" disabled={busy} onClick={downloadPng}>
-          <Download className="size-4" /> PNG {pixelWidth}×{outHeight}
+          <Download className="size-4" /> PNG
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+// One title (magazine or puzzle book): its logo in colour, white or black, made here as SVG or PNG, and the design team's print files.
+function TitleCard({ title, pixelWidth, background }: { title: Title; pixelWidth: number; background: string }) {
+  const [v, setV] = useState<TitleVariant>("colour");
+  const [busy, setBusy] = useState(false);
+  const outHeight = Math.round((pixelWidth * title.height) / title.width);
+  const run = async (make: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await make();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.pngFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="h-full gap-0 py-0">
+      {/* the white version on the dark grey of the brand rules, the others on white */}
+      <div className="m-3 mb-0 flex h-32 items-center justify-center overflow-hidden rounded-xl p-5" style={{ background: v === "white" ? "#464649" : "#ffffff" }}>
+        <img src={titleUrl(title, v)} alt={title.name} className="max-h-full max-w-full object-contain" />
+      </div>
+      <CardHeader className="px-4 pt-3">
+        <CardTitle>{title.name}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 px-4 pb-3 pt-2">
+        <Segmented label={t.variant} options={TITLE_VARIANTS.map((id) => ({ id, label: t.variants[id] }))} value={v} onChange={setV} />
+        <p className="text-xs text-muted-foreground">{t.sizeInfo(title.width, title.height)} · PNG {pixelWidth}×{outHeight}</p>
+      </CardContent>
+      {/* SVG and PNG are made here; PDF is the design team's print file */}
+      <CardFooter className="mt-auto grid grid-cols-3 gap-2 px-4 py-3">
+        <Button size="sm" className="gap-2" disabled={busy} onClick={() => run(async () => download(new Blob([await titleSvg(title, v)], { type: "image/svg+xml" }), titleFileName(title, v, "svg")))}>
+          <Download className="size-4" /> SVG
+        </Button>
+        <Button size="sm" variant="outline" className="gap-2" disabled={busy} onClick={() => run(async () => download(await titlePng(title, v, pixelWidth, bgColor(background)), titleFileName(title, v, "png", pixelWidth)))}>
+          <Download className="size-4" /> PNG
+        </Button>
+        <Button size="sm" variant="outline" className="gap-2" asChild>
+          <a href={titlePrintUrl(title)} title={t.printFilesHint} download>
+            <Download className="size-4" /> PDF
+          </a>
         </Button>
       </CardFooter>
     </Card>
@@ -278,6 +327,18 @@ function Logos() {
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         {t.clearSpaceNote}
       </p>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">{t.titlesHeading}</h2>
+          <p className="max-w-3xl text-sm text-muted-foreground">{t.titlesIntro}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brandTitles.map((x) => (
+            <TitleCard key={x.id} title={x} pixelWidth={pixelWidth} background={background} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

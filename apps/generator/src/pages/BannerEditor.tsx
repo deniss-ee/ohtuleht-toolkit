@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { resolveTheme } from "@ohtuleht/templates";
@@ -21,6 +22,7 @@ import { adFileOf, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, p
 import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
+import { Choice } from "@/components/editor/Fields";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/lib/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
@@ -156,7 +158,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
   useSaveShortcut(() => void download(), issues.length === 0 && !busy);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+    <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
         <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
           <ArrowLeft className="size-4" />
@@ -179,25 +181,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
           }}
         />
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap lg:gap-3">
-        <HoverPill
-          tone={weightKb > BUDGET_KB ? "warn" : "plain"}
-          icon={<FileArchive className="size-3.5" />}
-          label={`${weightKb.toFixed(1)} KB`}
-        >
-          {() => (
-            <div className="space-y-2">
-              <div className="flex items-baseline justify-between text-sm font-medium">
-                <span>{t.weight}</span>
-                <span className="font-mono">{weightKb.toFixed(1)} / {BUDGET_KB} KB</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(weightKb)} aria-valuemax={BUDGET_KB} aria-label={t.weight}>
-                <div className={weightKb > BUDGET_KB ? "h-full bg-yellow-400" : "h-full bg-primary"} style={{ width: `${Math.min(100, (weightKb / BUDGET_KB) * 100)}%` }} />
-              </div>
-              <p className="text-xs text-muted-foreground">{t.sizeHelp}</p>
-            </div>
-          )}
-        </HoverPill>
-        <HoverPill
+          <HoverPill
           tone={issues.length === 0 ? "ok" : "warn"}
           icon={issues.length === 0 ? <CheckCircle2 className="size-3.5 text-green-600" /> : <TriangleAlert className="size-3.5 text-yellow-600" />}
           label={issues.length === 0 ? t.ready : t.toFix(issues.length)} short={issues.length === 0 ? undefined : issues.length}
@@ -229,28 +213,49 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
             )
           }
         </HoverPill>
+          <BarMore>
+            <HoverPill
+          tone={weightKb > BUDGET_KB ? "warn" : "plain"}
+          icon={<FileArchive className="size-3.5" />}
+          label={`${weightKb.toFixed(1)} KB`}
+        >
+          {() => (
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between text-sm font-medium">
+                <span>{t.weight}</span>
+                <span className="font-mono">{weightKb.toFixed(1)} / {BUDGET_KB} KB</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(weightKb)} aria-valuemax={BUDGET_KB} aria-label={t.weight}>
+                <div className={weightKb > BUDGET_KB ? "h-full bg-yellow-400" : "h-full bg-primary"} style={{ width: `${Math.min(100, (weightKb / BUDGET_KB) * 100)}%` }} />
+              </div>
+              <p className="text-xs text-muted-foreground">{t.sizeHelp}</p>
+            </div>
+          )}
+        </HoverPill>
+        
         <FullPreview build={(theme) => renderPreview(draft, theme, 0)} width={FORMATS[c.format].width} height={FORMATS[c.format].height} themes />
         <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
           {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
           <span className="hidden md:inline">{t.loadExample}</span>
         </Button>
         <Toggles />
-        {/* Two downloads of the same rank, side by side and alike: this size, or one zip for desktop and mobile together */}
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">
-          <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={() => void download()} title="Ctrl+S">
+          </BarMore>
+          {/* Downloads of the same rank sit together and look the same */}
+          <BarDownloads>
+            <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={() => void download()} title="Ctrl+S">
             <Download className="size-4" /> {busy ? t.downloading : (<>{c.format === "articles-mobile" ? t.downloadMobile : t.downloadDesktop}</>)}
           </Button>
           <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={() => void download(true)} title={t.downloadBothHint}>
             <Download className="size-4" /> {t.downloadBoth}
           </Button>
-        </div>
+          </BarDownloads>
         </div>
       </header>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
-        <div className="mx-auto w-full max-w-[1600px] px-4">
+        <div className="w-full px-3">
 
-          <div className="pb-24 pt-4">
+          <div className="pb-3 pt-3">
             {/* v2 (docs/REDESIGN.md). Wide screens: articles on the left, the banner on a desk in the middle (stays in view), settings in tabs on the right. Narrow screens: banner, articles, then the settings. */}
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[400px_minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
               <div data-quick-hidden={quick || undefined} className={quick ? "hidden" : "order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1"}>
@@ -392,21 +397,12 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               <SwitchRow id="shuffle" label={t.shuffle} checked={c.behavior.shuffle} onChange={(v) => setBehavior({ shuffle: v })} />
               <SwitchRow id="autoplay" label={t.autoplay} checked={c.behavior.autoplay} onChange={(v) => setBehavior({ autoplay: v })} />
               <SwitchRow id="loop" label={t.loop} checked={c.behavior.loop} onChange={(v) => setBehavior({ loop: v })} />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="delay">{t.delay}</Label>
                   <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(e) => setBehavior({ delayMs: Math.max(500, Math.round((Number(e.target.value) || 3) * 1000)) })} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>{t.speed}</Label>
-                  <div className="flex gap-2" role="group" aria-label={t.speed}>
-                    {SPEEDS.map((s) => (
-                      <Button key={s.ms} variant={nearestSpeed(c.behavior.speedMs) === s.ms ? "default" : "outline"} size="sm" aria-pressed={nearestSpeed(c.behavior.speedMs) === s.ms} onClick={() => setBehavior({ speedMs: s.ms })}>
-                        {s.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                <Choice label={t.speed} value={String(nearestSpeed(c.behavior.speedMs))} options={SPEEDS.map((s) => ({ id: String(s.ms), label: s.label }))} onChange={(ms) => setBehavior({ speedMs: Number(ms) })} />
               </div>
             </Collapsible>
               </div>

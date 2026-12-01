@@ -22,11 +22,11 @@ describe("SRT", () => {
   });
 });
 
-import { exampleCues } from "@/lib/subs";
+import { exampleCues, isCaption } from "@/lib/subs";
 describe("examples", () => {
-  test("at least 2.5 s each, inside the video, in time order", () => {
+  test("cards: at least 2.5 s each, inside the video, in time order", () => {
     for (const d of [3, 8, 20, 60]) {
-      const cues = exampleCues(d);
+      const cues = exampleCues(d).filter((c) => !isCaption(c));
       expect(cues.length).toBe(Math.max(1, Math.min(6, Math.floor(d / 2.5))));
       for (const c of cues) {
         expect(c.end - c.start).toBeGreaterThanOrEqual(Math.min(2.3, d - 0.2));
@@ -34,5 +34,24 @@ describe("examples", () => {
         expect(c.end).toBeLessThanOrEqual(d);
       }
     }
+  });
+});
+
+describe("plain subtitles", () => {
+  test("examples: three, inside the video, never overlapping", () => {
+    for (const d of [3, 8, 60]) {
+      const caps = exampleCues(d).filter(isCaption);
+      expect(caps.length).toBe(3);
+      caps.forEach((c, i) => {
+        expect(c.start).toBeGreaterThanOrEqual(0);
+        expect(c.end).toBeLessThanOrEqual(d);
+        if (i > 0) expect(c.start).toBeGreaterThanOrEqual(caps[i - 1]!.end);
+      });
+    }
+  });
+  test("an SRT comes in as plain subtitles and goes out from them", () => {
+    const cues = fromSrt(["1", "00:00:01,000 --> 00:00:02,500", "Tere", ""].join(String.fromCharCode(10)));
+    expect(cues.every(isCaption)).toBe(true);
+    expect(toSrt(cues)).toContain("Tere");
   });
 });

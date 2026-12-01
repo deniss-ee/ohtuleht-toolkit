@@ -149,11 +149,11 @@
 .dark {
     --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     --lifted-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.35);
-    --background: #111113;
+    --background: #18181b; /* was #111113 (one tone lighter, 2026-12-02) */
     --foreground: var(--color-ink-50);
-    --card: #1b1b1e;
+    --card: #232327; /* was #1b1b1e */
     --card-foreground: var(--color-ink-50);
-    --popover: #232327;
+    --popover: #2c2c31; /* was #232327 */
     --popover-foreground: var(--color-ink-50);
     --primary: var(--color-red-600);
     --primary-foreground: #ffffff;
@@ -263,4 +263,33 @@
 [data-slot="input"][aria-invalid="true"],
 [data-slot="textarea"][aria-invalid="true"] {
   border-color: var(--destructive);
+}
+
+/* A full-screen editor or tool covers the page: the page behind it does not scroll and keeps no space for its scrollbar,
+   so the editor reaches both edges of the screen evenly. */
+html:has(.ol-fullscreen) {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+}
+
+/* A row that scrolls sideways on a phone (the menu, tabs, pill switches): no scrollbar, the cut-off item shows that it scrolls. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Safety net: nothing may make the whole page scroll sideways on a phone (clip, unlike hidden, keeps the sticky top bar working). */
+body {
+  overflow-x: clip;
+}
+
+/* Thin scrollbars everywhere, in the interface's grey (owner, 2026-12-02). A scroll area marked .ol-scroll keeps the bar's room
+   at all times, so its content does not move sideways when the bar appears. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+}
+.ol-scroll {
+  scrollbar-gutter: stable;
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, Copy, Download, FlaskConical, ImagePlus, Link2, PanelTop, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { BAR_HEIGHT, headerTextColor, LOGO_HEIGHT, LOGO_MIN } from "@ohtuleht/templates";
@@ -65,7 +66,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
   useSaveShortcut(download, issues.length === 0 && !busy);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+    <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
         <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
           <ArrowLeft className="size-4" />
@@ -107,7 +108,8 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
               )
             }
           </HoverPill>
-          <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
+          <BarMore>
+            <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
             variant="outline"
             size="sm"
@@ -121,14 +123,18 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
             <span className="hidden md:inline">{t.tryExample}</span>
           </Button>
           <Toggles />
-          <Button className="ml-auto gap-2 sm:ml-0" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
+          </BarMore>
+          {/* Downloads of the same rank sit together and look the same */}
+          <BarDownloads>
+            <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
             <Download className="size-4" /> {busy ? ui.building : <>{ui.downloadWord}<span className="hidden sm:inline"> {ui.suffixZip}</span></>}
           </Button>
+          </BarDownloads>
         </div>
       </header>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
-        <div className="mx-auto w-full max-w-[1282px] space-y-4 px-4 pb-24 pt-4">
+        <div className="w-full space-y-4 px-3 pb-3 pt-3">
           {/* v2: the bar at its three widths on the same dotted desk as the other editors (full width: a header bar is a wide strip) */}
           <div className="space-y-3 rounded-xl p-4" style={DESK_STYLE}>
             <div>

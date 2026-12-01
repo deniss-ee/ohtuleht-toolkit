@@ -47,6 +47,10 @@ The owner found the look "not modern enough": too many frames, the zoom slider o
 | Tabs and settings tabs as the same pill switch | `components/ui/tabs.tsx`, `SettingsTabs.tsx` |
 | Small boxes inside panels, empty states | a soft fill `bg-foreground/[0.04]` instead of `border` (page files) |
 
+The top bar carries the brand: the red wordmark (right on the near-white and the near-black ground, `brand.json` usage), and the Õ mark as the browser tab icon (2026-12-01).
+
+**Editors and tools are edge to edge** (2026-12-01): no width cap, 12 px on every side; `html:has(.ol-fullscreen)` drops the page's scrollbar space while one is open. The section pages (Home, Content marketing, Tools, Brand manual, Guide) keep their 1280 px column, which reads better.
+
 Drop zones keep a dashed edge (it says "drop here"). Pictures keep a thin edge where a white picture would melt into a white panel.
 
 ## Votes (step 1)

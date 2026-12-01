@@ -71,7 +71,7 @@ function Preview({ draft, safe, onSafe, onTryExample, working }: { draft: Respon
           </Tabs>
         </div>
       </div>
-      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-xl border border-dashed" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: empty ? 200 : Math.round(RB.height * Math.max(scale, gScale)) + 2 }}>
+      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-2xl bg-foreground/[0.03]" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: empty ? 200 : Math.round(RB.height * Math.max(scale, gScale)) + 2 }}>
         {empty ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
             <div>
@@ -325,7 +325,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
         </>
       }
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-4">
+      <div className="w-full px-3 pb-3 pt-3">
         {/* v2 (docs/REDESIGN.md), the same frame as the other editors: name and link left, the banner on a desk in the middle, the two versions (with their picture lists) in tabs left, as the lists of the other editors; name and link right. */}
         <div className={EDITOR_GRID}>
           <div className={DESK_CLASS} style={DESK_STYLE}>

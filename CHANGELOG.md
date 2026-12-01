@@ -4,6 +4,107 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Highlights
+
+Video subtitles grows into a simple **video editor**: several videos on one timeline with fades and crossfades, free trimming and moving, plain subtitles next to the design cards, a safe zone, and text edited right on the video; the MP4 is still made in the browser. The toolkit can be **installed as an app** on a computer and a phone. The brand manual has the **logos of all 15 titles**, the top bar the Õhtuleht logo, and everything was checked down to the smallest phones.
+
+### Added
+
+- Video subtitles: several videos (move, trim, split, fades, crossfades), plain subtitles (type a talk with Enter), a row per card on the timeline, the safe zone, a Centre button, card width, editing text on the video.
+- Install the toolkit as an app (computer, Android, iPhone).
+- Brand manual: the logos of the 15 titles in colour, white and black, as SVG, PNG and the design team's PDF.
+- The Õhtuleht logo in the top bar.
+
+### Changed
+
+- Editors and tools use the whole screen, with an even margin.
+- Thin scrollbars; secondary buttons with a soft shade instead of an outline; the dark theme one tone lighter.
+- Phones: one-line switches, even button rows, a compact editor bar with a ⋯ button, notes at the top.
+
+### Fixed
+
+- No sideways scrolling on phones; the Android menu; cut-off outlines; shortcuts with a Russian keyboard layout; undo after a plain click.
+
+### In detail
+
+
+#### Install as an app
+
+- The toolkit can be **installed as an app** on a computer (Chrome, Edge), Android and iPhone: the red Õ icon, its own window, always the latest version. How: `docs/INSTALL-APP.md`.
+- Test files of the dev server (`public/__test-*`) are no longer copied into the build, so they are never published.
+
+#### Video editor, step 2: several videos
+
+- Drop or choose **several videos**: they play one after another with a **0.3 s crossfade** of picture and sound at every join; **Add videos** in the top bar (or drop more anywhere) adds them at the end.
+- A **Video** row on the timeline: drag a clip to move it, drag its ends to trim it, **S** cuts it in two at the playhead, **Delete** removes it; undo covers it all.
+- The MP4 is put together in the browser: the shape of the video the project started with (at most 1080 px on the short side), other shapes fill the frame, the sound mixed with the same fades.
+- The timeline shows seven rows at once (the clips, the subtitles and five cards); the video above is a little smaller.
+- **Typing on the video** shows the finished drawing itself with a caret, so nothing changes its look while typing.
+- Thin scrollbars everywhere; the list of subtitles and cards scrolls inside its panel, keeping the round corners and the place of the icons.
+- **Clips have their own place in time**, as in an editing program: move a clip freely (gaps and overlaps are fine), cut from its start with the left edge (the right edge stays) or from its end with the right edge. Two snaps join clips: edge to edge (fade through black) or a 0.3 s overlap (seamless crossfade); a clip never overlaps another by more. Each clip fades in and out at its edges; where two overlap, the later one dissolves over the earlier one. Delete leaves a gap.
+- **First show**: a clip's video is put at the playhead and drawn as soon as it has loaded (the preview could stay empty).
+- **Menu on Android**: the grey pill now spans all the sections (the last ones stuck out past it).
+- Dark mode: the clips on the timeline are a darker grey, so they stand apart from the subtitles.
+- **The timeline keeps its length** while clips get shorter (like an editing program); the % button fits it to the video again. It always reaches the last subtitle; the part after the end of the video is shaded.
+- **No black preview** when scrolling the timeline: the clips' videos sit under the preview, and the last frame is kept if the browser lets go of one.
+- The outline of a chosen subtitle or card is no longer cut at the left of the list.
+- The picture keeps the shape of the video the project started with, whatever clip comes first.
+- **Dark theme one tone lighter** (ground `#18181b`, panels `#232327`; was `#111113` and `#1b1b1e`; easy to go back in `index.css`).
+
+#### Video subtitles: plain subtitles (step 1 of the video editor plan)
+
+- **Subtitles and Cards**, two tabs in the list: plain subtitles are what people say, white on a dark box at the bottom (a placeholder look until there is a Figma design); cards are the design boxes as before.
+- Subtitles share one row on the timeline and never overlap; cards each have their own row under it.
+- A new subtitle never overlaps: inside a subtitle (or a run of touching ones) it starts where they end.
+- The timeline runs the full width of the page under a smaller video, with four rows in view; empty blocks say "Empty card" or "Empty subtitle".
+- **Enter** in a subtitle starts the next one, so a talk can be typed in one go; Shift+Enter is a new line.
+- SRT in goes to the subtitles; Download SRT gives the subtitles.
+- With subtitles in the video, cards in their usual place sit above them.
+- Double-click a subtitle on the video to edit it there, in its own look.
+
+#### Video subtitles: safe zone, width, centring, editing on the video, a row per subtitle
+
+- **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export); dragging keeps them inside.
+- **Width**: the title bar and text box are 640 px wide by default (about two thirds of the 952 px safe zone); type a width or drag the right edge of a chosen subtitle on the video. Name and role go one under the other when they do not fit side by side.
+- **Centre** puts a subtitle exactly in the middle of the safe zone (in the open subtitle, or the icon under the video).
+- The **Õ mark** sits in the top right corner of the safe zone in every video shape (a taller phone video had it above the safe zone).
+- A card **never leaves the safe zone**: near the top it grows downwards as text is added, near the bottom upwards, and it stays inside at the sides too.
+- **Double-click a subtitle on the video** to change its text right there; the text box looks exactly like the card (same font, size, colours, spacing) and a one-line chip stays on one line.
+- **A row per subtitle** on the timeline: thin rows, no blocks covering each other, no jumping; the timeline keeps its height and the rows scroll inside it, so the video never shrinks.
+- **Shortcuts fixed**: Ctrl+Z, S and N work with a Russian keyboard layout too; a click that only chooses a subtitle no longer counts as a step, so Ctrl+Z undoes the last real change; Ctrl+S no longer also splits a subtitle.
+- "Other video" is an icon in the toolbar under the video.
+
+#### Phone fixes (feedback with screenshots, 2026-12-02)
+
+- **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; it fits now, and the page can never scroll sideways.
+- **Pill switches fit**: on a narrow phone the brand manual tabs drop their icons and the long switches (colour format, PNG width) use less space between the options, so all of them fit on one line; on the narrowest phones a switch wraps neatly with gently rounded corners. Nothing scrolls inside a switch. The top menu still scrolls sideways, without a visible scrollbar.
+- **Slide speed** (articles banner, image slider) is a pill switch inside its panel; the buttons ran out of the panel.
+- **Notes on phones** come in at the top; at the bottom some browsers cut them off under their own bar.
+- **Editor top bar on phones**: the status and a **⋯** button on one row (it opens weight, full size, example, language and theme), and the downloads as one even row under it.
+- **The first steps** in an empty banner preview are no longer cut off on a phone.
+- **Checked down to 320 px (iPhone SE)**: the colour format and PNG width switches fit on one line (PNG widths without "px", which moved to the heading); the colour downloads are three even buttons, CSS, Tailwind, JSON; every logo card ends in one even row, SVG, PNG and (for the titles) PDF, with the PNG size in the line above.
+- **Secondary buttons** have a soft shade instead of an outline, like the fields.
+- **Title logos, PDF**: the zip now has only the design team's three print PDFs (colour, black, white), not their SVG and PNG.
+
+#### Editors and tools use the whole screen
+
+- Every banner editor and tool (Articles banner, sliders, header bar, frame and responsive banners, Video subtitles, Image cropper, Movie banner, Gift card) reaches the edges of the screen with the same small margin (12 px) on all four sides, instead of a centred column of at most 1600 px with a big space under it.
+- The page behind a full-screen editor no longer keeps space for its scrollbar, so the right edge is the same as the left.
+- Video subtitles: wider side columns on very wide screens; the video takes all the height that is left.
+
+#### Title logos in the brand manual
+
+- Brand manual, Logos: **Our titles**, the logos of the 15 magazines and puzzle books, each in colour, white and black: SVG and PNG made on the spot in the brand red, and **PDF**, a zip with only the design team's PDFs for print (CMYK, colour, black and white; kept on the GitHub release `title-logos`, not in git).
+
+#### Brand in the top bar
+
+- The **Õhtuleht wordmark** (red, from `packages/brand`) instead of the "ÕL Toolkit" badge; a click on it goes Home.
+- The menu pill has no outline, like the rest of the studio look.
+- The browser tab shows the Õ mark.
+- The top bar is solid: the page no longer shows through it when you scroll (on some screens the blur behind it did not work and the headline stayed sharp under the menu).
+
 ## [0.4.0] - 2026-12-01
 
 ### Highlights

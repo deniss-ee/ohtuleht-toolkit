@@ -40,6 +40,23 @@ Banners keep their own font (Fira Sans Condensed) until the banner design says o
 
 The SVG is the only stored source; PNGs are generated.
 
+### Our titles (built 2026-12-01)
+
+Under the Õhtuleht logos: the 15 titles (magazines and puzzle books) from `packages/brand/titles.json`, each in colour, white and black.
+
+| Download | Where it comes from |
+|---|---|
+| **SVG**, **PNG** (size and background chosen above) | Made in the browser from `packages/brand/titles/*.svg`, already in the brand red (`#F50000` instead of the old `#E3000F`) |
+| **PDF** | The design team's PDFs of the title for print (CMYK): colour, black (`_b`) and white (`_w`), taken unchanged from their zip. Files of the GitHub release [`title-logos`](https://github.com/deniss-ee/ohtuleht-toolkit/releases/tag/title-logos), one `<title id>.zip` each, **not in git**: each PDF carries a 400 KB colour profile, about 20 MB for all |
+
+The safe zone switch is for the Õhtuleht logo only.
+
+**New logo files from the design team:**
+
+1. Unzip them into one folder and run `yarn workspace @ohtuleht/brand import-titles <folder>` (updates `titles/` and `titles.json`, the SVGs the site uses).
+2. Make one zip per title named `<id>.zip` (ids in `titles.json`, for example `naisteleht-55.zip`) with only the three PDFs from the team's `pdf/` folder, in a folder named like the zip.
+3. Replace the release files: `gh release upload title-logos <files> --clobber`. The links in the brand manual stay the same.
+
 ## Fonts (built, part of issue #18)
 
 The **Fonts** tab starts with a highlighted box "Which font to use": headlines and titles use **Fira Sans** (primary), narrow places (titles over pictures, banner headers, tight columns and tables) use **Fira Sans Condensed** (secondary), text and interface use **Inter** (the font of the website); at most two of them in one design. Below, one card per font with a big sample, the weights, all letters and numbers, the Estonian letters (Õ Ä Ö Ü Š Ž), the CSS `font-family` line with a copy button and a **Download font (zip)** button. The three cards share rows, so they line up. Direct link: `?section=brand&tab=fonts`.

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, TriangleAlert } from "lucide-react";
 import { goTo, HoverPill } from "@/components/editor/HoverPill";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ export function ToolShell({
   const n = problems.length;
   useSaveShortcut(onDownload, n === 0 && !busy);
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
+    <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
         <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={ui.backToTools}>
           <ArrowLeft className="size-4" />
@@ -91,10 +92,12 @@ export function ToolShell({
               )
             }
           </HoverPill>
-          {extra}
+          <BarMore>
+            {extra}
           <Toggles />
-          {/* All downloads sit together and look the same: they are the same kind of action */}
-          <div className="ml-auto flex items-center gap-2 sm:ml-0">
+          </BarMore>
+          {/* Downloads of the same rank sit together and look the same */}
+          <BarDownloads>
             <Button className="gap-2" disabled={n > 0 || busy} onClick={onDownload} title="Ctrl+S">
               {downloadLabel}
             </Button>
@@ -103,7 +106,7 @@ export function ToolShell({
                 {d.label}
               </Button>
             ))}
-          </div>
+          </BarDownloads>
         </div>
       </header>
       {/* v2: the dotted ground behind the whole working area of a tool */}
