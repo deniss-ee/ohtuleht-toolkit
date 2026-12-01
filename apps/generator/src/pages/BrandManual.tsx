@@ -39,9 +39,9 @@ function readFormat(): ColorFormat {
 // A pill switch where one is active (v2: the same switch as the top bar; red stays for the main action).
 function Segmented<T extends string | number>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.06] p-1">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[20px] bg-foreground/[0.06] p-1">
       {options.map((o) => (
-        <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${o.id === value ? "bg-foreground/15 font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+        <button key={String(o.id)} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`flex-auto rounded-full px-3 py-1 text-center text-sm whitespace-nowrap max-[419px]:px-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${o.id === value ? "bg-foreground/15 font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           {o.label}
         </button>
       ))}

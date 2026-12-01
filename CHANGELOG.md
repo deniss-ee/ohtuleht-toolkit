@@ -6,8 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Phone fixes (feedback with screenshots, 2026-12-02)
 
-- **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; tabs and pill switches now scroll inside themselves, without a scrollbar, and the page can never scroll sideways.
-- **Pill switches stay pills**: a long switch (PNG width, colour format) wrapped onto two lines inside one round shape; it now stays on one line and scrolls. The menu scrolls without a visible scrollbar.
+- **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; it fits now, and the page can never scroll sideways.
+- **Pill switches fit**: on a narrow phone the brand manual tabs drop their icons and the long switches (colour format, PNG width) use less space between the options, so all of them fit on one line; on the narrowest phones a switch wraps neatly with gently rounded corners. Nothing scrolls inside a switch. The top menu still scrolls sideways, without a visible scrollbar.
 - **Slide speed** (articles banner, image slider) is a pill switch inside its panel; the buttons ran out of the panel.
 - **Notes on phones** come in at the top; at the bottom some browsers cut them off under their own bar.
 - **Editor top bar on phones**: the status and a **⋯** button on one row (it opens weight, full size, example, language and theme), and the downloads as one even row under it.
