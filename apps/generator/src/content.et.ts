@@ -449,7 +449,7 @@ export const videoSubs: typeof En.videoSubs = {
   motion: "Animatsioon",
   motions: { rise: "Tõuseb", fade: "Hajub", none: "Puudub" },
   centre: "Keskele",
-  centreHint: "Pane valitud subtiiter keskele, vasakult paremale (kõrgus jääb samaks)",
+  centreHint: "Pane valitud subtiiter täpselt turvaala keskele",
   width: "Laius",
   widthHint: "Või lohista subtiitri paremat serva peatatud videol.",
   editHere: "Topeltklõps subtiitril videol muudab selle teksti otse seal.",

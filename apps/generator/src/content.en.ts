@@ -483,7 +483,7 @@ export const videoSubs = {
   motion: "Animation",
   motions: { rise: "Rise", fade: "Fade", none: "None" },
   centre: "Centre",
-  centreHint: "Put the chosen subtitle in the middle, left to right (it keeps its height)",
+  centreHint: "Put the chosen subtitle exactly in the middle of the safe zone",
   width: "Width",
   widthHint: "Or drag the right edge of the subtitle on the paused video.",
   editHere: "Double-click a subtitle on the video to change its text there.",

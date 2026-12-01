@@ -162,7 +162,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     else v.pause();
   };
   const sorted = useMemo(() => sortCues(cues), [cues]);
-  // Centre a subtitle left to right in the safe zone; it keeps its height on the picture.
+  // Centre a subtitle in the safe zone: exactly in the middle, left to right and top to bottom.
   const centre = (id: string) => {
     const c = canvasRef.current;
     const cue = cues.find((q) => q.id === id);
@@ -171,7 +171,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (!b) return;
     const z = safeZone(c.width, c.height);
     remember();
-    update(id, { x: (z.x + (z.w - b.w) / 2) / c.width, y: (b.y + b.h) / c.height });
+    update(id, { x: (z.x + (z.w - b.w) / 2) / c.width, y: (z.y + (z.h + b.h) / 2) / c.height });
   };
   const update = (id: string, patch: Partial<Cue>) => setCues((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const remove = (id: string) => {
