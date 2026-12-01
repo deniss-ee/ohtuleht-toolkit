@@ -5,7 +5,7 @@
 // The picture has the shape of the video the project started with (at most 1080 px on the short side); a clip of another shape
 // fills the frame (cut at the sides). 30 frames per second. Loaded with the page's other video code, only when a video is chosen.
 import { AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSink, CanvasSource, ConversionCanceledError, Input, MATROSKA, MP4, Mp4OutputFormat, Output, QTFF, Quality, WEBM, type WrappedCanvas } from "mediabunny";
-import { activeAt, clipStarts, drawCover, fadeAfter, totalDuration, type Clip } from "@/lib/clips";
+import { activeAt, drawCover, fadesOf, totalDuration, type Clip } from "@/lib/clips";
 import { drawSubs, outputSize, type Cue, type ExportQuality, type SubsLook } from "@/lib/subs";
 
 const FORMATS = [MP4, QTFF, WEBM, MATROSKA];
@@ -50,7 +50,6 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
   const videoQuality = new Quality({ bitrate: quality.videoBitrate });
   if (!(await canEncodeVideo("avc", { ...size, quality: videoQuality }))) throw new Error("no-h264");
   const total = totalDuration(clips);
-  const starts = clipStarts(clips);
   let canceled = false;
   signal.cancel = async () => {
     canceled = true;
@@ -73,10 +72,9 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
       const c = clips[i]!;
       const track = soundTracks[i];
       if (!track) continue;
-      const start = starts[i]!;
+      const start = c.at;
       const len = c.out - c.in;
-      const fadeIn = i > 0 ? fadeAfter(clips, i - 1) : 0;
-      const fadeOut = fadeAfter(clips, i);
+      const { fadeIn, soundOut: fadeOut } = fadesOf(clips, c);
       const gain = mix.createGain();
       gain.connect(mix.destination);
       gain.gain.setValueAtTime(fadeIn > 0 ? 0 : 1, start);
@@ -112,7 +110,7 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
 
   // A reader per clip, opened when the clip comes on screen and closed after it.
   const tracks = await Promise.all(inputs.map((i) => i.getPrimaryVideoTrack()));
-  const cursors = new Map<number, FrameCursor>();
+  const cursors = new Map<string, FrameCursor>();
   try {
     const frames = Math.max(1, Math.round(total * FPS));
     for (let f = 0; f < frames; f++) {
@@ -123,7 +121,7 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
       const t = f / FPS;
       const on = activeAt(clips, t);
       for (const [i, cur] of cursors) {
-        if (!on.some((a) => a.index === i)) {
+        if (!on.some((a) => a.clip.id === i)) {
           await cur.close();
           cursors.delete(i);
         }
@@ -132,16 +130,16 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, size.width, size.height);
       for (const a of on) {
-        const track = tracks[a.index];
+        const track = tracks[clips.indexOf(a.clip)];
         if (!track) continue;
-        let cur = cursors.get(a.index);
+        let cur = cursors.get(a.clip.id);
         if (!cur) {
           // Frames already scaled to cover the output: less to draw for each frame.
           const vw = await track.getDisplayWidth();
           const vh = await track.getDisplayHeight();
           const s = Math.max(size.width / vw, size.height / vh);
           cur = new FrameCursor(new CanvasSink(track, { width: Math.round(vw * s), height: Math.round(vh * s), fit: "fill" }), a.clip.in, a.clip.out);
-          cursors.set(a.index, cur);
+          cursors.set(a.clip.id, cur);
         }
         const frame = await cur.at(a.src);
         if (!frame) continue;

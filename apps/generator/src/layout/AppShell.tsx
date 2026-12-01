@@ -86,7 +86,7 @@ export function AppShell({ page, onNavigate, children }: { page: PageId; onNavig
             <img src={wordmark} alt="" width={105} height={20} className="block h-5 w-auto" />
           </button>
           <nav aria-label={ui.mainNav} className="no-scrollbar order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:px-0">
-            <div className="inline-flex gap-0.5 rounded-full bg-foreground/[0.06] p-1">
+            <div className="inline-flex w-max gap-0.5 rounded-full bg-foreground/[0.06] p-1">
               {nav.map((item) => (
                 <NavButton key={item.id} item={item} active={item.id === page} onSelect={onNavigate} />
               ))}

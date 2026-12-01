@@ -17,7 +17,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - The timeline shows seven rows at once (the clips, the subtitles and five cards); the video above is a little smaller.
 - **Typing on the video** shows the finished drawing itself with a caret, so nothing changes its look while typing.
 - Thin scrollbars everywhere; the list of subtitles and cards scrolls inside its panel, keeping the round corners and the place of the icons.
-- **Moving a clip** no longer jumps back and forth: the clip follows the pointer, a red line shows where it lands, and the order changes when you let go.
+- **Clips have their own place in time**, as in an editing program: move a clip freely (gaps and overlaps are fine), cut from its start with the left edge (the right edge stays) or from its end with the right edge; edges snap. Each clip fades in and out at its edges; where two overlap, the later one dissolves over the earlier one. Delete leaves a gap.
+- **First show**: a clip's video is put at the playhead and drawn as soon as it has loaded (the preview could stay empty).
+- **Menu on Android**: the grey pill now spans all the sections (the last ones stuck out past it).
 - **The timeline keeps its length** while clips get shorter (like an editing program); the % button fits it to the video again. It always reaches the last subtitle; the part after the end of the video is shaded.
 - **No black preview** when scrolling the timeline: the clips' videos sit under the preview, and the last frame is kept if the browser lets go of one.
 - The outline of a chosen subtitle or card is no longer cut at the left of the list.

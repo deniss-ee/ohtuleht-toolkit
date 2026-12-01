@@ -14,8 +14,8 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 
 Drop one or more videos on the page (or choose several at once); **Add videos** in the top bar, or dropping more files anywhere on the tool, adds them at the end. They play one after another:
 
-- **Video row** at the top of the timeline: one block per clip. Drag a block sideways to move it to another place; drag its ends to trim it; **S** cuts the clip under the playhead in two (choose a clip first, or have no subtitle under the playhead); **Delete** removes the chosen clip. Undo covers all of it.
-- Between two clips there is always a **0.3 s crossfade** of picture and sound. Two pieces of one video cut with S join without a fade (the footage simply goes on).
+- **Video row** at the top of the timeline, as in Premiere or After Effects: every clip has its own place in time. Drag a clip to move it (gaps and overlaps are fine); drag its **left edge** to cut from its start (the right edge stays), its **right edge** to cut from its end. Edges snap to the playhead, the start, the other clips' edges and the place that gives a crossfade. **S** cuts the clip under the playhead in two; **Delete** removes the chosen clip and leaves a gap. Undo covers all of it.
+- **Fades:** every clip fades in and out at its edges (0.3 s, shown as a dark wedge on the block): from and to black where nothing is under it. Where two clips overlap, the later one **dissolves** over the earlier one. No fade at the very start of the video, nor where two pieces of one cut video meet.
 - The picture keeps the **shape of the video the project started with** (moving clips does not change it); a clip of another shape fills the frame (cut at the sides or the top and bottom).
 - The subtitles and cards stay at their times when clips are moved or trimmed: move them on the timeline if needed.
 - Export: one whole video goes the quick way (re-encoded with the text on it); several clips, or a trimmed one, are put together frame by frame at 30 fps with the sound mixed (`lib/clipsExport.ts`). Two clips of 8 and 5 s took about 5 s.

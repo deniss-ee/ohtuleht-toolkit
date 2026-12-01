@@ -1,8 +1,9 @@
-// Video editor (docs/VIDEO-EDITOR-PLAN.md, step 2): several clips one after another on one timeline.
-// A clip is a piece of a video file: from `in` to `out` seconds of that file. Clips play in the order of the list.
-// Between two clips there is always a short crossfade (FADE seconds): the next clip starts that much before the previous one
-// ends, and the picture and the sound fade from one to the other. Two pieces of the same file that were one piece before a split
-// (the first ends where the second starts) join without a fade: the footage simply goes on.
+// Video editor (docs/VIDEO-EDITOR-PLAN.md, step 2): video clips on one row of the timeline, as in Premiere or After Effects.
+// A clip is a piece of a video file (from `in` to `out` seconds of the file) placed at its own time on the timeline (`at`).
+// Clips can stand apart (the gap is black), touch, or overlap. Every clip fades in and out at its edges (FADE seconds): from and
+// to black where nothing is under it; where two clips overlap, the later one dissolves over the earlier one (a crossfade), and
+// the earlier one keeps its picture until it ends. There is no fade at the very start of the video, nor where two pieces of one
+// cut video meet (the footage simply goes on).
 import type { VideoInfo } from "@/lib/subs";
 
 export interface Clip {
@@ -12,84 +13,80 @@ export interface Clip {
   info: VideoInfo; // of the whole file
   in: number; // seconds in the file where the clip starts
   out: number; // seconds in the file where it ends
+  at: number; // seconds on the timeline where the clip starts
 }
 
-export const FADE = 0.3; // seconds of crossfade between two clips
+export const FADE = 0.3; // seconds of fade at a clip's edge (and of the crossfade when two clips overlap that much)
 export const MIN_CLIP = 0.5; // the shortest a clip can be trimmed to
 
 export const clipLen = (c: Clip) => c.out - c.in;
+export const clipEnd = (c: Clip) => c.at + clipLen(c);
+const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
 
-// Whether two clips in a row are one piece of footage cut in two (then there is no fade at the join).
-const continuous = (a: Clip, b: Clip) => a.file === b.file && Math.abs(a.out - b.in) < 0.001;
-
-// The overlap at the join after clip i (0 for the last clip and for a continuous cut).
-export function fadeAfter(clips: Clip[], i: number): number {
-  const a = clips[i];
-  const b = clips[i + 1];
-  if (!a || !b || continuous(a, b)) return 0;
-  return Math.min(FADE, clipLen(a) / 2, clipLen(b) / 2);
-}
-
-// Where each clip starts on the timeline, in seconds.
-export function clipStarts(clips: Clip[]): number[] {
-  const out: number[] = [];
-  let t = 0;
-  clips.forEach((c, i) => {
-    out.push(t);
-    t += clipLen(c) - fadeAfter(clips, i);
-  });
-  return out;
-}
+// Two pieces of one video that were one piece before a cut, still side by side: no fade between them.
+const continues = (a: Clip, b: Clip) => a.file === b.file && near(a.out, b.in) && near(clipEnd(a), b.at);
 
 export function totalDuration(clips: Clip[]): number {
-  if (!clips.length) return 0;
-  const starts = clipStarts(clips);
-  return starts[starts.length - 1]! + clipLen(clips[clips.length - 1]!);
+  return clips.reduce((m, c) => Math.max(m, clipEnd(c)), 0);
 }
 
-// What is on screen at time t: one clip, or two during a crossfade. `src` is the time in the clip's file;
-// `mix` is how much of it shows (the incoming clip of a crossfade goes from 0 to 1; the outgoing one stays at 1 under it,
-// and its sound goes from 1 to 0).
+// Where a new clip goes when added: after the last one, overlapping it by the crossfade.
+export function appendAt(clips: Clip[]): number {
+  const end = totalDuration(clips);
+  return clips.length ? Math.max(0, end - FADE) : 0;
+}
+
+// The fades of one clip, in seconds (0 = none): how long it takes to come in, and to go out (picture and sound apart:
+// under a later clip that dissolves over it, the picture stays until the end while the sound fades with the crossfade).
+export function fadesOf(clips: Clip[], c: Clip) {
+  const len = clipLen(c);
+  const max = Math.min(FADE, len / 2);
+  const joinedBefore = clips.some((p) => p !== c && continues(p, c));
+  const joinedAfter = clips.some((n) => n !== c && continues(c, n));
+  const fadeIn = c.at < 0.002 || joinedBefore ? 0 : max;
+  const soundOut = joinedAfter ? 0 : max;
+  // A later clip that starts before this one ends covers its end: it dissolves over it, so this picture does not fade.
+  const covered = clips.some((n) => n !== c && n.at > c.at + 1e-6 && n.at < clipEnd(c) - 1e-6 && clipEnd(n) >= clipEnd(c) - 1e-6);
+  return { fadeIn, pictureOut: joinedAfter || covered ? 0 : max, soundOut };
+}
+
+// What is on screen at time t: one clip, or two where they overlap (the later one on top). `src` is the time in the clip's
+// file, `mix` the picture's opacity, `volume` the sound's.
 export interface Active {
   clip: Clip;
-  index: number;
   src: number;
-  mix: number; // picture: alpha to draw it with
-  volume: number; // sound: 0..1
+  mix: number;
+  volume: number;
 }
 
 export function activeAt(clips: Clip[], t: number): Active[] {
-  const starts = clipStarts(clips);
-  const out: Active[] = [];
-  clips.forEach((c, i) => {
-    const s = starts[i]!;
-    const e = s + clipLen(c);
-    if (t < s - 1e-6 || t >= e) return;
-    const fadeIn = i > 0 ? fadeAfter(clips, i - 1) : 0;
-    const fadeOut = fadeAfter(clips, i);
-    const into = fadeIn > 0 ? Math.min(1, (t - s) / fadeIn) : 1;
-    const leaving = fadeOut > 0 ? Math.min(1, (e - t) / fadeOut) : 1;
-    out.push({ clip: c, index: i, src: c.in + (t - s), mix: into, volume: Math.min(into, leaving) });
+  const on = clips.filter((c) => t >= c.at - 1e-6 && t < clipEnd(c)).sort((a, b) => a.at - b.at);
+  return on.slice(-2).map((c) => {
+    const f = fadesOf(clips, c);
+    const into = f.fadeIn > 0 ? Math.min(1, (t - c.at) / f.fadeIn) : 1;
+    const left = clipEnd(c) - t;
+    const pOut = f.pictureOut > 0 ? Math.min(1, left / f.pictureOut) : 1;
+    const sOut = f.soundOut > 0 ? Math.min(1, left / f.soundOut) : 1;
+    return { clip: c, src: c.in + (t - c.at), mix: Math.max(0, Math.min(into, pOut)), volume: Math.max(0, Math.min(into, sOut)) };
   });
-  // The last one in the list is drawn on top (it is the one fading in).
-  return out.slice(-2);
 }
 
-// The clip under the playhead (the later one during a crossfade), and the time in its file.
+// The clip on top at time t, and the time in its file.
 export function clipAt(clips: Clip[], t: number): Active | null {
-  const a = activeAt(clips, Math.min(t, Math.max(0, totalDuration(clips) - 1e-3)));
+  const a = activeAt(clips, t);
   return a[a.length - 1] ?? null;
 }
 
-// Split the clip under t in two at that moment. Returns the new list, or null when t is too near an end.
+// Cut the clip on top at t in two (the second piece gets a new id). Returns the new list, or null when t is too near an end.
 export function splitClip(clips: Clip[], t: number, newId: () => string): Clip[] | null {
   const a = clipAt(clips, t);
   if (!a) return null;
-  const { clip, index, src } = a;
+  const { clip, src } = a;
   if (src - clip.in < MIN_CLIP || clip.out - src < MIN_CLIP) return null;
   const first = { ...clip, out: src };
-  const second = { ...clip, id: newId(), in: src };
-  return [...clips.slice(0, index), first, second, ...clips.slice(index + 1)];
+  const second = { ...clip, id: newId(), in: src, at: clip.at + (src - clip.in) };
+  const i = clips.indexOf(clip);
+  return [...clips.slice(0, i), first, second, ...clips.slice(i + 1)];
 }
 
 // Draw a frame scaled to cover the whole w x h box (cut off at the sides or the top and bottom, never stretched).
