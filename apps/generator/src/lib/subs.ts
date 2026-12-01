@@ -192,9 +192,14 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
   const cardH = y;
   // Where the card goes: its own place (left and bottom edge), or the usual place, the bottom left corner of the safe zone.
   // The card grows upwards from its bottom edge as its text gets longer.
-  const left = cue.x !== undefined ? cue.x * w : z.x;
+  // The card's width on screen: the title bar and text box, or the chips when it has only those.
+  const wide = Math.max(title || text ? cardW : 0, ...[name, role].filter((b): b is Block => !!b).map((b) => b.w + (name && role && b === role && role.y === name.y ? name.w : 0)));
+  // A card never leaves the safe zone (owner, 2026-12-02): near the top it grows downwards, near the bottom upwards.
+  const fitX = (x: number) => Math.min(Math.max(x, z.x), Math.max(z.x, z.x + z.w - wide));
+  const fitY = (y0: number) => Math.min(Math.max(y0, z.y), Math.max(z.y, z.y + z.h - cardH));
+  const left = fitX(cue.x !== undefined ? cue.x * w : z.x);
   // With plain subtitles in the video, the usual place is above the room of a two-line subtitle, so the two never overlap.
-  const top = (cue.y !== undefined ? cue.y * h : z.y + z.h - (look.captions ? captionRoom(k) : 0)) - cardH;
+  const top = fitY((cue.y !== undefined ? cue.y * h : z.y + z.h - (look.captions ? captionRoom(k) : 0)) - cardH);
   for (const b of [title, text]) if (b) b.x = left;
   // The chips start at the card's left edge.
   if (name) name.x = left;
