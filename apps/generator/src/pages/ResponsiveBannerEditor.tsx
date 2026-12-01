@@ -71,7 +71,7 @@ function Preview({ draft, safe, onSafe, onTryExample, working }: { draft: Respon
           </Tabs>
         </div>
       </div>
-      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-xl border border-dashed" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: empty ? 200 : Math.round(RB.height * Math.max(scale, gScale)) + 2 }}>
+      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-2xl bg-foreground/[0.03]" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: empty ? 200 : Math.round(RB.height * Math.max(scale, gScale)) + 2 }}>
         {empty ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
             <div>

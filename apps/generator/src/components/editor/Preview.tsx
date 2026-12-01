@@ -16,7 +16,7 @@ const PHONES = [
 // Shown instead of the banner until there is something to show: tells a new person what to do.
 function EmptyGuide({ onAddArticles, onTryExample, onOpenBookmark, working }: { onAddArticles: () => void; onTryExample: () => void; onOpenBookmark: () => void; working: boolean }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 overflow-auto p-4 text-center">
+    <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 p-4 text-center">
       <div>
         <h2 className="text-lg font-semibold">{t.emptyTitle}</h2>
         <p className="text-sm text-muted-foreground">{t.emptyText}</p>
@@ -120,9 +120,10 @@ export function Preview({
           </Tabs>
         </div>
       </div>
-      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-xl border border-dashed" : "relative w-full overflow-hidden"} style={{ height: Math.max(shown.height * scale, empty ? 300 : 0) }}>
+      {/* Empty: the guide takes the height its text needs (on a phone a fixed height cut the steps off). */}
+      <div ref={box} className={empty ? "relative w-full rounded-2xl bg-foreground/[0.03]" : "relative w-full overflow-hidden"} style={empty ? undefined : { height: shown.height * scale }}>
         {/* The phone banner is narrow: keep it in the middle of the wide preview area. */}
-        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2" style={{ width: shownMobile && !empty ? shownW * scale : "100%" }}>
+        <div className={empty ? "" : "absolute inset-y-0 left-1/2 -translate-x-1/2"} style={empty ? undefined : { width: shownMobile ? shownW * scale : "100%" }}>
         {empty ? (
           <EmptyGuide onAddArticles={onAddArticles} onTryExample={onTryExample} onOpenBookmark={onOpenBookmark} working={working} />
         ) : (

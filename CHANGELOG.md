@@ -4,6 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Phone fixes (feedback with screenshots, 2026-12-02)
+
+- **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; tabs and pill switches now scroll inside themselves, without a scrollbar, and the page can never scroll sideways.
+- **Pill switches stay pills**: a long switch (PNG width, colour format) wrapped onto two lines inside one round shape; it now stays on one line and scrolls. The menu scrolls without a visible scrollbar.
+- **Slide speed** (articles banner, image slider) is a pill switch inside its panel; the buttons ran out of the panel.
+- **Notes on phones** come in at the top; at the bottom some browsers cut them off under their own bar.
+- **Editor top bar on phones**: the status and a **⋯** button on one row (it opens weight, full size, example, language and theme), and the downloads as one even row under it.
+- **The first steps** in an empty banner preview are no longer cut off on a phone.
+
 ### Editors and tools use the whole screen
 
 - Every banner editor and tool (Articles banner, sliders, header bar, frame and responsive banners, Video subtitles, Image cropper, Movie banner, Gift card) reaches the edges of the screen with the same small margin (12 px) on all four sides, instead of a centred column of at most 1600 px with a big space under it.

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, Copy, Download, FlaskConical, ImagePlus, Link2, PanelTop, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { BAR_HEIGHT, headerTextColor, LOGO_HEIGHT, LOGO_MIN } from "@ohtuleht/templates";
@@ -107,7 +108,8 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
               )
             }
           </HoverPill>
-          <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
+          <BarMore>
+            <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
             variant="outline"
             size="sm"
@@ -121,9 +123,13 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
             <span className="hidden md:inline">{t.tryExample}</span>
           </Button>
           <Toggles />
-          <Button className="ml-auto gap-2 sm:ml-0" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
+          </BarMore>
+          {/* Downloads of the same rank sit together and look the same */}
+          <BarDownloads>
+            <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
             <Download className="size-4" /> {busy ? ui.building : <>{ui.downloadWord}<span className="hidden sm:inline"> {ui.suffixZip}</span></>}
           </Button>
+          </BarDownloads>
         </div>
       </header>
 

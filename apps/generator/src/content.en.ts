@@ -959,6 +959,7 @@ export const ui = {
   wip: "Work in progress",
   wipShort: "WIP",
   wipText: "The toolkit is still being built. Things may change or be missing.",
+  moreTools: "More tools",
   logoHome: "Õhtuleht Toolkit: go to Home",
   mainNav: "Main",
   toLight: "Switch to light theme",

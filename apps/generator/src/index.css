@@ -271,3 +271,15 @@ html:has(.ol-fullscreen) {
   scrollbar-gutter: auto;
   overflow: hidden;
 }
+
+/* A row that scrolls sideways on a phone (the menu, tabs, pill switches): no scrollbar, the cut-off item shows that it scrolls. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Safety net: nothing may make the whole page scroll sideways on a phone (clip, unlike hidden, keeps the sticky top bar working). */
+body {
+  overflow-x: clip;
+}
