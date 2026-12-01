@@ -1065,7 +1065,7 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
               title={`${c.file.name} · ${t.clipHint}`}
               onPointerDown={(e) => dragClip(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
-              className={`absolute flex h-[22px] cursor-grab items-center gap-1 overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-ink-800 text-white hover:bg-ink-700 dark:bg-ink-300 dark:text-ink-950 dark:hover:bg-ink-200"}`}
+              className={`absolute flex h-[22px] cursor-grab items-center gap-1 overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-ink-800 text-white hover:bg-ink-700 dark:bg-ink-700 dark:hover:bg-ink-600"}`}
               style={{ top: HEAD_H, left: c.at * pps, width: Math.max(8, clipLen(c) * pps), zIndex: selected === c.id ? 3 : undefined }}
             >
               <Film className="pointer-events-none size-3 shrink-0" />
