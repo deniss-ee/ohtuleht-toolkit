@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Õhtuleht Toolkit</title>
+    <!-- Installable as an app (docs/INSTALL-APP.md): the manifest for Chrome, Edge and Android; the touch icon and the two
+         meta tags for "Add to Home Screen" on iPhone. No service worker on purpose: the app always shows the latest version. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Toolkit" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#f2f2f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)" />
     <script>
       // Apply the saved or system theme before first paint to avoid a flash.
       try {
@@ -11,8 +20,9 @@
         if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
       } catch (e) {}
     </script>
-    <script type="module" crossorigin src="./assets/index-DoZFqwJ7.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BhzJRRn2.css">
+    <script type="module" crossorigin src="./assets/index-CtoXLmXw.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-COiEfhsA.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DsW3wXfY.css">
   </head>
   <body>
     <div id="root"></div>
