@@ -427,6 +427,7 @@ export const videoSubs: typeof En.videoSubs = {
   addVideosHint: "Lisa videoid lõppu (või lohista need ükskõik kuhu tööriistal)",
   videosAdded: (n: number) => (n === 1 ? "Video lisati lõppu" : `${n} videot lisati lõppu`),
   videoRow: "Video",
+  afterEnd: "Pärast video lõppu: siin olevad subtiitrid videosse ei jõua",
   clipHint: "lohista, et liigutada, lohista otsi, et lühendada, S lõikab esitusjoone kohalt, Delete eemaldab",
   browserNote: "Töötab kõige paremini arvutis Chrome'is või Edge'is.",
   readyText: "Valmis allalaadimiseks",

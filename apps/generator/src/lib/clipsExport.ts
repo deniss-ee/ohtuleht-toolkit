@@ -2,8 +2,8 @@
 // quick way (subsExport.exportVideo: the file is re-encoded frame by frame with the subtitles drawn on). Several clips, or a
 // trimmed one, are put together here: every frame of the result is drawn on a canvas (the clip under the playhead, two during a
 // crossfade, then the subtitles) and encoded as H.264; the sound of the clips is mixed with the same fades and encoded as AAC.
-// The picture is the size of the first clip (at most 1080 px on the short side); a clip of another shape fills the frame (cut at
-// the sides). 30 frames per second. Loaded with the page's other video code, only when a video is chosen.
+// The picture has the shape of the video the project started with (at most 1080 px on the short side); a clip of another shape
+// fills the frame (cut at the sides). 30 frames per second. Loaded with the page's other video code, only when a video is chosen.
 import { AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSink, CanvasSource, ConversionCanceledError, Input, MATROSKA, MP4, Mp4OutputFormat, Output, QTFF, Quality, WEBM, type WrappedCanvas } from "mediabunny";
 import { activeAt, clipStarts, drawCover, fadeAfter, totalDuration, type Clip } from "@/lib/clips";
 import { drawSubs, outputSize, type Cue, type ExportQuality, type SubsLook } from "@/lib/subs";
@@ -43,10 +43,10 @@ class FrameCursor {
   }
 }
 
-export async function exportClips(clips: Clip[], cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }): Promise<Blob> {
+export async function exportClips(clips: Clip[], frame: { width: number; height: number }, cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }): Promise<Blob> {
   const first = clips[0];
   if (!first) throw new Error("no-video");
-  const size = outputSize(first.info.width, first.info.height);
+  const size = outputSize(frame.width, frame.height);
   const videoQuality = new Quality({ bitrate: quality.videoBitrate });
   if (!(await canEncodeVideo("avc", { ...size, quality: videoQuality }))) throw new Error("no-h264");
   const total = totalDuration(clips);

@@ -149,11 +149,11 @@
 .dark {
     --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     --lifted-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.35);
-    --background: #111113;
+    --background: #18181b; /* was #111113 (one tone lighter, 2026-12-02) */
     --foreground: var(--color-ink-50);
-    --card: #1b1b1e;
+    --card: #232327; /* was #1b1b1e */
     --card-foreground: var(--color-ink-50);
-    --popover: #232327;
+    --popover: #2c2c31; /* was #232327 */
     --popover-foreground: var(--color-ink-50);
     --primary: var(--color-red-600);
     --primary-foreground: #ffffff;

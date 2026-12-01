@@ -8,10 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 - Drop or choose **several videos**: they play one after another with a **0.3 s crossfade** of picture and sound at every join; **Add videos** in the top bar (or drop more anywhere) adds them at the end.
 - A **Video** row on the timeline: drag a clip to move it, drag its ends to trim it, **S** cuts it in two at the playhead, **Delete** removes it; undo covers it all.
-- The MP4 is put together in the browser: the first clip's size (at most 1080 px on the short side), other shapes fill the frame, the sound mixed with the same fades.
+- The MP4 is put together in the browser: the shape of the video the project started with (at most 1080 px on the short side), other shapes fill the frame, the sound mixed with the same fades.
 - The timeline shows seven rows at once (the clips, the subtitles and five cards); the video above is a little smaller.
 - **Typing on the video** shows the finished drawing itself with a caret, so nothing changes its look while typing.
 - Thin scrollbars everywhere; the list of subtitles and cards scrolls inside its panel, keeping the round corners and the place of the icons.
+- **Moving a clip** no longer jumps back and forth: the clip follows the pointer, a red line shows where it lands, and the order changes when you let go.
+- **The timeline keeps its length** while clips get shorter (like an editing program); the % button fits it to the video again. It always reaches the last subtitle; the part after the end of the video is shaded.
+- **No black preview** when scrolling the timeline: the clips' videos sit under the preview, and the last frame is kept if the browser lets go of one.
+- The outline of a chosen subtitle or card is no longer cut at the left of the list.
+- The picture keeps the shape of the video the project started with, whatever clip comes first.
+- **Dark theme one tone lighter** (ground `#18181b`, panels `#232327`; was `#111113` and `#1b1b1e`; easy to go back in `index.css`).
 
 ### Video subtitles: plain subtitles (step 1 of the video editor plan)
 

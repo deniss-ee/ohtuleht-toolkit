@@ -28,8 +28,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const clipsRef = useRef<Clip[]>([]);
   clipsRef.current = clips;
   const file = clips[0]?.file ?? null; // the subtitles are kept in the browser under the first video
-  // The picture is the first clip's size; the length is all clips together.
-  const info = useMemo<VideoInfo | null>(() => (clips[0] ? { ...clips[0].info, duration: totalDuration(clips) } : null), [clips]);
+  // The picture keeps the shape of the video the project started with (moving clips does not change it); the length is all
+  // clips together.
+  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const info = useMemo<VideoInfo | null>(() => (clips[0] ? { ...clips[0].info, ...(frame ?? {}), duration: totalDuration(clips) } : null), [clips, frame]);
   const [cues, setCues] = useState<Cue[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   // The list on the left shows the plain subtitles or the design cards; adding (button, N, double-click) adds that kind.
@@ -49,6 +51,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // One hidden <video> per clip; the preview canvas draws the frames of the clip(s) under the playhead, then the subtitles.
   const videos = useRef(new Map<string, HTMLVideoElement>());
   const [frameTick, setFrameTick] = useState(0); // a video finished seeking: draw again
+  const lastFrames = useRef(new Map<string, HTMLCanvasElement>()); // each clip's last shown frame (see draw)
   // While playing, the time comes from this clock (the videos follow it), not from one video.
   const clock = useRef({ t0: 0, p0: 0 });
   // Each clip's video plays, pauses and seeks to match the timeline at time t; its volume follows the crossfades.
@@ -144,6 +147,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       if (kept?.look) setLook(migrateLook(kept.look));
       setSelected(null);
       setTime(0);
+      setFrame({ width: made[0]!.info.width, height: made[0]!.info.height });
       history.current = { past: [], future: [] };
     } else remember();
     setClips((cs) => [...cs, ...made]);
@@ -167,9 +171,21 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     ctx.fillRect(0, 0, c.width, c.height);
     for (const a of activeAt(clips, now)) {
       const el = videos.current.get(a.clip.id);
-      if (!el || el.readyState < 2) continue;
+      const kept = lastFrames.current.get(a.clip.id);
       ctx.globalAlpha = a.mix;
-      drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height);
+      if (el && el.readyState >= 2 && !el.seeking) {
+        drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height);
+        // Keep this frame (paused only: copying every frame while playing costs too much): if the browser lets go of the
+        // video's picture (scrolling, a seek still running), the preview shows this instead of black.
+        if (!playing) {
+          const k2 = kept ?? document.createElement("canvas");
+          k2.width = c.width;
+          k2.height = c.height;
+          const kc = k2.getContext("2d")!;
+          drawCover(kc, el, el.videoWidth, el.videoHeight, c.width, c.height);
+          lastFrames.current.set(a.clip.id, k2);
+        }
+      } else if (kept) ctx.drawImage(kept, 0, 0);
     }
     ctx.globalAlpha = 1;
     drawSubs(ctx, c.width, c.height, now, cues, look);
@@ -387,7 +403,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const one = clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
         ? await (await exporter()).exportVideo(clips[0]!.file, sorted, look, quality, (p) => setProgress(p), cancelRef.current)
-        : await (await clipsExporter()).exportClips(clips, sorted, look, quality, (p) => setProgress(p), cancelRef.current);
+        : await (await clipsExporter()).exportClips(clips, info!, sorted, look, quality, (p) => setProgress(p), cancelRef.current);
       download(blob, `${baseName}_subtiitrid.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -591,7 +607,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
                     {clips.map((c) => (
-                      <video key={c.id} ref={(el) => { if (el) videos.current.set(c.id, el); else videos.current.delete(c.id); }} src={c.url} playsInline preload="auto" aria-hidden className="pointer-events-none absolute size-px opacity-0" onSeeked={() => setFrameTick((n) => n + 1)} onLoadedData={() => setFrameTick((n) => n + 1)} />
+                      <video key={c.id} ref={(el) => { if (el) videos.current.set(c.id, el); else videos.current.delete(c.id); }} src={c.url} playsInline preload="auto" aria-hidden className="pointer-events-none absolute inset-0 size-full object-cover opacity-0" onSeeked={() => setFrameTick((n) => n + 1)} onLoadedData={() => setFrameTick((n) => n + 1)} />
                     ))}
                     <canvas ref={canvasRef} width={info.width} height={info.height} title={`${t.dragCardHint} ${t.editHere}`} className={`block max-h-[60vh] w-auto max-w-full touch-none xl:max-h-[max(220px,calc(100dvh-28.25rem))] ${hover === "resize" ? "cursor-ew-resize" : hover === "move" ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onDoubleClick={editOnVideo} onPointerMove={(e) => { const p = toVideo(e); const h = hitCue(p); setHover(onEdge(p, h) ? "resize" : h ? "move" : ""); }} onPointerLeave={() => setHover("")} />
                     {editing && <OnVideoEditor field={editing.field} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} look={drawLook} onChange={(v) => update(editing.id, { [editing.field]: v })} onCaret={setCaret} onClose={() => setEditing(null)} />}
@@ -747,7 +763,7 @@ function Panel({ title, actions, className = "", scroll, children }: { title: st
         <h2 className="flex-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{title}</h2>
         {actions}
       </div>
-      <div className={scroll ? "ol-scroll -mr-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1.5" : "space-y-3"}>{children}</div>
+      <div className={scroll ? "ol-scroll -mx-2 -my-1.5 min-h-0 flex-1 space-y-3 overflow-y-auto py-1.5 pr-0.5 pl-2" : "space-y-3"}>{children}</div>
     </section>
   );
 }
@@ -827,6 +843,13 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
   const starts = clipStarts(clips);
   const clipsLive = useRef(clips);
   clipsLive.current = clips;
+  // A clip being moved: how far it is dragged (px) and the place in the order where it would land.
+  const [ghost, setGhostState] = useState<{ id: string; dx: number; to: number } | null>(null);
+  const ghostRef = useRef(ghost);
+  const setGhost = (g: typeof ghost) => {
+    ghostRef.current = g;
+    setGhostState(g);
+  };
   const box = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLCanvasElement>(null);
   const [boxW, setBoxW] = useState(800);
@@ -849,8 +872,17 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
-  const pps = duration > 0 ? ((boxW - 2) * zoom) / duration : 1; // pixels per second
-  const width = Math.max(boxW - 2, duration * pps);
+  // The timeline's length, like an editing program's: it grows when the video or a subtitle goes further, and stays when clips get
+  // shorter (so nothing jumps while trimming); the fit button (the %) sets it to the video again.
+  const end = Math.max(duration, ...cues.map((c) => c.end));
+  const [span, setSpan] = useState(end);
+  useEffect(() => setSpan((s) => Math.max(s, end)), [end]);
+  const fit = () => {
+    setSpan(end);
+    setZoom(1);
+  };
+  const pps = span > 0 ? ((boxW - 2) * zoom) / span : 1; // pixels per second
+  const width = Math.max(boxW - 2, span * pps);
   const step = [0.5, 1, 2, 5, 10, 15, 30, 60].find((s) => s * pps >= 70) ?? 120;
 
   // The sound wave
@@ -952,7 +984,7 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
       if (!moved) {
         if (Math.abs(ev.clientX - x0) < 3) return;
         moved = true;
-        onDragStart();
+        if (mode !== "move") onDragStart(); // a move is a step only if the order changes (on release)
       }
       const cs = clipsLive.current;
       const i = cs.findIndex((c) => c.id === clip.id);
@@ -961,21 +993,30 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
       if (mode === "start") onClips(cs.map((q) => (q.id === clip.id ? { ...q, in: Math.min(Math.max(0, in0 + d), q.out - MIN_CLIP) } : q)));
       else if (mode === "end") onClips(cs.map((q) => (q.id === clip.id ? { ...q, out: Math.max(Math.min(q.info.duration, out0 + d), q.in + MIN_CLIP) } : q)));
       else {
-        const tm = at(ev.clientX);
+        // Where it lands: before the first other clip whose middle is right of the dragged clip's middle (as laid out now).
         const st = clipStarts(cs);
-        let j = st.findIndex((s0, k) => tm >= s0 && tm < s0 + clipLen(cs[k]!));
-        if (j < 0) j = tm <= 0 ? 0 : cs.length - 1;
-        if (j !== i) {
-          const next = [...cs];
-          const [m] = next.splice(i, 1);
-          next.splice(j, 0, m!);
-          onClips(next);
-        }
+        const mid = st[i]! + clipLen(c) / 2 + d;
+        const others = cs.map((q, k) => ({ k, mid: st[k]! + clipLen(q) / 2 })).filter((o) => o.k !== i);
+        const to = others.filter((o) => o.mid < mid).length;
+        setGhost({ id: clip.id, dx: ev.clientX - x0, to });
       }
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      if (mode !== "move") return;
+      const g = ghostRef.current;
+      setGhost(null);
+      if (!g) return;
+      const cs = clipsLive.current;
+      const i = cs.findIndex((q) => q.id === g.id);
+      if (i >= 0 && g.to !== i) {
+        const next = [...cs];
+        const [m] = next.splice(i, 1);
+        next.splice(g.to, 0, m!);
+        onDragStart();
+        onClips(next);
+      }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -999,7 +1040,7 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
         <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
         <span className="flex-1 lg:hidden" />
         <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
-        <button type="button" title={t.zoomFit} onClick={() => setZoom(1)} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
+        <button type="button" title={t.zoomFit} onClick={fit} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
           {Math.round(zoom * 100)}%
         </button>
         <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
@@ -1009,7 +1050,7 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
           {/* time marks and sound: they stay in view while the rows scroll */}
           <div className="sticky top-0 z-[5] h-[60px] bg-card">
           <div className="absolute inset-x-0 top-0 h-5">
-            {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step).filter((s) => s * pps <= width - 34).map((s) => (
+            {Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => i * step).filter((s) => s * pps <= width - 34).map((s) => (
               <span key={s} className="absolute top-0 h-full border-l border-foreground/10 pl-1 font-mono text-[10px] leading-5 text-muted-foreground" style={{ left: s * pps }}>
                 {formatTime(s)}
               </span>
@@ -1035,7 +1076,7 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
               onPointerDown={(e) => dragClip(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
               className={`absolute flex h-[22px] cursor-grab items-center gap-1 overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-ink-800 text-white hover:bg-ink-700 dark:bg-ink-300 dark:text-ink-950 dark:hover:bg-ink-200"}`}
-              style={{ top: HEAD_H, left: starts[i]! * pps, width: Math.max(8, clipLen(c) * pps) }}
+              style={{ top: HEAD_H, left: starts[i]! * pps, width: Math.max(8, clipLen(c) * pps), ...(ghost?.id === c.id ? { transform: `translateX(${ghost.dx}px)`, zIndex: 7, opacity: 0.85, boxShadow: "var(--lifted-shadow)" } : {}) }}
             >
               <Film className="pointer-events-none size-3 shrink-0" />
               <span className="pointer-events-none truncate">{c.file.name}</span>
@@ -1059,6 +1100,18 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
               <span onPointerDown={(e) => drag(e, c, "end")} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
             </div>
           ))}
+          {/* after the end of the video: shaded (a subtitle there is not in the video) */}
+          {span > duration + 0.01 && (
+            <div className="pointer-events-none absolute inset-y-0 z-[4] border-l border-foreground/20" style={{ left: duration * pps, right: 0, backgroundImage: "repeating-linear-gradient(135deg, color-mix(in oklab, var(--foreground) 7%, transparent) 0 6px, transparent 6px 12px)" }} title={t.afterEnd} />
+          )}
+          {/* where a moved clip will land */}
+          {ghost && (() => {
+            const i = clips.findIndex((q) => q.id === ghost.id);
+            const others = clips.filter((q) => q.id !== ghost.id);
+            const st = clipStarts(clips);
+            const x = ghost.to < others.length ? st[clips.indexOf(others[ghost.to]!)]! * pps : (st[clips.length - 1]! + clipLen(clips[clips.length - 1]!)) * pps;
+            return i < 0 ? null : <div className="pointer-events-none absolute z-[8] w-0.5 rounded bg-primary" style={{ left: x - 1, top: HEAD_H - 3, height: 28 }} />;
+          })()}
           {/* playhead */}
           <div className="absolute inset-y-0 z-[6] -ml-2 w-4 cursor-ew-resize" style={{ left: time * pps }} onPointerDown={(e) => { e.stopPropagation(); scrub(e); }} title={t.playhead}>
             <span className="absolute inset-y-0 left-[7px] w-0.5 bg-primary" />

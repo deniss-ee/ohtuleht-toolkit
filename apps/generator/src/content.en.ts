@@ -461,6 +461,7 @@ export const videoSubs = {
   addVideosHint: "Add more videos at the end (or drop them anywhere on the tool)",
   videosAdded: (n: number) => (n === 1 ? "Video added at the end" : `${n} videos added at the end`),
   videoRow: "Video",
+  afterEnd: "After the end of the video: subtitles here are not in the video",
   clipHint: "drag to move it, drag its ends to trim it, S cuts it at the playhead, Delete removes it",
   browserNote: "Works best in Chrome or Edge on a computer.",
   readyText: "Ready to download",

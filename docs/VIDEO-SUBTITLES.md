@@ -16,7 +16,7 @@ Drop one or more videos on the page (or choose several at once); **Add videos** 
 
 - **Video row** at the top of the timeline: one block per clip. Drag a block sideways to move it to another place; drag its ends to trim it; **S** cuts the clip under the playhead in two (choose a clip first, or have no subtitle under the playhead); **Delete** removes the chosen clip. Undo covers all of it.
 - Between two clips there is always a **0.3 s crossfade** of picture and sound. Two pieces of one video cut with S join without a fade (the footage simply goes on).
-- The picture is the **size of the first clip**; a clip of another shape fills the frame (cut at the sides or the top and bottom).
+- The picture keeps the **shape of the video the project started with** (moving clips does not change it); a clip of another shape fills the frame (cut at the sides or the top and bottom).
 - The subtitles and cards stay at their times when clips are moved or trimmed: move them on the timeline if needed.
 - Export: one whole video goes the quick way (re-encoded with the text on it); several clips, or a trimmed one, are put together frame by frame at 30 fps with the sound mixed (`lib/clipsExport.ts`). Two clips of 8 and 5 s took about 5 s.
 
