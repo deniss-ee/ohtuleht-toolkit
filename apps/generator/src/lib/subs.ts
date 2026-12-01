@@ -305,9 +305,11 @@ export function drawSubs(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderin
   const k = Math.min(w, h) / 1080;
   if (look.watermark && mark && mark.complete) {
     const s = D.watermark * k;
-    // Portrait: top right, 285 px down (Figma "watermark"); landscape: bottom right (Figma "watermark-landscape").
-    const x = w - (h > w ? 64 : 128) * k - s;
-    const y = h > w ? 285 * k : h - 128 * k - s;
+    // Portrait: the top right corner of the safe zone (Figma "watermark": 64 px from the right, 285 px down in a 1080x1920 video;
+    // a taller phone video has its safe zone lower, and the mark goes with it). Landscape: bottom right (Figma "watermark-landscape").
+    const z = safeZone(w, h);
+    const x = h > w ? z.x + z.w - s : w - 128 * k - s;
+    const y = h > w ? z.y : h - 128 * k - s;
     ctx.drawImage(mark, x, y, s, s);
   }
   look = lookFor(look, cues);

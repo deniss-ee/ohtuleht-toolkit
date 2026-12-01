@@ -65,7 +65,7 @@ Figma "Õhtuleht - Brand hub", page "Adobe Express", frame `subs-1` (1080x1920),
 | Text | White box, Magazine grey 950, Fira Sans Condensed Medium 48 px, line 1.5, padding 32 x 48 px |
 | Name and role | Chips under the text (48 px gap): name on grey 950, role on grey 800, white Medium 48 px |
 | Place | 64 px from the left, at most 952 px wide; the card ends 260 px above the bottom (portrait) |
-| Watermark | The Õ mark, 112 px, white 25 % with black 12.5 %; portrait 64 px from the right and 285 px from the top, landscape 128 px from the right and bottom |
+| Watermark | The Õ mark, 112 px, white 25 % with black 12.5 %; portrait in the top right corner of the safe zone (64 px from the right and 285 px from the top of a 1080x1920 video; lower in a taller one), landscape 128 px from the right and bottom |
 | Animation | The parts come in one after another, 250 ms apart: each rises 32 px and fades in over 500 ms (the design's curves); at the end they fade out in 250 ms |
 
 All sizes are for a 1080 px short side and scale with the video (a 720x1280 video gets two thirds). The third Figma example (`subs`, the "Kahtlased valikud" card with the logo in the title) is a picture of a reference, not a design yet.

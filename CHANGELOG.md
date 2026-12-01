@@ -43,6 +43,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export); dragging keeps them inside.
 - **Width**: the title bar and text box are 640 px wide by default (about two thirds of the 952 px safe zone); type a width or drag the right edge of a chosen subtitle on the video. Name and role go one under the other when they do not fit side by side.
 - **Centre** puts a subtitle exactly in the middle of the safe zone (in the open subtitle, or the icon under the video).
+- The **Õ mark** sits in the top right corner of the safe zone in every video shape (a taller phone video had it above the safe zone).
 - A card **never leaves the safe zone**: near the top it grows downwards as text is added, near the bottom upwards, and it stays inside at the sides too.
 - **Double-click a subtitle on the video** to change its text right there; the text box looks exactly like the card (same font, size, colours, spacing) and a one-line chip stays on one line.
 - **A row per subtitle** on the timeline: thin rows, no blocks covering each other, no jumping; the timeline keeps its height and the rows scroll inside it, so the video never shrinks.
