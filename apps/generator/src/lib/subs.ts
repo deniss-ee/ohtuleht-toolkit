@@ -209,6 +209,28 @@ export function cueBlocks(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderi
   return layout(ctx, cue, w, h, look);
 }
 
+// Where the caret of a part being edited on the video goes: after the `index`-th character of that part's text, in the wrapped
+// lines the canvas draws (spaces and line breaks count as one between words, as the drawing joins them).
+export function caretAt(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook, field: Block["kind"], index: number) {
+  const b = cueBlocks(ctx, cue, w, h, look).find((p) => p.kind === field);
+  if (!b) return null;
+  const before = cue[field].slice(0, index).replace(/^\s+/, "").replace(/\s+/g, " ");
+  let rem = before.length;
+  let li = 0;
+  while (li < b.lines.length - 1 && rem > b.lines[li]!.length) {
+    rem -= b.lines[li]!.length + 1;
+    li++;
+  }
+  const line = b.lines[li] ?? "";
+  ctx.font = `${b.weight} ${b.size}px ${SUB_FONT}`;
+  const lineW = ctx.measureText(line).width;
+  const x0 = b.center ? b.x + (b.w - lineW) / 2 : b.x + b.padX;
+  const x = x0 + ctx.measureText(line.slice(0, Math.max(0, Math.min(line.length, rem)))).width;
+  const cap = b.size * 0.7;
+  const baseline = b.y + b.padY + cap + li * b.lineHeight;
+  return { x, y: baseline - b.size * 0.85, h: b.size * 1.05, color: b.color };
+}
+
 // When a card is fully in (its animation over): the moment to show it while its text is edited on the video.
 export const restTime = (cue: Cue) => Math.min(cue.end - 0.05, cue.start + (IN_MS + 3 * STAGGER_MS) / 1000);
 

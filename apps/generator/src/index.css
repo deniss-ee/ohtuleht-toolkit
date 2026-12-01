@@ -283,3 +283,13 @@ html:has(.ol-fullscreen) {
 body {
   overflow-x: clip;
 }
+
+/* Thin scrollbars everywhere, in the interface's grey (owner, 2026-12-02). A scroll area marked .ol-scroll keeps the bar's room
+   at all times, so its content does not move sideways when the bar appears. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+}
+.ol-scroll {
+  scrollbar-gutter: stable;
+}
