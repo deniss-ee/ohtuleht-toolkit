@@ -4,6 +4,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Install as an app
+
+- The toolkit can be **installed as an app** on a computer (Chrome, Edge), Android and iPhone: the red Õ icon, its own window, always the latest version. How: `docs/INSTALL-APP.md`.
+- Test files of the dev server (`public/__test-*`) are no longer copied into the build, so they are never published.
+
 ### Video editor, step 2: several videos
 
 - Drop or choose **several videos**: they play one after another with a **0.3 s crossfade** of picture and sound at every join; **Add videos** in the top bar (or drop more anywhere) adds them at the end.
