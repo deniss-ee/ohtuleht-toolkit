@@ -64,7 +64,7 @@ function FramePreview({ draft, onTryExample, working }: { draft: FrameDraft; onT
           </Tabs>
         )}
       </div>
-      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-xl border border-dashed" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: areaH }}>
+      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-2xl bg-foreground/[0.03]" : "relative w-full overflow-hidden rounded-lg border bg-muted/30"} style={{ height: areaH }}>
         {empty ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
             <div>

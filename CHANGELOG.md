@@ -4,6 +4,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Phone fixes (feedback with screenshots, 2026-12-02)
+
+- **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; it fits now, and the page can never scroll sideways.
+- **Pill switches fit**: on a narrow phone the brand manual tabs drop their icons and the long switches (colour format, PNG width) use less space between the options, so all of them fit on one line; on the narrowest phones a switch wraps neatly with gently rounded corners. Nothing scrolls inside a switch. The top menu still scrolls sideways, without a visible scrollbar.
+- **Slide speed** (articles banner, image slider) is a pill switch inside its panel; the buttons ran out of the panel.
+- **Notes on phones** come in at the top; at the bottom some browsers cut them off under their own bar.
+- **Editor top bar on phones**: the status and a **⋯** button on one row (it opens weight, full size, example, language and theme), and the downloads as one even row under it.
+- **The first steps** in an empty banner preview are no longer cut off on a phone.
+- **Checked down to 320 px (iPhone SE)**: the colour format and PNG width switches fit on one line (PNG widths without "px", which moved to the heading); the colour downloads are three even buttons, CSS, Tailwind, JSON; every logo card ends in one even row, SVG, PNG and (for the titles) PDF, with the PNG size in the line above.
+- **Secondary buttons** have a soft shade instead of an outline, like the fields.
+- **Title logos, PDF**: the zip now has only the design team's three print PDFs (colour, black, white), not their SVG and PNG.
+
 ### Editors and tools use the whole screen
 
 - Every banner editor and tool (Articles banner, sliders, header bar, frame and responsive banners, Video subtitles, Image cropper, Movie banner, Gift card) reaches the edges of the screen with the same small margin (12 px) on all four sides, instead of a centred column of at most 1600 px with a big space under it.
@@ -12,7 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Title logos in the brand manual
 
-- Brand manual, Logos: **Our titles**, the logos of the 15 magazines and puzzle books, each in colour, white and black: SVG and PNG made on the spot in the brand red, and **Print files**, the design team's zip with the CMYK PDF for print (kept on the GitHub release `title-logos`, not in git).
+- Brand manual, Logos: **Our titles**, the logos of the 15 magazines and puzzle books, each in colour, white and black: SVG and PNG made on the spot in the brand red, and **PDF**, a zip with only the design team's PDFs for print (CMYK, colour, black and white; kept on the GitHub release `title-logos`, not in git).
 
 ### Brand in the top bar
 

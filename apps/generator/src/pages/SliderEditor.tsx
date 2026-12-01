@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { isMobileSlider } from "@ohtuleht/templates";
 import type { SliderEffect, SliderView, SliderViewMobile } from "@ohtuleht/templates";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
+import { Choice } from "@/components/editor/Fields";
 import { goTo, HoverPill } from "@/components/editor/HoverPill";
 import { FormatSwitch } from "@/components/editor/FormatSwitch";
 import { SwapFrame, type Geometry } from "@/components/editor/SwapFrame";
@@ -100,7 +102,7 @@ function SliderPreview({ draft, pinned, onPin, onTryExample, working }: { draft:
           )}
         </div>
       </div>
-      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-xl border border-dashed" : "relative w-full overflow-hidden"} style={{ height: areaH }}>
+      <div ref={box} className={empty ? "relative w-full overflow-hidden rounded-2xl bg-foreground/[0.03]" : "relative w-full overflow-hidden"} style={{ height: areaH }}>
         <div className="absolute left-1/2 -translate-x-1/2" style={{ top: empty ? 0 : Math.round((areaH - frameH) / 2), height: empty ? "100%" : frameH, width: shownMobile && !empty ? Math.round(shownW * shownScale) : "100%" }}>
           {empty ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
@@ -256,22 +258,6 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
           }}
         />
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap lg:gap-3">
-          <HoverPill tone={weightKb > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${weightKb.toFixed(1)} KB`}>
-            {() => (
-              <div className="space-y-2">
-                <div className="flex items-baseline justify-between text-sm font-medium">
-                  <span>{e.weight}</span>
-                  <span className="font-mono">
-                    {weightKb.toFixed(1)} / {BUDGET_KB} KB
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(weightKb)} aria-valuemax={BUDGET_KB} aria-label={e.weight}>
-                  <div className={weightKb > BUDGET_KB ? "h-full bg-yellow-400" : "h-full bg-primary"} style={{ width: `${Math.min(100, (weightKb / BUDGET_KB) * 100)}%` }} />
-                </div>
-                <p className="text-xs text-muted-foreground">{e.sizeHelp}</p>
-              </div>
-            )}
-          </HoverPill>
           <HoverPill
             tone={issues.length === 0 ? "ok" : "warn"}
             icon={issues.length === 0 ? <CheckCircle2 className="size-3.5 text-green-600" /> : <TriangleAlert className="size-3.5 text-yellow-600" />}
@@ -304,13 +290,34 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
               )
             }
           </HoverPill>
+          <BarMore>
+            <HoverPill tone={weightKb > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${weightKb.toFixed(1)} KB`}>
+            {() => (
+              <div className="space-y-2">
+                <div className="flex items-baseline justify-between text-sm font-medium">
+                  <span>{e.weight}</span>
+                  <span className="font-mono">
+                    {weightKb.toFixed(1)} / {BUDGET_KB} KB
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(weightKb)} aria-valuemax={BUDGET_KB} aria-label={e.weight}>
+                  <div className={weightKb > BUDGET_KB ? "h-full bg-yellow-400" : "h-full bg-primary"} style={{ width: `${Math.min(100, (weightKb / BUDGET_KB) * 100)}%` }} />
+                </div>
+                <p className="text-xs text-muted-foreground">{e.sizeHelp}</p>
+              </div>
+            )}
+          </HoverPill>
+          
           <FullPreview build={() => renderSliderPreview(draft, 0)} width={mobile ? 375 : 1250} height={mobile ? 313 : 400} />
           <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
             {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
             <span className="hidden md:inline">{e.loadExample}</span>
           </Button>
           <Toggles />
-          <Button className="ml-auto gap-2 sm:ml-0" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
+          </BarMore>
+          {/* Downloads of the same rank sit together and look the same */}
+          <BarDownloads>
+            <Button className="gap-2" disabled={issues.length > 0 || busy} onClick={download} title="Ctrl+S">
             <Download className="size-4" />{" "}
             {busy ? e.downloading : (
               <>
@@ -319,6 +326,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
               </>
             )}
           </Button>
+          </BarDownloads>
         </div>
       </header>
 
@@ -481,21 +489,12 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <SwitchRow id="shuffle" label={e.shuffle} checked={c.behavior.shuffle} onChange={(v) => setBehavior({ shuffle: v })} />
                   <SwitchRow id="autoplay" label={e.autoplay} checked={c.behavior.autoplay} onChange={(v) => setBehavior({ autoplay: v })} />
                   <SwitchRow id="loop" label={t.loopLabel} checked={c.behavior.loop} onChange={(v) => setBehavior({ loop: v })} />
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="delay">{e.delay}</Label>
                       <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(ev) => setBehavior({ delayMs: Math.max(500, Math.round((Number(ev.target.value) || 2) * 1000)) })} />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label>{e.speed}</Label>
-                      <div className="flex gap-2" role="group" aria-label={e.speed}>
-                        {SPEEDS.map((s) => (
-                          <Button key={s.ms} variant={nearestSpeed(c.behavior.speedMs) === s.ms ? "default" : "outline"} size="sm" aria-pressed={nearestSpeed(c.behavior.speedMs) === s.ms} onClick={() => setBehavior({ speedMs: s.ms })}>
-                            {s.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                    <Choice label={e.speed} value={String(nearestSpeed(c.behavior.speedMs))} options={SPEEDS.map((s) => ({ id: String(s.ms), label: s.label }))} onChange={(ms) => setBehavior({ speedMs: Number(ms) })} />
                   </div>
                 </Collapsible>
               </div>

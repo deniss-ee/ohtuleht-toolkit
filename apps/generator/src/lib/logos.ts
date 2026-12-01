@@ -99,7 +99,7 @@ export const titlePng = async (x: Title, v: TitleVariant, pixelWidth: number, ba
 
 export const titleFileName = (x: Title, v: TitleVariant, ext: "svg" | "png", pixelWidth?: number) => `${x.id}${v === "colour" ? "" : "_" + v}${pixelWidth ? `_${pixelWidth}px` : ""}.${ext}`;
 
-// The design team's own files of a title (CMYK PDF for print, with their SVG and PNG), one zip per title. Kept as files of a
+// The design team's print files of a title (CMYK PDF: colour, _b black, _w white), one zip per title. Kept as files of a
 // GitHub release, not in git: the PDFs carry a 400 KB colour profile each (about 20 MB for all). docs/BRAND.md says how to update them.
 export const TITLE_PRINT_RELEASE = "https://github.com/deniss-ee/ohtuleht-toolkit/releases/download/title-logos";
 export const titlePrintUrl = (x: Title) => `${TITLE_PRINT_RELEASE}/${x.id}.zip`;
