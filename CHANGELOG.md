@@ -4,14 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
-### Video subtitles: safe zone, places, width, editing on the video
+### Video subtitles: safe zone, width, centring, editing on the video, a row per subtitle
 
-- **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export).
-- **Nine alignment buttons**, like Illustrator's: the usual place of all subtitles (Look), or the place of one open subtitle.
-- **Width**: the title bar and text box fill the safe zone (952 px) by default; drag the right edge of a chosen subtitle on the video, or type a width, to make it narrower.
-- **Double-click a subtitle on the video** to change its text right there; the text box looks exactly like the card (same font, size, colours, spacing).
-- **Layers**: every subtitle keeps its own row on the timeline (no jumping between rows); drag a block up or down to another row, or to the empty row at the bottom for a new layer; blocks on a row never cover each other.
-- **Shortcuts fixed**: Ctrl+Z, S and N work with a Russian keyboard layout too; a click that only chooses a subtitle on the timeline or the video no longer counts as a step, so Ctrl+Z undoes the last real change; Ctrl+S no longer also splits a subtitle.
+- **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export); dragging keeps them inside.
+- **Width**: the title bar and text box are 640 px wide by default (about two thirds of the 952 px safe zone); type a width or drag the right edge of a chosen subtitle on the video. Name and role go one under the other when they do not fit side by side.
+- **Centre** puts a subtitle in the middle, left to right, at the same height (in the open subtitle, or the icon under the video).
+- **Double-click a subtitle on the video** to change its text right there; the text box looks exactly like the card (same font, size, colours, spacing) and a one-line chip stays on one line.
+- **A row per subtitle** on the timeline: thin rows, no blocks covering each other, no jumping; the timeline keeps its height and the rows scroll inside it, so the video never shrinks.
+- **Shortcuts fixed**: Ctrl+Z, S and N work with a Russian keyboard layout too; a click that only chooses a subtitle no longer counts as a step, so Ctrl+Z undoes the last real change; Ctrl+S no longer also splits a subtitle.
 - "Other video" is an icon in the toolbar under the video.
 
 ### Phone fixes (feedback with screenshots, 2026-12-02)

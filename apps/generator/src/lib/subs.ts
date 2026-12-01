@@ -12,35 +12,31 @@ export interface Cue {
   text: string; // white box: what is said
   name: string; // dark chip (optional)
   role: string; // grey chip next to the name (optional)
-  // Its own place, dragged on the video: the card's left edge and bottom edge as a share of the video's width and height.
-  // Not set: its anchor (or the look's anchor).
+  // Its own place (dragged on the video, or centred): the card's left edge and bottom edge as a share of the video's width and height.
+  // Not set: the usual place, the bottom left corner of the safe zone.
   x?: number;
   y?: number;
-  anchor?: Anchor; // its own place in the safe zone, from the alignment buttons; not set: the look's anchor
-  track?: number; // its row on the timeline (0 at the top); set by placeTracks, changed by dragging the block up or down
-  width?: number; // its own width of the title bar and the text box, in design pixels (1080 px short side); not set: as wide as the safe zone allows (952)
+  width?: number; // its own width of the title bar and the text box, in design pixels (1080 px short side); not set: 640
 }
 
 export type Motion = "rise" | "fade" | "none";
-// The nine places of the alignment buttons (as in Illustrator): t/m/b = top, middle, bottom; l/c/r = left, centre, right.
-export type Anchor = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
-export const ANCHORS: Anchor[] = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"];
 
 export interface SubsLook {
   motion: Motion;
-  anchor: Anchor; // where a subtitle goes unless it has its own place
   watermark: boolean;
 }
 
-export const DEFAULT_LOOK: SubsLook = { motion: "rise", anchor: "bl", watermark: true };
+export const DEFAULT_LOOK: SubsLook = { motion: "rise", watermark: true };
 
-// A look kept by an older version had "place": lower part or middle.
-export function migrateLook(look: Partial<SubsLook> & { place?: string }): SubsLook {
-  const { place, ...rest } = look;
-  return { ...DEFAULT_LOOK, ...rest, anchor: rest.anchor ?? (place === "middle" ? "ml" : "bl") };
+// A look kept by an older version can have "place" or "anchor": the place is now per subtitle.
+export function migrateLook(look: Partial<SubsLook> & { place?: string; anchor?: string }): SubsLook {
+  return { motion: look.motion ?? DEFAULT_LOOK.motion, watermark: look.watermark ?? DEFAULT_LOOK.watermark };
 }
 
 export const MIN_WIDTH = 320; // the narrowest a card can be made, design pixels
+// The usual width of the title bar and the text box: about two thirds of the safe zone (952 x 2/3 = 635), rounded to 640,
+// a number of the 8 and 16 px grid. A card can be made wider, up to the whole safe zone (952), or narrower.
+export const DEFAULT_WIDTH = 640;
 
 // Design values (1080 px short side)
 const D = {
@@ -141,11 +137,11 @@ export function cardWidth(cue: Cue, w: number, h: number) {
   const k = Math.min(w, h) / 1080;
   const z = safeZone(w, h);
   const full = Math.min(z.w, D.maxWidth * k);
-  return cue.width !== undefined ? Math.min(full, Math.max(MIN_WIDTH * k, cue.width * k)) : full;
+  return Math.min(full, Math.max(MIN_WIDTH * k, (cue.width ?? DEFAULT_WIDTH) * k));
 }
 
 // The parts of one card, placed for a video of width w and height h.
-function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook): Block[] {
+function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, _look: SubsLook): Block[] {
   const k = Math.min(w, h) / 1080;
   const z = safeZone(w, h);
   const cardW = cardWidth(cue, w, h);
@@ -161,8 +157,8 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
   // The title bar and the text box fill the card's width (952 px by default, or the width the person set); the chips fit their text.
   const title = make("title", cue.title, D.titleSize, 1.25, 32, 32, COLORS.red, COLORS.white, 700, true);
   const text = make("text", cue.text, D.textSize, 1.5, 32, 48, COLORS.white, COLORS.ink, 500, true);
-  const name = make("name", cue.name, D.chipSize, 1.25, 32, 32, COLORS.name, COLORS.white, 500, false, cardW * 0.6);
-  const role = make("role", cue.role, D.chipSize, 1.25, 32, 32, COLORS.role, COLORS.white, 500, false, cardW * 0.6);
+  const name = make("name", cue.name, D.chipSize, 1.25, 32, 32, COLORS.name, COLORS.white, 500, false, cardW);
+  const role = make("role", cue.role, D.chipSize, 1.25, 32, 32, COLORS.role, COLORS.white, 500, false, cardW);
   // Stack from the top: title, text, gap, chips.
   let y = 0;
   if (title) { title.y = y; y += title.h; }
@@ -170,30 +166,21 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
   const chips = [name, role].filter((b): b is Block => !!b);
   if (chips.length) {
     if (text || title) y += D.gapToChips * k;
-    for (const c of chips) c.y = y;
-    y += Math.max(...chips.map((c) => c.h));
+    // Name and role side by side; when they do not fit in the card's width together, the role goes under the name.
+    const stacked = !!name && !!role && name.w + role.w > cardW + 0.5;
+    if (name) name.y = y;
+    if (role) role.y = stacked && name ? y + name.h : y;
+    y += stacked && name && role ? name.h + role.h : Math.max(...chips.map((c) => c.h));
   }
   const cardH = y;
-  const boxes = title || text;
-  const chipsW = chips.reduce((n, c) => n + c.w, 0);
-  const wide = boxes ? cardW : chipsW; // a card of only chips is as wide as the chips
-  // Where the card goes: dragged by hand (left and bottom edge), or one of the nine places in the safe zone.
-  const anchor = cue.anchor ?? look.anchor;
-  const hz = anchor[1] as "l" | "c" | "r";
-  let left: number;
-  let top: number;
-  if (cue.x !== undefined && cue.y !== undefined) {
-    left = cue.x * w;
-    top = cue.y * h - cardH;
-  } else {
-    left = hz === "l" ? z.x : hz === "c" ? z.x + (z.w - wide) / 2 : z.x + z.w - wide;
-    top = anchor[0] === "t" ? z.y : anchor[0] === "m" ? z.y + (z.h - cardH) / 2 : z.y + z.h - cardH;
-  }
+  // Where the card goes: its own place (left and bottom edge), or the usual place, the bottom left corner of the safe zone.
+  // The card grows upwards from its bottom edge as its text gets longer.
+  const left = cue.x !== undefined ? cue.x * w : z.x;
+  const top = (cue.y !== undefined ? cue.y * h : z.y + z.h) - cardH;
   for (const b of [title, text]) if (b) b.x = left;
-  // The chips line up with the card's side: left, centre or right (a dragged card keeps them on the left).
-  const dragged = cue.x !== undefined;
-  let cx = dragged || hz === "l" ? left : hz === "c" ? left + (wide - chipsW) / 2 : left + wide - chipsW;
-  for (const c of chips) { c.x = cx; cx += c.w; }
+  // The chips start at the card's left edge.
+  if (name) name.x = left;
+  if (role) role.x = name && role.y === name.y ? left + name.w : left;
   for (const b of [title, text, name, role]) if (b) b.y += top;
   return [title, text, name, role].filter((b): b is Block => !!b);
 }
@@ -336,8 +323,8 @@ export function exampleCues(duration: number): Cue[] {
     { title: "Kahtlased valikud", text: "Olles teinud terve oma karjääri küsitletavaid valikuid, otsustas endine ajakirjanik juuksurisse minna.", name: "Küsitletav Kristofer", role: "Ettevõtja" },
     { title: "", text: "Me ei osanud arvata, et see nii kiiresti juhtub.", name: "Mari Maasikas", role: "" },
     { title: "", text: "Ainult tekst: lühike lause, mida inimene ütleb.", name: "", role: "" },
-    { title: "Täna Tallinnas", text: "", name: "", role: "", anchor: "tl", width: 520 },
-    { title: "", text: "Nimi ja amet ilma pealkirjata, kaart on keskel.", name: "Jaan Tamm", role: "Arst", anchor: "mc", width: 760 },
+    { title: "Täna Tallinnas", text: "", name: "", role: "", x: 64 / 1080, y: 0.26, width: 448 },
+    { title: "", text: "Nimi ja amet ilma pealkirjata, kaart on keskel.", name: "Jaan Tamm", role: "Arst", x: 220 / 1080, y: 0.62 },
     { title: "Pealkiri ja tekst", text: "Ilma nimeta: kui räägib toimetaja või kõlab taustatekst.", name: "", role: "" },
   ];
   // At least 2.5 s each (a full card takes 1.25 s to come in): a short video gets the first, most useful kinds; a longer one all six.
@@ -345,27 +332,3 @@ export function exampleCues(duration: number): Cue[] {
   const slot = duration / n;
   return kinds.slice(0, n).map((k, i) => ({ ...k, id: newId(), start: +(i * slot + 0.1).toFixed(2), end: +Math.min(duration, (i + 1) * slot - 0.1).toFixed(2) }));
 }
-
-// ---- timeline layers ----
-// Every subtitle lives on one row (layer) of the timeline and stays there: it changes row only when it is dragged up or down.
-// A subtitle without a row (new, from an SRT or an older version) gets the first row that is free for its whole time.
-export function placeTracks(cues: Cue[]): Cue[] {
-  if (cues.every((c) => c.track !== undefined)) return cues;
-  const placed = cues.filter((c) => c.track !== undefined);
-  const out = cues.map((c) => ({ ...c }));
-  for (const c of sortCues(out)) {
-    if (c.track !== undefined) continue;
-    let t = 0;
-    while (placed.some((p) => p.track === t && p.start < c.end - 1e-6 && c.start < p.end - 1e-6)) t++;
-    c.track = t;
-    placed.push(c);
-  }
-  return out;
-}
-
-// How many rows hold subtitles (at least one).
-export const trackCount = (cues: Cue[]) => Math.max(0, ...cues.map((c) => c.track ?? 0)) + 1;
-
-// Whether a subtitle fits on a row for the given time without covering another one.
-export const trackFree = (cues: Cue[], id: string, track: number, start: number, end: number) =>
-  !cues.some((c) => c.id !== id && (c.track ?? 0) === track && c.start < end - 1e-6 && start < c.end - 1e-6);
