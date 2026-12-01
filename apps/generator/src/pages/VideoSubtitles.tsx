@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ui, videoSubs as t } from "@/content";
 import { formatSize } from "@/lib/format";
-import { ANCHORS, cardWidth, cueBlocks, cueBounds, migrateLook, safeZone, type Anchor, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+import { ANCHORS, cardWidth, cueBlocks, cueBounds, cueLanes, migrateLook, safeZone, type Anchor, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 
 // The video library (about 140 KB) loads when a video is chosen, not with the page.
 const exporter = () => import("@/lib/subsExport");
@@ -162,6 +162,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     else v.pause();
   };
   const sorted = useMemo(() => sortCues(cues), [cues]);
+  const lanes = useMemo(() => cueLanes(cues), [cues]);
   const update = (id: string, patch: Partial<Cue>) => setCues((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const remove = (id: string) => {
     remember();
@@ -381,7 +382,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-2 xl:col-start-2 xl:row-start-2">
-                <Timeline duration={duration} time={time} cues={sorted} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline lanes={lanes} duration={duration} time={time} cues={sorted} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -410,7 +411,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className="order-1 min-w-0 space-y-2 xl:order-none xl:col-start-2 xl:row-start-1">
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
-                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-19.25rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
+                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-19.25rem-var(--extra-rows)))]" style={{ ["--extra-rows" as string]: `${(lanes.count - 1) * LANE_H}px` }} onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
                     <canvas ref={canvasRef} width={info.width} height={info.height} title={`${t.dragCardHint} ${t.editHere}`} className={`absolute inset-0 size-full touch-none ${hover === "resize" ? "cursor-ew-resize" : hover === "move" ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onDoubleClick={editOnVideo} onPointerMove={(e) => { const p = toVideo(e); const h = hitCue(p); setHover(onEdge(p, h) ? "resize" : h ? "move" : ""); }} onPointerLeave={() => setHover("")} />
                     {editing && <OnVideoEditor editing={editing} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} onChange={(v) => update(editing.id, { [editing.field]: v })} onClose={() => setEditing(null)} />}
                     {progress !== null && (
@@ -434,6 +435,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <IconButton label={t.splitHint} disabled={!under} onClick={split}><Scissors className="size-4" /></IconButton>
                     <IconButton label={t.undo} onClick={undo}><Undo2 className="size-4" /></IconButton>
                     <IconButton label={t.redo} onClick={redo}><Redo2 className="size-4" /></IconButton>
+                    <IconButton label={t.otherVideo} onClick={() => fileInput.current?.click()}><Video className="size-4" /></IconButton>
                   </div>
                 </div>
               </div>
@@ -442,19 +444,18 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
                 <Panel title={t.lookTitle}>
                   <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
-                  <div className="space-y-1.5">
-                    <div className="text-sm">{t.place}</div>
-                    <AlignGrid label={t.place} value={look.anchor} onChange={(anchor) => setLook({ ...look, anchor })} />
-                    <p className="text-xs text-muted-foreground">{t.placeHint}</p>
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-sm">{t.place}</div>
+                      <p className="text-xs text-muted-foreground">{t.placeHint}</p>
+                    </div>
+                    <AlignGrid label={t.place} value={look.anchor} onChange={(anchor) => setLook({ ...look, anchor })} small />
                   </div>
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                 </Panel>
                 <Panel title={t.exportTitle}>
                   <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {t.soundNote(info.audio)}</p>}
-                  <Button variant="ghost" size="sm" className="-ml-2 gap-2 text-muted-foreground" onClick={() => fileInput.current?.click()}>
-                    <Video className="size-4" /> {t.otherVideo}
-                  </Button>
                 </Panel>
               </div>
             </div>
@@ -590,9 +591,12 @@ function OnVideoEditor({ editing, cue, canvas, onChange, onClose }: { editing: {
   );
 }
 
+// One row of the timeline (a block is 36 px high, 4 px apart)
+const LANE_H = 40;
+
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
-function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+function Timeline({ lanes, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { lanes: { lane: Record<string, number>; count: number }; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLCanvasElement>(null);
   const [boxW, setBoxW] = useState(800);
@@ -715,7 +719,7 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
         <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
       </div>
       <div ref={box} className="relative overflow-x-auto overflow-y-hidden rounded-xl bg-foreground/[0.03]">
-        <div className="relative select-none touch-none" style={{ width, height: 104 }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
+        <div className="relative select-none touch-none" style={{ width, height: 66 + lanes.count * LANE_H }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
           {/* time marks */}
           <div className="absolute inset-x-0 top-0 h-5">
             {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step).filter((s) => s * pps <= width - 34).map((s) => (
@@ -735,8 +739,8 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
               aria-label={`${formatTime(c.start, true)} ${c.text || c.title}`}
               onPointerDown={(e) => drag(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
-              className={`absolute top-[62px] flex h-9 cursor-grab items-center overflow-hidden rounded-lg px-2.5 text-xs font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
-              style={{ left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
+              className={`absolute flex h-9 cursor-grab items-center overflow-hidden rounded-lg px-2.5 text-xs font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
+              style={{ top: 62 + (lanes.lane[c.id] ?? 0) * LANE_H, left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
             >
               <span className="pointer-events-none truncate">{c.text || c.title || t.untitled}</span>
               <span onPointerDown={(e) => drag(e, c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />

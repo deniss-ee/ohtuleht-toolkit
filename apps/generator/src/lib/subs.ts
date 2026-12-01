@@ -341,3 +341,21 @@ export function exampleCues(duration: number): Cue[] {
   const slot = duration / n;
   return kinds.slice(0, n).map((k, i) => ({ ...k, id: newId(), start: +(i * slot + 0.1).toFixed(2), end: +Math.min(duration, (i + 1) * slot - 0.1).toFixed(2) }));
 }
+
+// ---- timeline layers ----
+// Subtitles that are on screen at the same time go on separate rows of the timeline, so their blocks never cover each other.
+// Each subtitle gets the first row that is free at its start. Returns the row of each subtitle (by id) and how many rows there are.
+export function cueLanes(cues: Cue[]): { lane: Record<string, number>; count: number } {
+  const ends: number[] = [];
+  const lane: Record<string, number> = {};
+  for (const c of sortCues(cues)) {
+    let i = ends.findIndex((e) => e <= c.start + 1e-6);
+    if (i < 0) {
+      i = ends.length;
+      ends.push(0);
+    }
+    ends[i] = c.end;
+    lane[c.id] = i;
+  }
+  return { lane, count: Math.max(1, ends.length) };
+}

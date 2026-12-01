@@ -16,14 +16,21 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 2. Play it; stop where someone starts speaking and press **Add subtitle** (or **N**, or double-click the timeline). A subtitle is 3 seconds, or until the next one.
 3. Type the text. Open a subtitle (the arrow) for the optional **title** (red bar), **name** and **role** (chips under the text) and exact start and end times.
 4. On the timeline: drag a block to move it, drag its ends to make it longer or shorter; the edges snap to the playhead and to the other subtitles. Press and drag on the time marks or the red playhead to move through the video. The sound wave shows where people speak. Zoom with **−** and **+** above the timeline or Ctrl + scroll over it; click the level (100 %) to see the whole video again. **Split** (or S) cuts the subtitle under the playhead in two.
-5. **On the video: drag a subtitle to put it somewhere else.** That subtitle keeps its own place (open it for **Back to the usual place**). The chosen subtitle has a dashed frame while the video is paused. A click elsewhere on the video plays or pauses.
-6. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
-7. Right column: **animation** (rise as in the design, fade, none), **place** (lower part or middle), the **Õ mark** on or off, and the **quality**.
-8. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
+5. **On the video:**
+   - **Drag a subtitle** to put it somewhere else inside the **safe zone** (the thin dashed frame on a paused video: 64 px in from the left and right, 1350 px high in the middle of a 1080x1920 video).
+   - **Drag the right edge** of the chosen subtitle to make it narrower or wider.
+   - **Double-click a part** (title, text, name, role) to change its text right there; Enter or Esc closes the box.
+   - A click elsewhere on the video plays or pauses. The chosen subtitle has a dashed frame while the video is paused.
+6. **Place and width.** The title bar and the text box are as wide as the safe zone (952 px) unless you make one narrower (drag its edge, or type a width when the subtitle is open). Nine **alignment buttons**, like Illustrator's (top, middle, bottom × left, centre, right): in **Look** they set the usual place of every subtitle; in an open subtitle they set the place of that one. **Usual place and width** undoes a subtitle's own place and width.
+7. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
+8. Right column: **animation** (rise as in the design, fade, none), the **usual place**, the **Õ mark** on or off, and the **quality**.
+9. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
 
 The page fits one screen on a laptop: the video takes the height that is left above the toolbar and the timeline, and the list of subtitles scrolls in its own column. The keys are also listed in the timeline header.
 
-Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving and dragging; typing in a field has the field's own undo.
+**Layers:** subtitles that are on screen at the same time go on separate rows of the timeline, so their blocks never cover each other.
+
+Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving, dragging, placing and resizing; typing in a field has the field's own undo. The keys work with any keyboard layout (a Russian layout too), and a click that only chooses a subtitle is not a step to undo.
 
 The subtitles and the look are **kept in the browser for each video** (by file name and size): opening the same video again brings them back. The video itself is never stored.
 

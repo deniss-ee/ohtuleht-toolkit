@@ -4,6 +4,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Video subtitles: safe zone, places, width, editing on the video
+
+- **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export).
+- **Nine alignment buttons**, like Illustrator's: the usual place of all subtitles (Look), or the place of one open subtitle.
+- **Width**: the title bar and text box fill the safe zone (952 px) by default; drag the right edge of a chosen subtitle on the video, or type a width, to make it narrower.
+- **Double-click a subtitle on the video** to change its text right there.
+- **Layers**: subtitles on screen at the same time get their own rows on the timeline.
+- **Shortcuts fixed**: Ctrl+Z, S and N work with a Russian keyboard layout too; a click that only chooses a subtitle on the timeline or the video no longer counts as a step, so Ctrl+Z undoes the last real change; Ctrl+S no longer also splits a subtitle.
+- "Other video" is an icon in the toolbar under the video.
+
 ### Phone fixes (feedback with screenshots, 2026-12-02)
 
 - **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; it fits now, and the page can never scroll sideways.
