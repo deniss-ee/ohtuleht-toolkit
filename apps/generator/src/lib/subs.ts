@@ -17,6 +17,7 @@ export interface Cue {
   x?: number;
   y?: number;
   anchor?: Anchor; // its own place in the safe zone, from the alignment buttons; not set: the look's anchor
+  track?: number; // its row on the timeline (0 at the top); set by placeTracks, changed by dragging the block up or down
   width?: number; // its own width of the title bar and the text box, in design pixels (1080 px short side); not set: as wide as the safe zone allows (952)
 }
 
@@ -93,7 +94,7 @@ const easeFade = bezier(0.5, 0, 0.5, 1);
 const easeRise = bezier(0.45, 1.45, 0.8, 1); // overshoots a little, like the design
 
 // ---- layout ----
-interface Block {
+export interface Block {
   kind: "title" | "text" | "name" | "role";
   lines: string[];
   x: number;
@@ -198,9 +199,12 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
 }
 
 // The parts of a card at rest, in video pixels: which part a click on the video hit (to edit its text there).
-export function cueBlocks(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook) {
-  return layout(ctx, cue, w, h, look).map(({ kind, x, y, w: bw, h: bh, size }) => ({ kind, x, y, w: bw, h: bh, size }));
+export function cueBlocks(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook): Block[] {
+  return layout(ctx, cue, w, h, look);
 }
+
+// When a card is fully in (its animation over): the moment to show it while its text is edited on the video.
+export const restTime = (cue: Cue) => Math.min(cue.end - 0.05, cue.start + (IN_MS + 3 * STAGGER_MS) / 1000);
 
 // The box around a card at rest, in video pixels (null when the subtitle has nothing to show).
 export function cueBounds(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook) {
@@ -343,19 +347,25 @@ export function exampleCues(duration: number): Cue[] {
 }
 
 // ---- timeline layers ----
-// Subtitles that are on screen at the same time go on separate rows of the timeline, so their blocks never cover each other.
-// Each subtitle gets the first row that is free at its start. Returns the row of each subtitle (by id) and how many rows there are.
-export function cueLanes(cues: Cue[]): { lane: Record<string, number>; count: number } {
-  const ends: number[] = [];
-  const lane: Record<string, number> = {};
-  for (const c of sortCues(cues)) {
-    let i = ends.findIndex((e) => e <= c.start + 1e-6);
-    if (i < 0) {
-      i = ends.length;
-      ends.push(0);
-    }
-    ends[i] = c.end;
-    lane[c.id] = i;
+// Every subtitle lives on one row (layer) of the timeline and stays there: it changes row only when it is dragged up or down.
+// A subtitle without a row (new, from an SRT or an older version) gets the first row that is free for its whole time.
+export function placeTracks(cues: Cue[]): Cue[] {
+  if (cues.every((c) => c.track !== undefined)) return cues;
+  const placed = cues.filter((c) => c.track !== undefined);
+  const out = cues.map((c) => ({ ...c }));
+  for (const c of sortCues(out)) {
+    if (c.track !== undefined) continue;
+    let t = 0;
+    while (placed.some((p) => p.track === t && p.start < c.end - 1e-6 && c.start < p.end - 1e-6)) t++;
+    c.track = t;
+    placed.push(c);
   }
-  return { lane, count: Math.max(1, ends.length) };
+  return out;
 }
+
+// How many rows hold subtitles (at least one).
+export const trackCount = (cues: Cue[]) => Math.max(0, ...cues.map((c) => c.track ?? 0)) + 1;
+
+// Whether a subtitle fits on a row for the given time without covering another one.
+export const trackFree = (cues: Cue[], id: string, track: number, start: number, end: number) =>
+  !cues.some((c) => c.id !== id && (c.track ?? 0) === track && c.start < end - 1e-6 && start < c.end - 1e-6);

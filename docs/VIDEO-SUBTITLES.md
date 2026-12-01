@@ -19,7 +19,7 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 5. **On the video:**
    - **Drag a subtitle** to put it somewhere else inside the **safe zone** (the thin dashed frame on a paused video: 64 px in from the left and right, 1350 px high in the middle of a 1080x1920 video).
    - **Drag the right edge** of the chosen subtitle to make it narrower or wider.
-   - **Double-click a part** (title, text, name, role) to change its text right there; Enter or Esc closes the box.
+   - **Double-click a part** (title, text, name, role) to change its text right there, in the card's own look (same font, size, colours); Enter or Esc closes it, Shift+Enter starts a new line.
    - A click elsewhere on the video plays or pauses. The chosen subtitle has a dashed frame while the video is paused.
 6. **Place and width.** The title bar and the text box are as wide as the safe zone (952 px) unless you make one narrower (drag its edge, or type a width when the subtitle is open). Nine **alignment buttons**, like Illustrator's (top, middle, bottom × left, centre, right): in **Look** they set the usual place of every subtitle; in an open subtitle they set the place of that one. **Usual place and width** undoes a subtitle's own place and width.
 7. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
@@ -28,7 +28,7 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 
 The page fits one screen on a laptop: the video takes the height that is left above the toolbar and the timeline, and the list of subtitles scrolls in its own column. The keys are also listed in the timeline header.
 
-**Layers:** subtitles that are on screen at the same time go on separate rows of the timeline, so their blocks never cover each other.
+**Layers:** every subtitle has its own fixed row on the timeline and stays there. Drag a block up or down to move it to another row (it goes only where it fits); the empty row at the bottom is for a new layer. On a row, a block stops at its neighbours, so blocks never cover each other. A new subtitle goes to the first row that is free at its time.
 
 Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving, dragging, placing and resizing; typing in a field has the field's own undo. The keys work with any keyboard layout (a Russian layout too), and a click that only chooses a subtitle is not a step to undo.
 
