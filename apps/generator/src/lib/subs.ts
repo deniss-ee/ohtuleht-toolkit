@@ -17,13 +17,19 @@ export interface Cue {
   x?: number;
   y?: number;
   width?: number; // its own width of the title bar and the text box, in design pixels (1080 px short side); not set: 640
+  // "caption": a plain subtitle (what people say, white on a dark box at the bottom, only `text` is used); not set: a design card.
+  kind?: "caption";
 }
+
+export const isCaption = (c: Cue) => c.kind === "caption";
 
 export type Motion = "rise" | "fade" | "none";
 
 export interface SubsLook {
   motion: Motion;
   watermark: boolean;
+  // Worked out, not chosen: the video has plain subtitles, so the cards' usual place moves up above them (see captionRoom).
+  captions?: boolean;
 }
 
 export const DEFAULT_LOOK: SubsLook = { motion: "rise", watermark: true };
@@ -31,6 +37,12 @@ export const DEFAULT_LOOK: SubsLook = { motion: "rise", watermark: true };
 // A look kept by an older version can have "place" or "anchor": the place is now per subtitle.
 export function migrateLook(look: Partial<SubsLook> & { place?: string; anchor?: string }): SubsLook {
   return { motion: look.motion ?? DEFAULT_LOOK.motion, watermark: look.watermark ?? DEFAULT_LOOK.watermark };
+}
+
+// The look for drawing a set of subtitles: knows whether there are plain subtitles among them.
+export function lookFor(look: SubsLook, cues: Cue[]): SubsLook {
+  const captions = cues.some(isCaption);
+  return look.captions === captions ? look : { ...look, captions };
 }
 
 export const MIN_WIDTH = 320; // the narrowest a card can be made, design pixels
@@ -64,6 +76,10 @@ export function newCue(start: number, end: number, text = ""): Cue {
   return { id: newId(), start, end, title: "", text, name: "", role: "" };
 }
 
+export function newCaption(start: number, end: number, text = ""): Cue {
+  return { ...newCue(start, end, text), kind: "caption" };
+}
+
 export const sortCues = (cues: Cue[]) => [...cues].sort((a, b) => a.start - b.start);
 
 // ---- easing (the two curves of the Figma animation) ----
@@ -91,6 +107,7 @@ const easeRise = bezier(0.45, 1.45, 0.8, 1); // overshoots a little, like the de
 
 // ---- layout ----
 export interface Block {
+  center?: boolean; // lines centred (a caption)
   kind: "title" | "text" | "name" | "role";
   lines: string[];
   x: number;
@@ -141,7 +158,7 @@ export function cardWidth(cue: Cue, w: number, h: number) {
 }
 
 // The parts of one card, placed for a video of width w and height h.
-function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, _look: SubsLook): Block[] {
+function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook): Block[] {
   const k = Math.min(w, h) / 1080;
   const z = safeZone(w, h);
   const cardW = cardWidth(cue, w, h);
@@ -176,7 +193,8 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
   // Where the card goes: its own place (left and bottom edge), or the usual place, the bottom left corner of the safe zone.
   // The card grows upwards from its bottom edge as its text gets longer.
   const left = cue.x !== undefined ? cue.x * w : z.x;
-  const top = (cue.y !== undefined ? cue.y * h : z.y + z.h) - cardH;
+  // With plain subtitles in the video, the usual place is above the room of a two-line subtitle, so the two never overlap.
+  const top = (cue.y !== undefined ? cue.y * h : z.y + z.h - (look.captions ? captionRoom(k) : 0)) - cardH;
   for (const b of [title, text]) if (b) b.x = left;
   // The chips start at the card's left edge.
   if (name) name.x = left;
@@ -187,15 +205,60 @@ function layout(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
 
 // The parts of a card at rest, in video pixels: which part a click on the video hit (to edit its text there).
 export function cueBlocks(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook): Block[] {
+  if (isCaption(cue)) return [captionBlock(ctx, cue, w, h)].filter((b): b is Block => !!b);
   return layout(ctx, cue, w, h, look);
 }
 
 // When a card is fully in (its animation over): the moment to show it while its text is edited on the video.
 export const restTime = (cue: Cue) => Math.min(cue.end - 0.05, cue.start + (IN_MS + 3 * STAGGER_MS) / 1000);
 
+// ---- captions (plain subtitles) ----
+// The height kept free for a two-line subtitle at the bottom of the safe zone, plus a gap, in video pixels.
+function captionRoom(k: number) {
+  return (CAP.size * CAP.lineHeight + CAP.size * 0.7 + 2 * CAP.padY + 32) * k;
+}
+
+// A placeholder look until there is a Figma design (owner, 2026-12-02): white Fira Sans Condensed SemiBold 56 px on a black box
+// at 70 %, the lines centred, the box centred at the bottom of the safe zone. It fades in and out in 150 ms.
+const CAP = { size: 56, lineHeight: 1.3, padX: 28, padY: 22, radius: 10, bg: "rgba(0,0,0,0.7)", fadeMs: 150 };
+
+function captionBlock(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number): Block | null {
+  if (!cue.text.trim()) return null;
+  const k = Math.min(w, h) / 1080;
+  const z = safeZone(w, h);
+  const size = CAP.size * k;
+  ctx.font = `600 ${size}px ${SUB_FONT}`;
+  const lines = wrap(ctx, cue.text.trim(), z.w - 2 * CAP.padX * k);
+  const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const bw = Math.min(z.w, textW + 2 * CAP.padX * k);
+  const lh = size * CAP.lineHeight;
+  const bh = (lines.length - 1) * lh + size * 0.7 + 2 * CAP.padY * k;
+  return { kind: "text", center: true, lines, x: z.x + (z.w - bw) / 2, y: z.y + z.h - bh, w: bw, h: bh, size, lineHeight: lh, padX: CAP.padX * k, padY: CAP.padY * k, bg: CAP.bg, color: "#ffffff", weight: 600 };
+}
+
+function drawCaption(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, time: number) {
+  const b = captionBlock(ctx, cue, w, h);
+  if (!b) return;
+  const k = Math.min(w, h) / 1080;
+  const alpha = Math.min(1, ((time - cue.start) * 1000) / CAP.fadeMs, ((cue.end - time) * 1000) / CAP.fadeMs);
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = b.bg;
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y, b.w, b.h, CAP.radius * k);
+  ctx.fill();
+  ctx.fillStyle = b.color;
+  ctx.font = `${b.weight} ${b.size}px ${SUB_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  b.lines.forEach((line, i) => ctx.fillText(line, b.x + b.w / 2, b.y + b.padY + b.size * 0.7 + i * b.lineHeight));
+  ctx.restore();
+}
+
 // The box around a card at rest, in video pixels (null when the subtitle has nothing to show).
 export function cueBounds(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, w: number, h: number, look: SubsLook) {
-  const blocks = layout(ctx, cue, w, h, look);
+  const blocks = isCaption(cue) ? [captionBlock(ctx, cue, w, h)].filter((b): b is Block => !!b) : layout(ctx, cue, w, h, look);
   if (!blocks.length) return null;
   const x = Math.min(...blocks.map((b) => b.x));
   const y = Math.min(...blocks.map((b) => b.y));
@@ -210,7 +273,8 @@ export function setWatermark(img: HTMLImageElement) {
   mark = img;
 }
 
-export function drawSubs(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, w: number, h: number, time: number, cues: Cue[], look: SubsLook) {
+// `skip`: a subtitle not to draw (the one being edited right on the video in the preview: its text box is drawn instead).
+export function drawSubs(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, w: number, h: number, time: number, cues: Cue[], look: SubsLook, skip?: string) {
   const k = Math.min(w, h) / 1080;
   if (look.watermark && mark && mark.complete) {
     const s = D.watermark * k;
@@ -219,8 +283,13 @@ export function drawSubs(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderin
     const y = h > w ? 285 * k : h - 128 * k - s;
     ctx.drawImage(mark, x, y, s, s);
   }
+  look = lookFor(look, cues);
   for (const cue of cues) {
-    if (time < cue.start || time >= cue.end) continue;
+    if (time < cue.start || time >= cue.end || cue.id === skip) continue;
+    if (isCaption(cue)) {
+      drawCaption(ctx, cue, w, h, time);
+      continue;
+    }
     const blocks = layout(ctx, cue, w, h, look);
     const local = (time - cue.start) * 1000;
     const left = (cue.end - time) * 1000;
@@ -263,7 +332,9 @@ const srtTime = (s: number) => {
 };
 
 // SRT for platforms that take subtitles as a separate file: the title, the text and "name, role" as lines of one subtitle.
-export function toSrt(cues: Cue[]): string {
+// SRT out: the plain subtitles when there are any (that is what an SRT is for), otherwise the text of the cards.
+export function toSrt(all: Cue[]): string {
+  const cues = all.some(isCaption) ? all.filter(isCaption) : all;
   return sortCues(cues)
     .map((c, i) => {
       const who = [c.name, c.role].filter((s) => s.trim()).join(", ");
@@ -286,7 +357,7 @@ export function fromSrt(text: string): Cue[] {
     const [a, b] = lines[i]!.split("-->");
     const start = toS(a ?? ""), end = toS(b ?? "");
     if (Number.isNaN(start) || Number.isNaN(end) || end <= start) continue;
-    cues.push(newCue(start, end, lines.slice(i + 1).join("\n").replace(/<[^>]+>/g, "")));
+    cues.push(newCaption(start, end, lines.slice(i + 1).join("\n").replace(/<[^>]+>/g, "")));
   }
   return sortCues(cues);
 }
@@ -330,5 +401,10 @@ export function exampleCues(duration: number): Cue[] {
   // At least 2.5 s each (a full card takes 1.25 s to come in): a short video gets the first, most useful kinds; a longer one all six.
   const n = Math.max(1, Math.min(kinds.length, Math.floor(duration / 2.5)));
   const slot = duration / n;
-  return kinds.slice(0, n).map((k, i) => ({ ...k, id: newId(), start: +(i * slot + 0.1).toFixed(2), end: +Math.min(duration, (i + 1) * slot - 0.1).toFixed(2) }));
+  const cards = kinds.slice(0, n).map((k, i) => ({ ...k, id: newId(), start: +(i * slot + 0.1).toFixed(2), end: +Math.min(duration, (i + 1) * slot - 0.1).toFixed(2) }));
+  // Plain subtitles, one after another, as they would follow speech.
+  const said = ["Tere! Täna räägime sellest, mis juhtus.", "See oli täiesti ootamatu.", "Aga lõpuks läks kõik hästi."];
+  const step = duration / said.length;
+  const captions = said.map((text, i) => newCaption(+(i * step + 0.2).toFixed(2), +Math.min(duration, (i + 1) * step - 0.1).toFixed(2), text));
+  return [...captions, ...cards];
 }

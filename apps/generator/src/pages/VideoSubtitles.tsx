@@ -3,6 +3,7 @@ import { AlignHorizontalJustifyCenter, ChevronDown, ChevronUp, Download, FileTex
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
+import { SettingsTabs } from "@/components/editor/SettingsTabs";
 import { ToolShell, type ToolProblem } from "@/components/editor/ToolShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ui, videoSubs as t } from "@/content";
 import { formatSize } from "@/lib/format";
-import { cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+import { isCaption, lookFor, newCaption, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 
 // The video library (about 140 KB) loads when a video is chosen, not with the page.
 const exporter = () => import("@/lib/subsExport");
@@ -25,6 +26,12 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const [info, setInfo] = useState<VideoInfo | null>(null);
   const [cues, setCues] = useState<Cue[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  // The list on the left shows the plain subtitles or the design cards; adding (button, N, double-click) adds that kind.
+  const [listTab, setListTab] = useState<"captions" | "cards">("captions");
+  useEffect(() => {
+    const c = cues.find((q) => q.id === selected);
+    if (c) setListTab(isCaption(c) ? "captions" : "cards");
+  }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   const [look, setLook] = useState<SubsLook>(DEFAULT_LOOK);
   const [quality, setQuality] = useState<ExportQuality>(QUALITIES[0]!);
   const [time, setTime] = useState(0);
@@ -101,7 +108,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, c.width, c.height);
     const now = v ? v.currentTime : time;
-    drawSubs(ctx, c.width, c.height, now, cues, look);
+    drawSubs(ctx, c.width, c.height, now, cues, look, editing?.id);
     if (!playing) {
       // The safe zone, as a thin dashed frame (only in the preview, never in the video)
       const z = safeZone(c.width, c.height);
@@ -115,7 +122,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
     const sel = cues.find((q) => q.id === selected);
     if (sel && !playing && now >= sel.start && now < sel.end) {
-      const b = cueBounds(ctx, sel, c.width, c.height, look);
+      const b = cueBounds(ctx, sel, c.width, c.height, drawLook);
       if (b) {
         const k = Math.min(c.width, c.height) / 1080;
         ctx.save();
@@ -128,7 +135,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         ctx.restore();
       }
     }
-  }, [info, cues, look, time, selected, playing]);
+  }, [info, cues, look, time, selected, playing, editing]);
   useEffect(draw, [draw, fontsReady]);
   // While playing: follow the video every frame.
   useEffect(() => {
@@ -162,12 +169,15 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     else v.pause();
   };
   const sorted = useMemo(() => sortCues(cues), [cues]);
+  const drawLook = useMemo(() => lookFor(look, cues), [look, cues]);
+  const captions = useMemo(() => sorted.filter(isCaption), [sorted]);
+  const cards = useMemo(() => sorted.filter((c) => !isCaption(c)), [sorted]);
   // Centre a subtitle in the safe zone: exactly in the middle, left to right and top to bottom.
   const centre = (id: string) => {
     const c = canvasRef.current;
     const cue = cues.find((q) => q.id === id);
     if (!c || !cue) return;
-    const b = cueBounds(c.getContext("2d")!, cue, c.width, c.height, look);
+    const b = cueBounds(c.getContext("2d")!, cue, c.width, c.height, drawLook);
     if (!b) return;
     const z = safeZone(c.width, c.height);
     remember();
@@ -179,13 +189,20 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     setCues((cs) => cs.filter((c) => c.id !== id));
     setSelected((s) => (s === id ? null : s));
   };
-  // A new subtitle at the playhead: 3 s long, or up to the next one.
-  const add = (at = time) => {
+  // A new subtitle (or card, on the Cards tab) at the playhead: 2.5 s (a card 3 s) long, or up to the next one of its kind.
+  const add = (at = time, kind = listTab) => {
     if (!info) return;
-    const next = sorted.find((c) => c.start > at + 0.05);
-    let end = Math.min(at + 3, next ? next.start : duration, duration);
+    const caption = kind === "captions";
+    const next = sorted.find((c) => isCaption(c) === caption && c.start > at + 0.05);
+    let end = Math.min(at + (caption ? 2.5 : 3), next ? next.start : duration, duration);
+    // Plain subtitles never overlap: with less than half a second before the next one, go to that one instead.
+    if (caption && next && end - at < 0.5) {
+      setSelected(next.id);
+      window.setTimeout(() => document.getElementById(`cue-${next.id}-text`)?.focus(), 50);
+      return;
+    }
     if (end - at < 0.5) end = Math.min(duration, at + 0.5);
-    const cue = newCue(Math.max(0, at), end);
+    const cue = caption ? newCaption(Math.max(0, at), end) : newCue(Math.max(0, at), end);
     remember();
     setCues((cs) => [...cs, cue]);
     setSelected(cue.id);
@@ -241,7 +258,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     ? [{ field: "video-choose", message: t.needVideo }]
     : cues.length === 0
       ? [{ field: "cue-add", message: t.needCue }]
-      : sorted.flatMap((c, i) => (c.text.trim() || c.title.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }]));
+      : [
+          ...captions.flatMap((c, i) => (c.text.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.captionEmpty(i + 1) }])),
+          ...cards.flatMap((c, i) => (c.text.trim() || c.title.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }])),
+        ];
 
   const baseName = (file?.name ?? "video").replace(/\.[^.]+$/, "");
   const saveMp4 = async () => {
@@ -266,7 +286,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (!f) return;
     const loaded = fromSrt(await f.text());
     remember();
-    setCues(loaded);
+    setCues((cs) => [...cs.filter((c) => !isCaption(c)), ...loaded]);
+    setListTab("captions");
     toast.success(t.srtLoaded(loaded.length));
   };
 
@@ -283,14 +304,14 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const now = videoRef.current?.currentTime ?? time;
     for (const cue of [...sorted].reverse()) {
       if (now < cue.start || now >= cue.end) continue;
-      const b = cueBounds(ctx, cue, c.width, c.height, look);
+      const b = cueBounds(ctx, cue, c.width, c.height, drawLook);
       if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { cue, b };
     }
     return null;
   };
   // Near the right edge of the chosen subtitle's card: drag to make it narrower or wider.
   const onEdge = (p: { x: number; y: number }, hit: { cue: Cue; b: { x: number; y: number; w: number; h: number } } | null) => {
-    if (!hit || !info || playing || hit.cue.id !== selected) return false;
+    if (!hit || !info || playing || hit.cue.id !== selected || isCaption(hit.cue)) return false;
     const k = Math.min(info.width, info.height) / 1080;
     return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== "");
   };
@@ -305,6 +326,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
     e.preventDefault();
     videoRef.current?.pause();
+    if (isCaption(hit.cue)) {
+      setSelected(hit.cue.id);
+      return;
+    }
     const resize = onEdge(p0, hit);
     setSelected(hit.cue.id);
     let moved = false;
@@ -344,7 +369,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const hit = hitCue(p);
     if (!hit) return;
     videoRef.current?.pause();
-    const part = cueBlocks(c.getContext("2d")!, hit.cue, c.width, c.height, look).find((q) => p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h);
+    const part = cueBlocks(c.getContext("2d")!, hit.cue, c.width, c.height, drawLook).find((q) => p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h);
     if (!part) return;
     remember();
     setSelected(hit.cue.id);
@@ -397,21 +422,43 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               </div>
 
               {/* The subtitles */}
-              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto" title={t.cuesTitle(cues.length)} actions={
+              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto" title={t.listTitle} actions={
                 <>
                   <IconButton label={t.importSrt} onClick={() => srtInput.current?.click()}><FileUp className="size-4" /></IconButton>
                   <IconButton label={t.example} onClick={example}><FlaskConical className="size-4" /></IconButton>
                 </>
               }>
+                <SettingsTabs ids={["captions", "cards"] as const} labels={{ captions: t.tabCaptions(captions.length), cards: t.tabCards(cards.length) }} tab={listTab} onTab={setListTab} label={t.listTitle} />
                 <Button id="cue-add" variant="secondary" className="w-full gap-2" title={t.addHint} onClick={() => add()}>
-                  <Plus className="size-4" /> {t.addCue}
+                  <Plus className="size-4" /> {listTab === "captions" ? t.addCaption : t.addCue}
                   <kbd className="ml-auto rounded bg-foreground/10 px-1.5 font-mono text-[11px] text-muted-foreground">N</kbd>
                 </Button>
-                {sorted.length === 0 ? (
+                {listTab === "captions" ? (
+                  captions.length === 0 ? (
+                    <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.noCaptions}</p>
+                  ) : (
+                    <ol className="space-y-1.5">
+                      {captions.map((c, i) => (
+                        <CaptionRow
+                          key={c.id}
+                          cue={c}
+                          index={i}
+                          chosen={selected === c.id}
+                          active={time >= c.start && time < c.end}
+                          onChoose={() => { setSelected(c.id); seek(c.start + 0.05); }}
+                          onChange={(p) => update(c.id, p)}
+                          onEditStart={remember}
+                          onNext={() => add(c.end, "captions")}
+                          onRemove={() => remove(c.id)}
+                        />
+                      ))}
+                    </ol>
+                  )
+                ) : cards.length === 0 ? (
                   <p className="rounded-xl bg-foreground/[0.04] p-4 text-sm text-muted-foreground">{t.noCues}</p>
                 ) : (
                   <ol className="space-y-2">
-                    {sorted.map((c, i) => (
+                    {cards.map((c, i) => (
                       <CueCard key={c.id} cue={c} index={i} open={selected === c.id} active={time >= c.start && time < c.end} onOpen={() => { setSelected(selected === c.id ? null : c.id); seek(Math.min(c.end - 0.05, c.start + 0.8)); }} onChange={(p) => update(c.id, p)} onEditStart={remember} onRemove={() => remove(c.id)} onCentre={() => centre(c.id)} duration={duration} />
                     ))}
                   </ol>
@@ -424,7 +471,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
                     <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-21.5rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
                     <canvas ref={canvasRef} width={info.width} height={info.height} title={`${t.dragCardHint} ${t.editHere}`} className={`absolute inset-0 size-full touch-none ${hover === "resize" ? "cursor-ew-resize" : hover === "move" ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onDoubleClick={editOnVideo} onPointerMove={(e) => { const p = toVideo(e); const h = hitCue(p); setHover(onEdge(p, h) ? "resize" : h ? "move" : ""); }} onPointerLeave={() => setHover("")} />
-                    {editing && <OnVideoEditor field={editing.field} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} look={look} onChange={(v) => update(editing.id, { [editing.field]: v })} onClose={() => setEditing(null)} />}
+                    {editing && <OnVideoEditor field={editing.field} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} look={drawLook} onChange={(v) => update(editing.id, { [editing.field]: v })} onClose={() => setEditing(null)} />}
                     {progress !== null && (
                       <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-white">
                         <div className="grid w-full max-w-xs gap-3 text-center">
@@ -446,7 +493,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <IconButton label={t.splitHint} disabled={!under} onClick={split}><Scissors className="size-4" /></IconButton>
                     <IconButton label={t.undo} onClick={undo}><Undo2 className="size-4" /></IconButton>
                     <IconButton label={t.redo} onClick={redo}><Redo2 className="size-4" /></IconButton>
-                    <IconButton label={t.centreHint} disabled={!selected} onClick={() => selected && centre(selected)}><AlignHorizontalJustifyCenter className="size-4" /></IconButton>
+                    <IconButton label={t.centreHint} disabled={!selected || !!cues.find((q) => q.id === selected && isCaption(q))} onClick={() => selected && centre(selected)}><AlignHorizontalJustifyCenter className="size-4" /></IconButton>
                     <IconButton label={t.otherVideo} onClick={() => fileInput.current?.click()}><Video className="size-4" /></IconButton>
                   </div>
                 </div>
@@ -469,6 +516,45 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         )}
       </div>
     </ToolShell>
+  );
+}
+
+// One plain subtitle in the list: its number, its time (a click jumps there) and its text. Enter starts the next subtitle
+// right after this one, so a whole talk can be typed in one go while the video is paused; Shift+Enter is a new line.
+function CaptionRow({ cue, index, chosen, active, onChoose, onChange, onEditStart, onNext, onRemove }: { cue: Cue; index: number; chosen: boolean; active: boolean; onChoose: () => void; onChange: (p: Partial<Cue>) => void; onEditStart: () => void; onNext: () => void; onRemove: () => void }) {
+  const id = `cue-${cue.id}`;
+  return (
+    <li className={`group flex items-start gap-2 rounded-xl p-2 transition-colors ${chosen ? "bg-foreground/[0.07] ring-1 ring-primary/50" : "bg-foreground/[0.04] hover:bg-foreground/[0.06]"}`}>
+      <button type="button" onClick={onChoose} className="mt-1 flex shrink-0 flex-col items-start gap-0.5 text-left" title={t.captionJump}>
+        <span className="relative grid size-6 place-items-center rounded-md bg-foreground/10 text-[11px] font-semibold text-muted-foreground">
+          {index + 1}
+          {active && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" aria-hidden />}
+        </span>
+      </button>
+      <div className="min-w-0 flex-1 space-y-1">
+        <button type="button" onClick={onChoose} className="font-mono text-[11px] text-muted-foreground hover:text-foreground">
+          {formatTime(cue.start, true)} → {formatTime(cue.end, true)}
+        </button>
+        <Label htmlFor={`${id}-text`} className="sr-only">{t.fieldText}</Label>
+        <Textarea
+          id={`${id}-text`}
+          rows={1}
+          className="min-h-9 resize-none py-1.5"
+          placeholder={t.captionPlaceholder}
+          title={t.captionKeys}
+          value={cue.text}
+          onFocus={() => { onEditStart(); onChoose(); }}
+          onChange={(e) => onChange({ text: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              onNext();
+            }
+          }}
+        />
+      </div>
+      <IconButton label={t.remove} onClick={onRemove} className="opacity-60 group-hover:opacity-100"><Trash2 className="size-4" /></IconButton>
+    </li>
   );
 }
 
@@ -598,6 +684,7 @@ function OnVideoEditor({ field, cue, canvas, look, onChange, onClose }: { field:
         fontFamily: SUB_FONT,
         fontWeight: b.weight,
         fontSize: b.size * k,
+        textAlign: b.center ? "center" : "left",
         lineHeight: `${b.lineHeight * k}px`,
       }}
       value={cue[field]}
@@ -623,6 +710,10 @@ const ROWS_SHOWN = 3;
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
 function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+  // Row 0: the plain subtitles; then one row per card, in the order they were made.
+  const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
+  const rowOf = (c: Cue) => (isCaption(c) ? 0 : 1 + cardIds.indexOf(c.id));
+  const rows = 1 + cardIds.length;
   const box = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLCanvasElement>(null);
   const [boxW, setBoxW] = useState(800);
@@ -699,6 +790,10 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
     const x0 = e.clientX;
     const { start, end } = cue;
     const len = end - start;
+    // Plain subtitles share one row: a block stops at the subtitles before and after it.
+    const mates = isCaption(cue) ? cues.filter((c) => c.id !== cue.id && isCaption(c)) : [];
+    const from = Math.max(0, ...mates.filter((c) => c.end <= start + 1e-6).map((c) => c.end));
+    const to = Math.min(duration, ...mates.filter((c) => c.start >= end - 1e-6).map((c) => c.start));
     // Edges snap to the playhead and to the other subtitles when they come within 8 px.
     const marks = [0, duration, time, ...cues.filter((c) => c.id !== cue.id).flatMap((c) => [c.start, c.end])];
     const snap = (v: number) => {
@@ -718,10 +813,10 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
         const sEnd = snap(s + len);
         if (sStart !== s) s = sStart;
         else if (sEnd !== s + len) s = sEnd - len;
-        s = Math.min(Math.max(0, s), duration - len);
+        s = Math.min(Math.max(from, s), to - len);
         onChange(cue.id, { start: s, end: s + len });
-      } else if (mode === "start") onChange(cue.id, { start: Math.min(Math.max(0, snap(start + d)), end - 0.3) });
-      else onChange(cue.id, { end: Math.max(Math.min(duration, snap(end + d)), start + 0.3) });
+      } else if (mode === "start") onChange(cue.id, { start: Math.min(Math.max(from, snap(start + d)), end - 0.3) });
+      else onChange(cue.id, { end: Math.max(Math.min(to, snap(end + d)), start + 0.3) });
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -733,12 +828,13 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
   // The chosen subtitle's row scrolls into view.
   useEffect(() => {
     const el = box.current;
-    const i = cues.findIndex((c) => c.id === selected);
-    if (!el || i < 0) return;
+    const sel = cues.find((c) => c.id === selected);
+    if (!el || !sel) return;
+    const i = rowOf(sel);
     const top = HEAD_H + i * LANE_H;
     if (top < el.scrollTop + HEAD_H) el.scrollTop = top - HEAD_H;
     else if (top + LANE_H > el.scrollTop + el.clientHeight) el.scrollTop = top + LANE_H - el.clientHeight + 4;
-  }, [selected, cues]);
+  }, [selected, cues]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="rounded-2xl bg-card px-3 pt-1.5 pb-3">
@@ -754,7 +850,7 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
         <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
       </div>
       <div ref={box} className="relative overflow-auto rounded-xl bg-foreground/[0.03]" style={{ height: HEAD_H + ROWS_SHOWN * LANE_H + 6 }}>
-        <div className="relative select-none touch-none" style={{ width, height: Math.max(HEAD_H + ROWS_SHOWN * LANE_H + 6, HEAD_H + cues.length * LANE_H + 6) }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
+        <div className="relative select-none touch-none" style={{ width, height: Math.max(HEAD_H + ROWS_SHOWN * LANE_H + 6, HEAD_H + rows * LANE_H + 6) }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
           {/* time marks and sound: they stay in view while the rows scroll */}
           <div className="sticky top-0 z-[5] h-[60px] bg-card">
           <div className="absolute inset-x-0 top-0 h-5">
@@ -767,11 +863,13 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
           {/* sound */}
           <canvas ref={waveRef} className="pointer-events-none absolute top-6 left-0 h-9 text-foreground/20" style={{ width }} />
           </div>
-          {/* one row per subtitle, in the order they were made */}
-          {cues.map((c, i) => (
-            <div key={`row-${c.id}`} className="pointer-events-none absolute inset-x-0 h-[22px] rounded-md bg-foreground/[0.03]" style={{ top: HEAD_H + i * LANE_H }} />
+          {/* row 0: the plain subtitles (named in the row); then one row per card */}
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={`row-${i}`} className="pointer-events-none absolute inset-x-0 flex h-[22px] items-center rounded-md bg-foreground/[0.03] px-2 text-[10px] font-semibold tracking-wider text-muted-foreground/60 uppercase" style={{ top: HEAD_H + i * LANE_H }}>
+              {i === 0 ? t.captionsRow : ""}
+            </div>
           ))}
-          {cues.map((c, i) => (
+          {cues.map((c) => (
             <div
               key={c.id}
               role="button"
@@ -779,8 +877,8 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
               aria-label={`${formatTime(c.start, true)} ${c.text || c.title}`}
               onPointerDown={(e) => drag(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
-              className={`absolute flex h-[22px] cursor-grab items-center overflow-hidden rounded-md px-2 text-[11px] font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
-              style={{ top: HEAD_H + i * LANE_H, left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
+              className={`absolute flex h-[22px] cursor-grab items-center overflow-hidden rounded-md px-2 text-[11px] font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : isCaption(c) ? "bg-foreground/70 text-background hover:bg-foreground/80" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
+              style={{ top: HEAD_H + rowOf(c) * LANE_H, left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
             >
               <span className="pointer-events-none truncate">{c.text || c.title || t.untitled}</span>
               <span onPointerDown={(e) => drag(e, c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />

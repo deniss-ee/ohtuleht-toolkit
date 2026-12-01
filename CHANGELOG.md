@@ -4,6 +4,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Video subtitles: plain subtitles (step 1 of the video editor plan)
+
+- **Subtitles and Cards**, two tabs in the list: plain subtitles are what people say, white on a dark box at the bottom (a placeholder look until there is a Figma design); cards are the design boxes as before.
+- Subtitles share one row on the timeline and never overlap; cards each have their own row under it.
+- **Enter** in a subtitle starts the next one, so a talk can be typed in one go; Shift+Enter is a new line.
+- SRT in goes to the subtitles; Download SRT gives the subtitles.
+- With subtitles in the video, cards in their usual place sit above them.
+- Double-click a subtitle on the video to edit it there, in its own look.
+
 ### Video subtitles: safe zone, width, centring, editing on the video, a row per subtitle
 
 - **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export); dragging keeps them inside.
