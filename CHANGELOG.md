@@ -4,6 +4,52 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Install as an app
+
+- The toolkit can be **installed as an app** on a computer (Chrome, Edge), Android and iPhone: the red Õ icon, its own window, always the latest version. How: `docs/INSTALL-APP.md`.
+- Test files of the dev server (`public/__test-*`) are no longer copied into the build, so they are never published.
+
+### Video editor, step 2: several videos
+
+- Drop or choose **several videos**: they play one after another with a **0.3 s crossfade** of picture and sound at every join; **Add videos** in the top bar (or drop more anywhere) adds them at the end.
+- A **Video** row on the timeline: drag a clip to move it, drag its ends to trim it, **S** cuts it in two at the playhead, **Delete** removes it; undo covers it all.
+- The MP4 is put together in the browser: the shape of the video the project started with (at most 1080 px on the short side), other shapes fill the frame, the sound mixed with the same fades.
+- The timeline shows seven rows at once (the clips, the subtitles and five cards); the video above is a little smaller.
+- **Typing on the video** shows the finished drawing itself with a caret, so nothing changes its look while typing.
+- Thin scrollbars everywhere; the list of subtitles and cards scrolls inside its panel, keeping the round corners and the place of the icons.
+- **Clips have their own place in time**, as in an editing program: move a clip freely (gaps and overlaps are fine), cut from its start with the left edge (the right edge stays) or from its end with the right edge. Two snaps join clips: edge to edge (fade through black) or a 0.3 s overlap (seamless crossfade); a clip never overlaps another by more. Each clip fades in and out at its edges; where two overlap, the later one dissolves over the earlier one. Delete leaves a gap.
+- **First show**: a clip's video is put at the playhead and drawn as soon as it has loaded (the preview could stay empty).
+- **Menu on Android**: the grey pill now spans all the sections (the last ones stuck out past it).
+- Dark mode: the clips on the timeline are a darker grey, so they stand apart from the subtitles.
+- **The timeline keeps its length** while clips get shorter (like an editing program); the % button fits it to the video again. It always reaches the last subtitle; the part after the end of the video is shaded.
+- **No black preview** when scrolling the timeline: the clips' videos sit under the preview, and the last frame is kept if the browser lets go of one.
+- The outline of a chosen subtitle or card is no longer cut at the left of the list.
+- The picture keeps the shape of the video the project started with, whatever clip comes first.
+- **Dark theme one tone lighter** (ground `#18181b`, panels `#232327`; was `#111113` and `#1b1b1e`; easy to go back in `index.css`).
+
+### Video subtitles: plain subtitles (step 1 of the video editor plan)
+
+- **Subtitles and Cards**, two tabs in the list: plain subtitles are what people say, white on a dark box at the bottom (a placeholder look until there is a Figma design); cards are the design boxes as before.
+- Subtitles share one row on the timeline and never overlap; cards each have their own row under it.
+- A new subtitle never overlaps: inside a subtitle (or a run of touching ones) it starts where they end.
+- The timeline runs the full width of the page under a smaller video, with four rows in view; empty blocks say "Empty card" or "Empty subtitle".
+- **Enter** in a subtitle starts the next one, so a talk can be typed in one go; Shift+Enter is a new line.
+- SRT in goes to the subtitles; Download SRT gives the subtitles.
+- With subtitles in the video, cards in their usual place sit above them.
+- Double-click a subtitle on the video to edit it there, in its own look.
+
+### Video subtitles: safe zone, width, centring, editing on the video, a row per subtitle
+
+- **Safe zone**: subtitles stay inside 64 px from the left and right and a 1350 px high band in the middle of the picture (a thin dashed frame on a paused video, never in the export); dragging keeps them inside.
+- **Width**: the title bar and text box are 640 px wide by default (about two thirds of the 952 px safe zone); type a width or drag the right edge of a chosen subtitle on the video. Name and role go one under the other when they do not fit side by side.
+- **Centre** puts a subtitle exactly in the middle of the safe zone (in the open subtitle, or the icon under the video).
+- The **Õ mark** sits in the top right corner of the safe zone in every video shape (a taller phone video had it above the safe zone).
+- A card **never leaves the safe zone**: near the top it grows downwards as text is added, near the bottom upwards, and it stays inside at the sides too.
+- **Double-click a subtitle on the video** to change its text right there; the text box looks exactly like the card (same font, size, colours, spacing) and a one-line chip stays on one line.
+- **A row per subtitle** on the timeline: thin rows, no blocks covering each other, no jumping; the timeline keeps its height and the rows scroll inside it, so the video never shrinks.
+- **Shortcuts fixed**: Ctrl+Z, S and N work with a Russian keyboard layout too; a click that only chooses a subtitle no longer counts as a step, so Ctrl+Z undoes the last real change; Ctrl+S no longer also splits a subtitle.
+- "Other video" is an icon in the toolbar under the video.
+
 ### Phone fixes (feedback with screenshots, 2026-12-02)
 
 - **No sideways scrolling**: the brand manual's tab row (Colours, Logos, Eye, Fonts) was wider than small phones and pushed the whole page; it fits now, and the page can never scroll sideways.

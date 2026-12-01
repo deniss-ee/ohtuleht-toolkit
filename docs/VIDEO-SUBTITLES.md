@@ -10,20 +10,48 @@ A separate app (ffmpeg inside) would be needed only for very long videos (an hou
 
 **Browsers:** Chrome and Edge on a computer (Windows, Mac) work fully. Safari 17 and newer should work. Firefox can play the preview, but its video and AAC encoding depends on the system; the tool says so when it cannot export.
 
+## Several videos
+
+Drop one or more videos on the page (or choose several at once); **Add videos** in the top bar, or dropping more files anywhere on the tool, adds them at the end. They play one after another:
+
+- **Video row** at the top of the timeline, as in Premiere or After Effects: every clip has its own place in time. Drag a clip to move it (gaps and overlaps are fine); drag its **left edge** to cut from its start (the right edge stays), its **right edge** to cut from its end. Two ways to join another clip, and the only snaps (besides the start of the video): **edge to edge** (a fade through black) or **overlapping by 0.3 s** (a seamless crossfade). A clip never overlaps another by more than that: dragged further, it stops at the crossfade or jumps to the other side of the clip when there is room; trims stop there too. To swap two clips, drag the first past the second, then the second to the start. **S** cuts the clip under the playhead in two; **Delete** removes the chosen clip and leaves a gap. Undo covers all of it.
+- **Fades:** every clip fades in and out at its edges (0.3 s, shown as a dark wedge on the block): from and to black where nothing is under it. Where two clips overlap, the later one **dissolves** over the earlier one. No fade at the very start of the video, nor where two pieces of one cut video meet.
+- The picture keeps the **shape of the video the project started with** (moving clips does not change it); a clip of another shape fills the frame (cut at the sides or the top and bottom).
+- The subtitles and cards stay at their times when clips are moved or trimmed: move them on the timeline if needed.
+- Export: one whole video goes the quick way (re-encoded with the text on it); several clips, or a trimmed one, are put together frame by frame at 30 fps with the sound mixed (`lib/clipsExport.ts`). Two clips of 8 and 5 s took about 5 s.
+
+The preview draws the clips on one canvas with its own clock; every clip has a hidden video that follows it. Editing text on the video types into an invisible box: what you see is the drawing itself, with a caret drawn on it, so the look never changes while typing.
+
+## Subtitles and cards
+
+Two kinds of text, in two tabs of the list on the left:
+
+- **Subtitles**: what people say, white on a dark box, centred at the bottom of the safe zone, one or two lines. They follow each other on one row of the timeline and never overlap. Type a talk in one go: **Enter** in a subtitle starts the next one right after it (or goes to the next one when there is no room), **Shift+Enter** is a new line. An SRT file comes in as subtitles, and **Download SRT** gives the subtitles (the text of the cards when there are no subtitles). The look is a placeholder (white Fira Sans Condensed SemiBold 56 px on black at 70 %) until there is a Figma design.
+- **Cards**: the design boxes (red title, text, name, role) below. When the video has subtitles, the cards' usual place moves up above the room of a two-line subtitle, so the two never cover each other.
+
+**Add** (the button, N, or a double-click on the timeline) adds the kind of the open tab. Choosing a subtitle or card on the timeline or the video opens its tab.
+
 ## How to use
 
 1. Drop a video on the page (or choose one). MP4, MOV or WebM.
 2. Play it; stop where someone starts speaking and press **Add subtitle** (or **N**, or double-click the timeline). A subtitle is 3 seconds, or until the next one.
 3. Type the text. Open a subtitle (the arrow) for the optional **title** (red bar), **name** and **role** (chips under the text) and exact start and end times.
 4. On the timeline: drag a block to move it, drag its ends to make it longer or shorter; the edges snap to the playhead and to the other subtitles. Press and drag on the time marks or the red playhead to move through the video. The sound wave shows where people speak. Zoom with **−** and **+** above the timeline or Ctrl + scroll over it; click the level (100 %) to see the whole video again. **Split** (or S) cuts the subtitle under the playhead in two.
-5. **On the video: drag a subtitle to put it somewhere else.** That subtitle keeps its own place (open it for **Back to the usual place**). The chosen subtitle has a dashed frame while the video is paused. A click elsewhere on the video plays or pauses.
-6. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
-7. Right column: **animation** (rise as in the design, fade, none), **place** (lower part or middle), the **Õ mark** on or off, and the **quality**.
-8. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
+5. **On the video:**
+   - **Drag a subtitle** to put it somewhere else inside the **safe zone** (the thin dashed frame on a paused video: 64 px in from the left and right, 1350 px high in the middle of a 1080x1920 video).
+   - **Drag the right edge** of the chosen subtitle to make it narrower or wider.
+   - **Double-click a part** (title, text, name, role) to change its text right there, in the card's own look (same font, size, colours); Enter or Esc closes it, Shift+Enter starts a new line.
+   - A click elsewhere on the video plays or pauses. The chosen subtitle has a dashed frame while the video is paused.
+6. **Place and width.** A subtitle starts in the bottom left corner of the safe zone and grows upwards as its text gets longer. The title bar and the text box are **640 px** wide (about two thirds of the 952 px safe zone, rounded to the 8 px grid); type another width (320 to 952) in an open subtitle, or drag its right edge on the video. Name and role sit side by side under the text, or one under the other when they do not fit. **Centre** (in an open subtitle, or the icon under the video for the chosen one) puts the card exactly in the middle of the safe zone, left to right and top to bottom. **Usual place and width** undoes both.
+7. **Try examples** fills the video with every kind of card the design allows (title, text, name and role; text and name; only text; only a title, high up; name and role in the middle; title and text), at least 2.5 s each: a short video gets the first kinds, a longer one all six.
+8. Right column: **animation** (rise as in the design, fade, none), the **Õ mark** on or off, and the **quality**.
+9. **Download MP4** (the video with subtitles in the picture) or **Download SRT** (the subtitles as a separate file, for YouTube, Facebook or the video player of the site). **Open SRT** reads subtitles made elsewhere.
 
 The page fits one screen on a laptop: the video takes the height that is left above the toolbar and the timeline, and the list of subtitles scrolls in its own column. The keys are also listed in the timeline header.
 
-Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving and dragging; typing in a field has the field's own undo.
+**Timeline rows:** every subtitle has its own thin row, in the order the subtitles were made, so blocks never cover each other. The timeline keeps one height (three rows show); with more subtitles the rows scroll inside it, and the chosen subtitle's row scrolls into view. The video above never gets smaller.
+
+Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving, dragging, placing and resizing; typing in a field has the field's own undo. The keys work with any keyboard layout (a Russian layout too), and a click that only chooses a subtitle is not a step to undo.
 
 The subtitles and the look are **kept in the browser for each video** (by file name and size): opening the same video again brings them back. The video itself is never stored.
 
@@ -37,7 +65,7 @@ Figma "Õhtuleht - Brand hub", page "Adobe Express", frame `subs-1` (1080x1920),
 | Text | White box, Magazine grey 950, Fira Sans Condensed Medium 48 px, line 1.5, padding 32 x 48 px |
 | Name and role | Chips under the text (48 px gap): name on grey 950, role on grey 800, white Medium 48 px |
 | Place | 64 px from the left, at most 952 px wide; the card ends 260 px above the bottom (portrait) |
-| Watermark | The Õ mark, 112 px, white 25 % with black 12.5 %; portrait 64 px from the right and 285 px from the top, landscape 128 px from the right and bottom |
+| Watermark | The Õ mark, 112 px, white 25 % with black 12.5 %; portrait in the top right corner of the safe zone (64 px from the right and 285 px from the top of a 1080x1920 video; lower in a taller one), landscape 128 px from the right and bottom |
 | Animation | The parts come in one after another, 250 ms apart: each rises 32 px and fades in over 500 ms (the design's curves); at the end they fade out in 250 ms |
 
 All sizes are for a 1080 px short side and scale with the video (a 720x1280 video gets two thirds). The third Figma example (`subs`, the "Kahtlased valikud" card with the logo in the title) is a picture of a reference, not a design yet.
