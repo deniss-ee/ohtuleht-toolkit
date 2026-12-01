@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ui, videoSubs as t } from "@/content";
 import { formatSize } from "@/lib/format";
-import { cueBounds, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+import { ANCHORS, cardWidth, cueBlocks, cueBounds, migrateLook, safeZone, type Anchor, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 
 // The video library (about 140 KB) loads when a video is chosen, not with the page.
 const exporter = () => import("@/lib/subsExport");
@@ -59,7 +59,9 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     history.current.past.push(cuesRef.current);
     setCues(next);
   };
-  const [hover, setHover] = useState(false); // the pointer is over a card on the video (it can be dragged)
+  const [hover, setHover] = useState<"" | "move" | "resize">(""); // over a card on the video (move it), or over its right edge (make it narrower or wider)
+  // A part of a card being edited right on the video (double-click): which subtitle, which field, and where (video pixels).
+  const [editing, setEditing] = useState<{ id: string; field: "title" | "text" | "name" | "role"; x: number; y: number; w: number; h: number; size: number } | null>(null);
 
   // The fonts and the Õ mark must be there before the first subtitle is drawn.
   useEffect(() => {
@@ -82,7 +84,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       // The subtitles of this video from an earlier visit (kept in this browser), so a reload or a closed tab loses nothing.
       const kept = loadKept(f);
       setCues(kept?.cues ?? []);
-      if (kept?.look) setLook(kept.look);
+      if (kept?.look) setLook(migrateLook(kept.look));
       setSelected(null);
       void wave(f).then(setPeaks).catch(() => setPeaks(null));
     } catch (e) {
@@ -100,6 +102,17 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     ctx.clearRect(0, 0, c.width, c.height);
     const now = v ? v.currentTime : time;
     drawSubs(ctx, c.width, c.height, now, cues, look);
+    if (!playing) {
+      // The safe zone, as a thin dashed frame (only in the preview, never in the video)
+      const z = safeZone(c.width, c.height);
+      const kz = Math.min(c.width, c.height) / 1080;
+      ctx.save();
+      ctx.setLineDash([10 * kz, 10 * kz]);
+      ctx.lineWidth = 2 * kz;
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+      ctx.restore();
+    }
     const sel = cues.find((q) => q.id === selected);
     if (sel && !playing && now >= sel.start && now < sel.end) {
       const b = cueBounds(ctx, sel, c.width, c.height, look);
@@ -190,18 +203,21 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !info) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      const mod = e.ctrlKey || e.metaKey;
+      // e.code is the key's place on the keyboard: Ctrl+Z works with a Russian or Estonian layout too (e.key would be "я").
+      if (mod && e.code === "KeyZ") {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      } else if (mod && e.code === "KeyY") {
         e.preventDefault();
         redo();
-      } else if (e.key === "s" || e.key === "S") split();
+      } else if (mod || e.altKey) return; // Ctrl+S is the download, not a split
+      else if (e.code === "KeyS") split();
       else if (e.code === "Space") {
         e.preventDefault();
         toggle();
-      } else if (e.key === "n" || e.key === "N") add();
+      } else if (e.code === "KeyN") add();
       else if ((e.key === "Delete" || e.key === "Backspace") && selected) remove(selected);
       else if (e.key === "ArrowLeft") seek(time - (e.shiftKey ? 0.1 : 1));
       else if (e.key === "ArrowRight") seek(time + (e.shiftKey ? 0.1 : 1));
@@ -261,25 +277,45 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
     return null;
   };
+  // Near the right edge of the chosen subtitle's card: drag to make it narrower or wider.
+  const onEdge = (p: { x: number; y: number }, hit: { cue: Cue; b: { x: number; y: number; w: number; h: number } } | null) => {
+    if (!hit || !info || playing || hit.cue.id !== selected) return false;
+    const k = Math.min(info.width, info.height) / 1080;
+    return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== "");
+  };
   const pressVideo = (e: RPointerEvent) => {
-    if (progress !== null || !info) return;
-    const hit = hitCue(toVideo(e));
+    if (progress !== null || !info || e.detail > 1) return;
+    const p0 = toVideo(e);
+    const hit = hitCue(p0);
     if (!hit) {
+      setEditing(null);
       toggle();
       return;
     }
     e.preventDefault();
     videoRef.current?.pause();
+    const resize = onEdge(p0, hit);
     setSelected(hit.cue.id);
-    remember();
-    const start = toVideo(e);
+    let moved = false;
     const W = info.width;
     const H = info.height;
+    const k = Math.min(W, H) / 1080;
+    const z = safeZone(W, H);
+    const startW = cardWidth(hit.cue, W, H);
     const move = (ev: PointerEvent) => {
       const p = toVideo(ev);
-      // The card stays inside the picture.
-      const left = Math.min(Math.max(0, hit.b.x + p.x - start.x), W - hit.b.w);
-      const bottom = Math.min(Math.max(hit.b.h, hit.b.y + hit.b.h + p.y - start.y), H);
+      if (!moved) {
+        if (Math.hypot(p.x - p0.x, p.y - p0.y) < 4 * k) return;
+        moved = true;
+        remember();
+      }
+      if (resize) {
+        update(hit.cue.id, { width: Math.round(Math.min(z.x + z.w - hit.b.x, Math.max(0, startW + p.x - p0.x)) / k) });
+        return;
+      }
+      // The card stays inside the safe zone.
+      const left = Math.min(Math.max(z.x, hit.b.x + p.x - p0.x), z.x + z.w - hit.b.w);
+      const bottom = Math.min(Math.max(z.y + hit.b.h, hit.b.y + hit.b.h + p.y - p0.y), z.y + z.h);
       update(hit.cue.id, { x: left / W, y: bottom / H });
     };
     const up = () => {
@@ -288,6 +324,20 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+  };
+  // Double-click a part of a card: edit its text right there.
+  const editOnVideo = (e: React.MouseEvent) => {
+    const c = canvasRef.current;
+    if (!c || !info) return;
+    const p = toVideo(e);
+    const hit = hitCue(p);
+    if (!hit) return;
+    videoRef.current?.pause();
+    const part = cueBlocks(c.getContext("2d")!, hit.cue, c.width, c.height, look).find((q) => p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h);
+    if (!part) return;
+    remember();
+    setSelected(hit.cue.id);
+    setEditing({ id: hit.cue.id, field: part.kind, x: part.x, y: part.y, w: part.w, h: part.h, size: part.size });
   };
 
   const out = info ? outputSize(info.width, info.height) : null;
@@ -361,7 +411,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
                     <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-19.25rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
-                    <canvas ref={canvasRef} width={info.width} height={info.height} title={t.dragCardHint} className={`absolute inset-0 size-full touch-none ${hover ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onPointerMove={(e) => setHover(!!hitCue(toVideo(e)))} onPointerLeave={() => setHover(false)} />
+                    <canvas ref={canvasRef} width={info.width} height={info.height} title={`${t.dragCardHint} ${t.editHere}`} className={`absolute inset-0 size-full touch-none ${hover === "resize" ? "cursor-ew-resize" : hover === "move" ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onDoubleClick={editOnVideo} onPointerMove={(e) => { const p = toVideo(e); const h = hitCue(p); setHover(onEdge(p, h) ? "resize" : h ? "move" : ""); }} onPointerLeave={() => setHover("")} />
+                    {editing && <OnVideoEditor editing={editing} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} onChange={(v) => update(editing.id, { [editing.field]: v })} onClose={() => setEditing(null)} />}
                     {progress !== null && (
                       <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-white">
                         <div className="grid w-full max-w-xs gap-3 text-center">
@@ -391,7 +442,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
                 <Panel title={t.lookTitle}>
                   <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
-                  <Choice label={t.place} value={look.place} options={(["lower", "middle"] as const).map((id) => ({ id, label: t.places[id] }))} onChange={(place) => setLook({ ...look, place })} />
+                  <div className="space-y-1.5">
+                    <div className="text-sm">{t.place}</div>
+                    <AlignGrid label={t.place} value={look.anchor} onChange={(anchor) => setLook({ ...look, anchor })} />
+                    <p className="text-xs text-muted-foreground">{t.placeHint}</p>
+                  </div>
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                 </Panel>
                 <Panel title={t.exportTitle}>
@@ -448,11 +503,21 @@ function CueCard({ cue, index, open, active, duration, onOpen, onChange, onEditS
             <Label htmlFor={`${id}-end`} className="sr-only">{t.end}</Label>
             <Input id={`${id}-end`} type="number" step={0.1} min={0} title={t.end} className="h-8 w-20 font-mono text-xs" value={cue.end.toFixed(1)} onChange={(e) => { const v = num(e.target.value, cue.end); onChange({ end: Math.max(v, cue.start + 0.2) }); }} />
             <span>s</span>
-            {cue.x !== undefined && (
-              <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={() => { onEditStart(); onChange({ x: undefined, y: undefined }); }}>
-                {t.resetPlace}
-              </Button>
-            )}
+          </div>
+          <div className="flex items-start gap-3">
+            <div className="space-y-1">
+              <div className="text-xs text-muted-foreground">{t.placeOwn}</div>
+              <AlignGrid label={t.placeOwn} value={cue.x === undefined ? (cue.anchor ?? null) : null} onChange={(anchor) => { onEditStart(); onChange({ anchor, x: undefined, y: undefined }); }} small />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor={`${id}-width`} className="text-xs font-normal text-muted-foreground">{t.width}</Label>
+              <Input id={`${id}-width`} type="number" min={320} max={952} step={8} placeholder={t.widthFull} title={t.widthHint} className="h-8 font-mono text-xs" value={cue.width ?? ""} onFocus={onEditStart} onChange={(e) => onChange({ width: e.target.value === "" ? undefined : Number(e.target.value) })} />
+              {(cue.x !== undefined || cue.anchor !== undefined || cue.width !== undefined) && (
+                <Button variant="ghost" size="sm" className="-ml-2 h-7 text-xs" onClick={() => { onEditStart(); onChange({ x: undefined, y: undefined, anchor: undefined, width: undefined }); }}>
+                  {t.resetPlace}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -478,6 +543,50 @@ function IconButton({ label, onClick, disabled, className = "", children }: { la
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={`grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35 ${className}`}>
       {children}
     </button>
+  );
+}
+
+// The nine places of a subtitle, as the alignment buttons of Illustrator: a 3x3 grid; each button shows where the card goes.
+function AlignGrid({ label, value, onChange, small }: { label: string; value: Anchor | null; onChange: (a: Anchor) => void; small?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid w-fit grid-cols-3 gap-0.5 rounded-xl bg-foreground/[0.06] p-1">
+      {ANCHORS.map((a) => {
+        const on = value === a;
+        const col = a[1] === "l" ? "justify-start" : a[1] === "c" ? "justify-center" : "justify-end";
+        const row = a[0] === "t" ? "items-start" : a[0] === "m" ? "items-center" : "items-end";
+        return (
+          <button key={a} type="button" role="radio" aria-checked={on} aria-label={t.anchors[a]} title={t.anchors[a]} onClick={() => onChange(a)} className={`flex ${small ? "size-7" : "size-9"} ${col} ${row} rounded-lg p-1.5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground/15" : "hover:bg-foreground/10"}`}>
+            <span className={`block h-1.5 w-3 rounded-[2px] ${on ? "bg-primary" : "bg-foreground/40"}`} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Editing a part of a card right on the video: a text box over that part, in the subtitle font. Enter or Esc closes it.
+function OnVideoEditor({ editing, cue, canvas, onChange, onClose }: { editing: { field: "title" | "text" | "name" | "role"; x: number; y: number; w: number; h: number; size: number }; cue: Cue | undefined; canvas: HTMLCanvasElement | null; onChange: (v: string) => void; onClose: () => void }) {
+  if (!cue || !canvas) return null;
+  const k = canvas.getBoundingClientRect().width / canvas.width; // video pixels to screen pixels
+  const names = { title: t.fieldTitle, text: t.fieldText, name: t.fieldName, role: t.fieldRole };
+  return (
+    <textarea
+      autoFocus
+      aria-label={names[editing.field]}
+      className="absolute z-10 resize-none rounded-sm bg-white p-1 font-medium text-black shadow-lifted outline-2 outline-primary"
+      style={{ left: editing.x * k, top: editing.y * k, width: Math.max(160, editing.w * k), height: Math.max(40, editing.h * k), fontSize: Math.max(13, editing.size * k * 0.9), fontFamily: SUB_FONT, lineHeight: 1.25 }}
+      value={cue[editing.field]}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onClose}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    />
   );
 }
 
@@ -556,7 +665,7 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
     e.stopPropagation();
     e.preventDefault();
     onSelect(cue.id);
-    onDragStart();
+    let moved = false;
     const x0 = e.clientX;
     const { start, end } = cue;
     const len = end - start;
@@ -568,6 +677,11 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
     };
     const move = (ev: PointerEvent) => {
       const d = (ev.clientX - x0) / pps;
+      if (!moved) {
+        if (Math.abs(ev.clientX - x0) < 3) return;
+        moved = true;
+        onDragStart();
+      }
       if (mode === "move") {
         let s = start + d;
         const sStart = snap(s);
