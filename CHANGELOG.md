@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 - **Subtitles and Cards**, two tabs in the list: plain subtitles are what people say, white on a dark box at the bottom (a placeholder look until there is a Figma design); cards are the design boxes as before.
 - Subtitles share one row on the timeline and never overlap; cards each have their own row under it.
+- A new subtitle never overlaps: inside a subtitle (or a run of touching ones) it starts where they end.
+- The timeline runs the full width of the page under a smaller video, with four rows in view; empty blocks say "Empty card" or "Empty subtitle".
 - **Enter** in a subtitle starts the next one, so a talk can be typed in one go; Shift+Enter is a new line.
 - SRT in goes to the subtitles; Download SRT gives the subtitles.
 - With subtitles in the video, cards in their usual place sit above them.

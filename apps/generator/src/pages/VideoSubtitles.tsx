@@ -193,19 +193,27 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const add = (at = time, kind = listTab) => {
     if (!info) return;
     const caption = kind === "captions";
-    const next = sorted.find((c) => isCaption(c) === caption && c.start > at + 0.05);
-    let end = Math.min(at + (caption ? 2.5 : 3), next ? next.start : duration, duration);
-    // Plain subtitles never overlap: with less than half a second before the next one, go to that one instead.
-    if (caption && next && end - at < 0.5) {
-      setSelected(next.id);
-      window.setTimeout(() => document.getElementById(`cue-${next.id}-text`)?.focus(), 50);
-      return;
+    if (caption) {
+      // Plain subtitles never overlap. Inside a subtitle (or a run of subtitles that touch), the new one starts where they end:
+      // it goes to the first gap of at least half a second after the playhead.
+      for (const c of captions) {
+        if (c.end <= at + 1e-6) continue;
+        if (c.start - at >= 0.5) break;
+        at = Math.max(at, c.end);
+      }
+      if (duration - at < 0.3) {
+        toast(t.noRoom);
+        return;
+      }
     }
-    if (end - at < 0.5) end = Math.min(duration, at + 0.5);
+    const next = sorted.find((c) => isCaption(c) === caption && c.start > at + (caption ? -1e-6 : 0.05));
+    let end = Math.min(at + (caption ? 2.5 : 3), next ? next.start : duration, duration);
+    if (end - at < 0.5 && !caption) end = Math.min(duration, at + 0.5);
     const cue = caption ? newCaption(Math.max(0, at), end) : newCue(Math.max(0, at), end);
     remember();
     setCues((cs) => [...cs, cue]);
     setSelected(cue.id);
+    if (Math.abs(at - time) > 0.01) seek(at + 0.05);
     window.setTimeout(() => document.getElementById(`cue-${cue.id}-text`)?.focus(), 50);
   };
 
@@ -417,12 +425,12 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
           <>
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
-              <div className="order-2 min-w-0 xl:order-none xl:col-span-2 xl:col-start-2 xl:row-start-2">
+              <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
                 <Timeline duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
-              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto" title={t.listTitle} actions={
+              <Panel className="order-3 xl:order-none xl:col-start-1 xl:row-start-1 xl:h-0 xl:min-h-full xl:overflow-y-auto" title={t.listTitle} actions={
                 <>
                   <IconButton label={t.importSrt} onClick={() => srtInput.current?.click()}><FileUp className="size-4" /></IconButton>
                   <IconButton label={t.example} onClick={example}><FlaskConical className="size-4" /></IconButton>
@@ -469,7 +477,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className="order-1 min-w-0 space-y-2 xl:order-none xl:col-start-2 xl:row-start-1">
                 <div className="grid place-items-center">
                   <div className="relative inline-block max-w-full overflow-hidden rounded-2xl bg-black shadow-lifted">
-                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-21.5rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
+                    <video ref={videoRef} src={url} playsInline className="block max-h-[60vh] w-auto max-w-full xl:max-h-[max(240px,calc(100dvh-23.25rem))]" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setTime(videoRef.current?.currentTime ?? 0); }} onSeeked={() => setTime(videoRef.current?.currentTime ?? 0)} />
                     <canvas ref={canvasRef} width={info.width} height={info.height} title={`${t.dragCardHint} ${t.editHere}`} className={`absolute inset-0 size-full touch-none ${hover === "resize" ? "cursor-ew-resize" : hover === "move" ? "cursor-move" : "cursor-pointer"}`} onPointerDown={pressVideo} onDoubleClick={editOnVideo} onPointerMove={(e) => { const p = toVideo(e); const h = hitCue(p); setHover(onEdge(p, h) ? "resize" : h ? "move" : ""); }} onPointerLeave={() => setHover("")} />
                     {editing && <OnVideoEditor field={editing.field} cue={cues.find((q) => q.id === editing.id)} canvas={canvasRef.current} look={drawLook} onChange={(v) => update(editing.id, { [editing.field]: v })} onClose={() => setEditing(null)} />}
                     {progress !== null && (
@@ -702,10 +710,10 @@ function OnVideoEditor({ field, cue, canvas, look, onChange, onClose }: { field:
 }
 
 // The timeline: one thin row per subtitle (a block is 22 px high, 4 px apart). The timeline keeps one height
-// (three rows show); with more subtitles the rows scroll inside it, so the video above never gets smaller.
+// (four rows show); with more subtitles the rows scroll inside it, so the video above never gets smaller.
 const LANE_H = 26;
 const HEAD_H = 62; // time marks and the sound wave, always in view
-const ROWS_SHOWN = 3;
+const ROWS_SHOWN = 4;
 
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
@@ -880,7 +888,7 @@ function Timeline({ duration, time, cues, selected, peaks, onSeek, onSelect, onC
               className={`absolute flex h-[22px] cursor-grab items-center overflow-hidden rounded-md px-2 text-[11px] font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : isCaption(c) ? "bg-foreground/70 text-background hover:bg-foreground/80" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
               style={{ top: HEAD_H + rowOf(c) * LANE_H, left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
             >
-              <span className="pointer-events-none truncate">{c.text || c.title || t.untitled}</span>
+              <span className="pointer-events-none truncate">{c.text || c.title || (isCaption(c) ? t.untitledCaption : t.untitled)}</span>
               <span onPointerDown={(e) => drag(e, c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
               <span onPointerDown={(e) => drag(e, c, "end")} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
             </div>
