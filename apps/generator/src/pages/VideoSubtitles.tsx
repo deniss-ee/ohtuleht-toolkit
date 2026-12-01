@@ -977,8 +977,18 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
     const { in: in0, out: out0, at: at0 } = clip;
     const len = out0 - in0;
     const others = clipsLive.current.filter((c) => c.id !== clip.id);
-    const marks = [0, time, ...others.flatMap((c) => [c.at, clipEnd(c), clipEnd(c) - FADE, c.at + FADE])];
+    // Two ways to join another clip, and the snaps are only these (and the start of the video): edge to edge (a fade through
+    // black) or overlapping by the crossfade (seamless). A clip never overlaps another by more than the crossfade.
+    const marks = [0, ...others.flatMap((c) => [c.at, clipEnd(c), clipEnd(c) - FADE, c.at + FADE])];
     const snap = (v: number) => marks.find((m) => Math.abs(m - v) * pps < 8) ?? v;
+    const overlap = (a: number, l: number, o: Clip) => Math.min(a + l, clipEnd(o)) - Math.max(a, o.at);
+    const fits = (a: number, l: number) => a >= -1e-6 && others.every((o) => overlap(a, l, o) <= FADE + 1e-6);
+    // The free place nearest to where the pointer wants it: there, or next to a clip (crossfade on either side), or edge to edge.
+    const place = (want: number) => {
+      if (fits(want, len)) return want;
+      const spots = [0, ...others.flatMap((o) => [clipEnd(o) - FADE, o.at - len + FADE, clipEnd(o), o.at - len])].filter((a) => fits(a, len));
+      return spots.reduce((best, a) => (Math.abs(a - want) < Math.abs(best - want) ? a : best), spots[0] ?? at0);
+    };
     const move = (ev: PointerEvent) => {
       const d = (ev.clientX - x0) / pps;
       if (!moved) {
@@ -993,14 +1003,18 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
         const a2 = snap(at + len);
         if (a1 !== at) at = a1;
         else if (a2 !== at + len) at = a2 - len;
-        set({ at: Math.max(0, at) });
+        set({ at: place(Math.max(0, at)) });
       } else if (mode === "start") {
         // The new start on the timeline; the file is cut by as much (never before its beginning), the right edge stays.
         const end = at0 + len;
-        const at = Math.min(Math.max(snap(at0 + d), at0 - in0, 0), end - MIN_CLIP);
+        // Not further back than the crossfade with the clip before it.
+        const before = Math.max(0, ...others.filter((o) => o.at < at0).map((o) => clipEnd(o) - FADE));
+        const at = Math.min(Math.max(snap(at0 + d), at0 - in0, before), end - MIN_CLIP);
         set({ at, in: in0 + (at - at0) });
       } else {
-        const end = Math.max(Math.min(snap(at0 + len + d), at0 + (clip.info.duration - in0)), at0 + MIN_CLIP);
+        // Not further on than the crossfade with the clip after it.
+        const after = Math.min(Infinity, ...others.filter((o) => o.at > at0).map((o) => o.at + FADE));
+        const end = Math.max(Math.min(snap(at0 + len + d), at0 + (clip.info.duration - in0), after), at0 + MIN_CLIP);
         set({ out: in0 + (end - at0) });
       }
     };

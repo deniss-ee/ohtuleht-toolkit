@@ -17,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - The timeline shows seven rows at once (the clips, the subtitles and five cards); the video above is a little smaller.
 - **Typing on the video** shows the finished drawing itself with a caret, so nothing changes its look while typing.
 - Thin scrollbars everywhere; the list of subtitles and cards scrolls inside its panel, keeping the round corners and the place of the icons.
-- **Clips have their own place in time**, as in an editing program: move a clip freely (gaps and overlaps are fine), cut from its start with the left edge (the right edge stays) or from its end with the right edge; edges snap. Each clip fades in and out at its edges; where two overlap, the later one dissolves over the earlier one. Delete leaves a gap.
+- **Clips have their own place in time**, as in an editing program: move a clip freely (gaps and overlaps are fine), cut from its start with the left edge (the right edge stays) or from its end with the right edge. Two snaps join clips: edge to edge (fade through black) or a 0.3 s overlap (seamless crossfade); a clip never overlaps another by more. Each clip fades in and out at its edges; where two overlap, the later one dissolves over the earlier one. Delete leaves a gap.
 - **First show**: a clip's video is put at the playhead and drawn as soon as it has loaded (the preview could stay empty).
 - **Menu on Android**: the grey pill now spans all the sections (the last ones stuck out past it).
 - Dark mode: the clips on the timeline are a darker grey, so they stand apart from the subtitles.
