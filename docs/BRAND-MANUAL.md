@@ -47,14 +47,14 @@ Under the Õhtuleht logos: the 15 titles (magazines and puzzle books) from `pack
 | Download | Where it comes from |
 |---|---|
 | **SVG**, **PNG** (size and background chosen above) | Made in the browser from `packages/brand/titles/*.svg`, already in the brand red (`#F50000` instead of the old `#E3000F`) |
-| **Print files** | The design team's own zip of the title: CMYK PDF for print (`pdf/`), their SVG and PNG, colour, white (`_w`) and black (`_b`). Files of the GitHub release [`title-logos`](https://github.com/deniss-ee/ohtuleht-toolkit/releases/tag/title-logos), one `<title id>.zip` each, **not in git**: each PDF carries a 400 KB colour profile, about 20 MB for all |
+| **PDF** | The design team's PDFs of the title for print (CMYK): colour, black (`_b`) and white (`_w`), taken unchanged from their zip. Files of the GitHub release [`title-logos`](https://github.com/deniss-ee/ohtuleht-toolkit/releases/tag/title-logos), one `<title id>.zip` each, **not in git**: each PDF carries a 400 KB colour profile, about 20 MB for all |
 
-The design team's files keep the old red in some SVGs and PNGs; the print PDFs are CMYK. The safe zone switch is for the Õhtuleht logo only.
+The safe zone switch is for the Õhtuleht logo only.
 
 **New logo files from the design team:**
 
 1. Unzip them into one folder and run `yarn workspace @ohtuleht/brand import-titles <folder>` (updates `titles/` and `titles.json`, the SVGs the site uses).
-2. Make one zip per title named `<id>.zip` (ids in `titles.json`, for example `naisteleht-55.zip`) with the folders `pdf/`, `png/`, `svg/` inside.
+2. Make one zip per title named `<id>.zip` (ids in `titles.json`, for example `naisteleht-55.zip`) with only the three PDFs from the team's `pdf/` folder, in a folder named like the zip.
 3. Replace the release files: `gh release upload title-logos <files> --clobber`. The links in the brand manual stay the same.
 
 ## Fonts (built, part of issue #18)
