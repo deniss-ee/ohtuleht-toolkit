@@ -6,7 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Fixed
 
-- Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download.
+- Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download, and the timeline shows the name instead of "Empty card".
+- Video subtitles: a card or subtitle left blank is removed by itself and never blocks the download.
 
 ## [0.5.0] - 2026-12-02
 

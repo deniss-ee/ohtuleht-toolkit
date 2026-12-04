@@ -56,7 +56,18 @@ describe("plain subtitles", () => {
   });
 });
 
-import { cardHasText } from "@/lib/subs";
+import { cardHasText, cueLabel } from "@/lib/subs";
+describe("the label on the timeline", () => {
+  test("any card that says something is labelled with it", () => {
+    expect(cueLabel({ ...newCue(0, 1), name: "Mari", role: "Toimetaja" })).toBe("Mari, Toimetaja");
+    expect(cueLabel({ ...newCue(0, 1, "Tere"), name: "Mari" })).toBe("Tere");
+    expect(cueLabel({ ...newCue(0, 1), role: "Toimetaja" })).toBe("Toimetaja");
+  });
+
+  test("a blank card is left out of the SRT", () => {
+    expect(toSrt([newCue(0, 1)])).toBe("");
+  });
+});
 describe("a card ready for download", () => {
   test("any one part is enough, a name alone too", () => {
     for (const part of ["title", "text", "name", "role"] as const) expect(cardHasText({ ...newCue(0, 1), [part]: "Mari" })).toBe(true);

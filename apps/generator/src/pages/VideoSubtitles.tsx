@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ui, videoSubs as t } from "@/content";
 import { formatSize } from "@/lib/format";
-import { caretAt, cardHasText, isCaption, lookFor, newCaption, newId, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 
 // The video library (about 140 KB) loads when a video is chosen, not with the page.
 const exporter = () => import("@/lib/subsExport");
@@ -145,7 +145,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (fresh) {
       // The subtitles of this video from an earlier visit (kept in this browser), so a reload or a closed tab loses nothing.
       const kept = loadKept(made[0]!.file);
-      setCues(kept?.cues ?? []);
+      setCues((kept?.cues ?? []).filter(cardHasText));
       if (kept?.look) setLook(migrateLook(kept.look));
       setSelected(null);
       setTime(0);
@@ -258,6 +258,14 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (file) saveKept(file, { cues, look });
   }, [file, cues, look]);
 
+  // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
+  const lastSelected = useRef<string | null>(null);
+  useEffect(() => {
+    const left = lastSelected.current;
+    lastSelected.current = selected;
+    if (left && left !== selected) setCues((cs) => (cs.some((c) => c.id === left && !cardHasText(c)) ? cs.filter((c) => c.id !== left) : cs));
+  }, [selected]);
+
   const duration = info?.duration ?? 0;
   const seek = (s: number) => {
     const to = Math.min(Math.max(0, s), duration);
@@ -281,6 +289,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     setPlaying(true);
   };
   const sorted = useMemo(() => sortCues(cues), [cues]);
+  const filled = useMemo(() => sorted.filter(cardHasText), [sorted]); // what goes into the video
   const drawLook = useMemo(() => lookFor(look, cues), [look, cues]);
   const captions = useMemo(() => sorted.filter(isCaption), [sorted]);
   const cards = useMemo(() => sorted.filter((c) => !isCaption(c)), [sorted]);
@@ -309,7 +318,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (caption) {
       // Plain subtitles never overlap. Inside a subtitle (or a run of subtitles that touch), the new one starts where they end:
       // it goes to the first gap of at least half a second after the playhead.
-      for (const c of captions) {
+      for (const c of captions.filter(cardHasText)) {
         if (c.end <= at + 1e-6) continue;
         if (c.start - at >= 0.5) break;
         at = Math.max(at, c.end);
@@ -319,7 +328,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         return;
       }
     }
-    const next = sorted.find((c) => isCaption(c) === caption && c.start > at + (caption ? -1e-6 : 0.05));
+    const next = filled.find((c) => isCaption(c) === caption && c.start > at + (caption ? -1e-6 : 0.05));
     let end = Math.min(at + (caption ? 2.5 : 3), next ? next.start : duration, duration);
     if (end - at < 0.5 && !caption) end = Math.min(duration, at + 0.5);
     const cue = caption ? newCaption(Math.max(0, at), end) : newCue(Math.max(0, at), end);
@@ -388,12 +397,9 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
   const problems: ToolProblem[] = !info
     ? [{ field: "video-choose", message: t.needVideo }]
-    : cues.length === 0
+    : filled.length === 0
       ? [{ field: "cue-add", message: t.needCue }]
-      : [
-          ...captions.flatMap((c, i) => (c.text.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.captionEmpty(i + 1) }])),
-          ...cards.flatMap((c, i) => (cardHasText(c) ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }])),
-        ];
+      : [];
 
   const baseName = (file?.name ?? "video").replace(/\.[^.]+$/, "");
   const saveMp4 = async () => {
@@ -404,8 +410,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       // One whole video: the quick way (re-encode with the subtitles). Several clips or a trimmed one: put together frame by frame.
       const one = clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
-        ? await (await exporter()).exportVideo(clips[0]!.file, sorted, look, quality, (p) => setProgress(p), cancelRef.current)
-        : await (await clipsExporter()).exportClips(clips, info!, sorted, look, quality, (p) => setProgress(p), cancelRef.current);
+        ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current)
+        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current);
       download(blob, `${baseName}_subtiitrid.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -417,7 +423,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       setProgress(null);
     }
   };
-  const saveSrt = () => download(new Blob([toSrt(sorted)], { type: "text/plain" }), `${baseName}.srt`);
+  const saveSrt = () => download(new Blob([toSrt(filled)], { type: "text/plain" }), `${baseName}.srt`);
   const loadSrt = async (f: File | undefined) => {
     if (!f) return;
     const loaded = fromSrt(await f.text());
@@ -1095,13 +1101,13 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
               key={c.id}
               role="button"
               tabIndex={0}
-              aria-label={`${formatTime(c.start, true)} ${c.text || c.title}`}
+              aria-label={`${formatTime(c.start, true)} ${cueLabel(c)}`}
               onPointerDown={(e) => drag(e, c, "move")}
               onDoubleClick={(e) => e.stopPropagation()}
               className={`absolute flex h-[22px] cursor-grab items-center overflow-hidden rounded-md px-2 text-[11px] font-medium active:cursor-grabbing ${selected === c.id ? "bg-primary text-primary-foreground" : isCaption(c) ? "bg-foreground/70 text-background hover:bg-foreground/80" : "bg-foreground/15 text-foreground hover:bg-foreground/20"}`}
               style={{ top: HEAD_H + rowOf(c) * LANE_H, left: c.start * pps, width: Math.max(8, (c.end - c.start) * pps) }}
             >
-              <span className="pointer-events-none truncate">{c.text || c.title || (isCaption(c) ? t.untitledCaption : t.untitled)}</span>
+              <span className="pointer-events-none truncate">{cueLabel(c) || (isCaption(c) ? t.untitledCaption : t.untitled)}</span>
               <span onPointerDown={(e) => drag(e, c, "start")} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
               <span onPointerDown={(e) => drag(e, c, "end")} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30" />
             </div>
