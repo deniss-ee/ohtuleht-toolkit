@@ -26,6 +26,9 @@ export const isCaption = (c: Cue) => c.kind === "caption";
 // A card with any one part filled in is a card: a name alone is enough (a person's name tag).
 export const cardHasText = (c: Cue) => [c.title, c.text, c.name, c.role].some((s) => s.trim() !== "");
 
+// What a card says, in one line (its label on the timeline): the text, else the title, else "name, role".
+export const cueLabel = (c: Cue) => c.text.trim() || c.title.trim() || [c.name, c.role].map((s) => s.trim()).filter(Boolean).join(", ");
+
 export type Motion = "rise" | "fade" | "none";
 
 export interface SubsLook {
@@ -366,7 +369,8 @@ const srtTime = (s: number) => {
 // SRT for platforms that take subtitles as a separate file: the title, the text and "name, role" as lines of one subtitle.
 // SRT out: the plain subtitles when there are any (that is what an SRT is for), otherwise the text of the cards.
 export function toSrt(all: Cue[]): string {
-  const cues = all.some(isCaption) ? all.filter(isCaption) : all;
+  const filled = all.filter(cardHasText);
+  const cues = filled.some(isCaption) ? filled.filter(isCaption) : filled;
   return sortCues(cues)
     .map((c, i) => {
       const who = [c.name, c.role].filter((s) => s.trim()).join(", ");
