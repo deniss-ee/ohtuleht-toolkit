@@ -55,3 +55,14 @@ describe("plain subtitles", () => {
     expect(toSrt(cues)).toContain("Tere");
   });
 });
+
+import { cardHasText } from "@/lib/subs";
+describe("a card ready for download", () => {
+  test("any one part is enough, a name alone too", () => {
+    for (const part of ["title", "text", "name", "role"] as const) expect(cardHasText({ ...newCue(0, 1), [part]: "Mari" })).toBe(true);
+  });
+
+  test("an empty card (or only spaces) is not", () => {
+    expect(cardHasText({ ...newCue(0, 1), name: "  " })).toBe(false);
+  });
+});

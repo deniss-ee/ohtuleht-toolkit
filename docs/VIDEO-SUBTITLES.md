@@ -27,7 +27,7 @@ The preview draws the clips on one canvas with its own clock; every clip has a h
 Two kinds of text, in two tabs of the list on the left:
 
 - **Subtitles**: what people say, white on a dark box, centred at the bottom of the safe zone, one or two lines. They follow each other on one row of the timeline and never overlap. Type a talk in one go: **Enter** in a subtitle starts the next one right after it (or goes to the next one when there is no room), **Shift+Enter** is a new line. An SRT file comes in as subtitles, and **Download SRT** gives the subtitles (the text of the cards when there are no subtitles). The look is a placeholder (white Fira Sans Condensed SemiBold 56 px on black at 70 %) until there is a Figma design.
-- **Cards**: the design boxes (red title, text, name, role) below. When the video has subtitles, the cards' usual place moves up above the room of a two-line subtitle, so the two never cover each other.
+- **Cards**: the design boxes (red title, text, name, role) below. Any one of the four is enough: a card with only a name is fine. When the video has subtitles, the cards' usual place moves up above the room of a two-line subtitle, so the two never cover each other.
 
 **Add** (the button, N, or a double-click on the timeline) adds the kind of the open tab. Choosing a subtitle or card on the timeline or the video opens its tab.
 
