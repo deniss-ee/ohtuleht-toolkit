@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Fixed
+
+- Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download.
+
 ## [0.5.0] - 2026-12-02
 
 ### Highlights

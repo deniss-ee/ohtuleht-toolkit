@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ui, videoSubs as t } from "@/content";
 import { formatSize } from "@/lib/format";
-import { caretAt, isCaption, lookFor, newCaption, newId, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
+import { caretAt, cardHasText, isCaption, lookFor, newCaption, newId, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_WIDTH, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 
 // The video library (about 140 KB) loads when a video is chosen, not with the page.
 const exporter = () => import("@/lib/subsExport");
@@ -392,7 +392,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       ? [{ field: "cue-add", message: t.needCue }]
       : [
           ...captions.flatMap((c, i) => (c.text.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.captionEmpty(i + 1) }])),
-          ...cards.flatMap((c, i) => (c.text.trim() || c.title.trim() ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }])),
+          ...cards.flatMap((c, i) => (cardHasText(c) ? [] : [{ field: `cue-${c.id}-text`, message: t.cueEmpty(i + 1) }])),
         ];
 
   const baseName = (file?.name ?? "video").replace(/\.[^.]+$/, "");
@@ -449,7 +449,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const onEdge = (p: { x: number; y: number }, hit: { cue: Cue; b: { x: number; y: number; w: number; h: number } } | null) => {
     if (!hit || !info || playing || hit.cue.id !== selected || isCaption(hit.cue)) return false;
     const k = Math.min(info.width, info.height) / 1080;
-    return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== "");
+    return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== ""); // only the title bar and text box have a width
   };
   const pressVideo = (e: RPointerEvent) => {
     if (progress !== null || !info || e.detail > 1) return;

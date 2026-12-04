@@ -23,6 +23,9 @@ export interface Cue {
 
 export const isCaption = (c: Cue) => c.kind === "caption";
 
+// A card with any one part filled in is a card: a name alone is enough (a person's name tag).
+export const cardHasText = (c: Cue) => [c.title, c.text, c.name, c.role].some((s) => s.trim() !== "");
+
 export type Motion = "rise" | "fade" | "none";
 
 export interface SubsLook {
