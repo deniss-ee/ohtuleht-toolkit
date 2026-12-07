@@ -42,6 +42,9 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   const [look, setLook] = useState<SubsLook>(DEFAULT_LOOK);
   const [quality, setQuality] = useState<ExportQuality>(QUALITIES[0]!);
+  const [mute, setMute] = useState(false); // no sound in the video (the preview is silent too)
+  const muteRef = useRef(false);
+  muteRef.current = mute;
   const [time, setTime] = useState(0);
   const timeRef = useRef(0);
   timeRef.current = time;
@@ -66,6 +69,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         continue;
       }
       el.volume = Math.max(0, Math.min(1, a.volume));
+      el.muted = muteRef.current;
       if (play) {
         if (el.paused) {
           el.currentTime = a.src;
@@ -266,6 +270,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (left && left !== selected) setCues((cs) => (cs.some((c) => c.id === left && !cardHasText(c)) ? cs.filter((c) => c.id !== left) : cs));
   }, [selected]);
 
+  useEffect(() => {
+    for (const el of videos.current.values()) el.muted = mute;
+  }, [mute]);
+
   const duration = info?.duration ?? 0;
   const seek = (s: number) => {
     const to = Math.min(Math.max(0, s), duration);
@@ -410,8 +418,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       // One whole video: the quick way (re-encode with the subtitles). Several clips or a trimmed one: put together frame by frame.
       const one = clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
-        ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current)
-        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current);
+        ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute)
+        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute);
       download(blob, `${baseName}_subtiitrid.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -653,7 +661,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 </Panel>
                 <Panel title={t.exportTitle}>
                   <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
-                  {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {t.soundNote(info.audio)}</p>}
+                  <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
+                  {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
                 </Panel>
               </div>
             </div>

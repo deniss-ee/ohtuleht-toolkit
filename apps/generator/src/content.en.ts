@@ -509,6 +509,8 @@ export const videoSubs = {
   qualities: { small: "Small file", better: "Better picture" },
   qualityHint: { small: "2.25 Mbit/s, our HandBrake setting.", better: "4 Mbit/s: sharper, about twice the size." },
   sizeNote: (w: number, h: number, ow: number, oh: number) => (w === ow && h === oh ? `${w} × ${h}, as the video is.` : `${w} × ${h} becomes ${ow} × ${oh} (at most 1080 px on the short side).`),
+  mute: "Remove the sound",
+  soundOff: "The video has no sound.",
   soundNote: (codec: string | null): string => (codec === null ? "No sound." : codec === "aac" ? "Sound is copied as it is." : "Sound becomes AAC 160 kbit/s."),
   making: (p: number) => `Making the video… ${p} %`,
   cancel: "Stop",
