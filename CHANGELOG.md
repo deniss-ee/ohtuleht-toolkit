@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Added
+
+- Video subtitles: **Remove the sound** switch (Export). The preview goes silent and the MP4 has no sound track.
+
 ### Fixed
 
 - Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download, and the timeline shows the name instead of "Empty card".

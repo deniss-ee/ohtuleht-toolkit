@@ -43,7 +43,7 @@ class FrameCursor {
   }
 }
 
-export async function exportClips(clips: Clip[], frame: { width: number; height: number }, cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }): Promise<Blob> {
+export async function exportClips(clips: Clip[], frame: { width: number; height: number }, cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }, mute = false): Promise<Blob> {
   const first = clips[0];
   if (!first) throw new Error("no-video");
   const size = outputSize(frame.width, frame.height);
@@ -62,7 +62,7 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
   const inputs = clips.map((c) => new Input({ formats: FORMATS, source: new BlobSource(c.file) }));
 
   // Sound first: every clip's sound in one mix, with the fades of the joins, 48 kHz stereo.
-  const soundTracks = await Promise.all(inputs.map((i) => i.getPrimaryAudioTrack()));
+  const soundTracks = mute ? [] : await Promise.all(inputs.map((i) => i.getPrimaryAudioTrack()));
   let mixed: AudioBuffer | null = null;
   if (soundTracks.some(Boolean)) {
     if (!(await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48000, quality: new Quality({ bitrate: AUDIO_BITRATE }) }))) throw new Error("no-aac");

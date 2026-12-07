@@ -27,6 +27,7 @@ export async function exportVideo(
   quality: ExportQuality,
   onProgress: (p: number) => void,
   signal: { cancel?: () => Promise<void> },
+  mute = false, // leave the sound out
 ): Promise<Blob> {
   const input = new Input({ formats: FORMATS, source: new BlobSource(file) });
   const video = await input.getPrimaryVideoTrack();
@@ -36,7 +37,7 @@ export async function exportVideo(
   const audioTrack = await input.getPrimaryAudioTrack();
   const audioCodec = audioTrack ? await audioTrack.getCodec() : null;
   // Sound: AAC is copied as it is (no quality lost, nothing to do); anything else becomes AAC 160 kbit/s.
-  const audioOk = !audioTrack || audioCodec === "aac" || (await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48000, quality: new Quality({ bitrate: AUDIO_BITRATE }) }));
+  const audioOk = mute || !audioTrack || audioCodec === "aac" || (await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48000, quality: new Quality({ bitrate: AUDIO_BITRATE }) }));
   if (!audioOk) throw new Error("no-aac" satisfies ExportProblem);
 
   let ctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -58,7 +59,7 @@ export async function exportVideo(
         return ctx.canvas;
       },
     },
-    audio: audioTrack && audioCodec !== "aac" ? { codec: "aac", quality: new Quality({ bitrate: AUDIO_BITRATE }) } : {},
+    audio: mute ? { discard: true } : audioTrack && audioCodec !== "aac" ? { codec: "aac", quality: new Quality({ bitrate: AUDIO_BITRATE }) } : {},
   });
   if (!conversion.isValid) throw new Error(conversion.discardedTracks.map((d) => d.reason).join(", ") || "invalid");
   conversion.onProgress = onProgress;

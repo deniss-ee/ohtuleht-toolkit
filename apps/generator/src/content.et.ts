@@ -475,6 +475,8 @@ export const videoSubs: typeof En.videoSubs = {
   qualities: { small: "Väike fail", better: "Parem pilt" },
   qualityHint: { small: "2,25 Mbit/s, meie HandBrake'i seade.", better: "4 Mbit/s: teravam, umbes kaks korda suurem." },
   sizeNote: (w: number, h: number, ow: number, oh: number) => (w === ow && h === oh ? `${w} × ${h}, nagu video on.` : `${w} × ${h} muutub ${ow} × ${oh} (lühem külg kuni 1080 px).`),
+  mute: "Eemalda heli",
+  soundOff: "Videol pole heli.",
   soundNote: (codec: string | null) => (codec === null ? "Heli pole." : codec === "aac" ? "Heli kopeeritakse muutmata." : "Heli muutub AAC 160 kbit/s."),
   making: (p: number) => `Teen videot… ${p} %`,
   cancel: "Peata",
