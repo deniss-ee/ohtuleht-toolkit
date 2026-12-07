@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Fixed
+
+- Phones: the pictures on the tool and banner tiles are the desktop pictures made smaller, so nothing is cut off or cramped.
+
 ### Added
 
 - Video subtitles: **Remove the sound** switch (Export). The preview goes silent and the MP4 has no sound track.

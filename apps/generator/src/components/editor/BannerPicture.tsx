@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 // A tiny drawing of what each banner or tool makes, for the tiles of the start screens (v2, docs/REDESIGN.md).
@@ -8,10 +8,28 @@ const photo = (i: number) => `bg-gradient-to-br ${PHOTO[i % PHOTO.length]}`;
 const line = (w = "w-full") => <div className={`h-1 rounded-full bg-foreground/15 ${w}`} />;
 const chip = (text: string, red = false) => <span className={`rounded px-1 py-0.5 font-mono text-[9px] leading-none ${red ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-foreground/10"}`}>{text}</span>;
 
+// The drawings are made for a desktop tile. Parts of them have fixed sizes (lines, chips, gaps), so in a narrower box (a phone)
+// they are not laid out again: the whole desktop picture is shrunk, and looks the same everywhere.
+const DRAWN_WIDTH = 280;
+
 export function BannerPicture({ id }: { id: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(DRAWN_WIDTH);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth || DRAWN_WIDTH);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const drawn = Math.max(width, DRAWN_WIDTH);
   return (
-    <div aria-hidden className="grid aspect-[16/10] place-items-center overflow-hidden rounded-lg bg-muted p-4 ring-1 ring-foreground/[0.05]">
-      <div className="w-full">{drawing(id)}</div>
+    <div ref={box} aria-hidden className="relative aspect-[16/10] overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/[0.05]">
+      <div className="absolute top-0 left-0 grid aspect-[16/10] origin-top-left grid-cols-[minmax(0,1fr)] place-items-center p-4" style={{ width: drawn, transform: `scale(${width / drawn})` }}>
+        <div className="w-full">{drawing(id)}</div>
+      </div>
     </div>
   );
 }
@@ -112,7 +130,7 @@ function drawing(id: string): ReactNode {
       );
     case "image-cropper":
       return (
-        <div className={`relative mx-auto aspect-[4/3] w-4/5 overflow-hidden rounded-md ${photo(2)}`}>
+        <div className={`relative mx-auto aspect-[4/3] w-3/4 overflow-hidden rounded-md ${photo(2)}`}>
           <div className="absolute inset-[14%] rounded-sm border-2 border-dashed border-white shadow-[0_0_0_999px_rgb(0_0_0/0.25)]" />
         </div>
       );
