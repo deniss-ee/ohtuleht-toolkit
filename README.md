@@ -1,85 +1,176 @@
-# Õhtuleht Toolkit
+<div align="center">
 
-Internal tools for the Õhtuleht newsroom, ad sales and marketing, in one web app: banner makers, small helpers, the brand manual and a handbook for new employees. The interface is in English and Estonian (EN / ET switch).
+<img src="packages/brand/logos/wordmark-red.svg" alt="Õhtuleht" width="260">
 
-> **Status (2026-11-16): in daily use, about to be refactored.** The banner tools and the brand manual are used every day. The Guide is being finished. The next stretch of work makes the project lighter and simpler without changing what people see: [docs/REFACTOR.md](docs/REFACTOR.md). The longer view: [docs/ROADMAP.md](docs/ROADMAP.md).
+# Toolkit
 
-**Taking over this repository?** Start with [docs/TRANSFER.md](docs/TRANSFER.md). Everything else is indexed in [docs/README.md](docs/README.md).
+**Banners, video subtitles, pictures and the brand, all in one place.**<br>
+For the Õhtuleht newsroom, ad sales and marketing. Runs in the browser, in English and Estonian.
 
-## What is in it
+### [**Open the toolkit →**](https://deniss-ee.github.io/ohtuleht-toolkit/)
 
-| Section | What you can do | State |
+[For colleagues](#for-colleagues) · [What's new](#whats-new) · [For IT](#for-it) · [All documents](docs/README.md)
+
+<br>
+
+<img src="docs/images/home.jpg" alt="The Home page: search, open an earlier banner, and a card for every section" width="800">
+
+</div>
+
+---
+
+## For colleagues
+
+No installing and no account. Open the link, pick what you want to make, download the file.
+
+### What do you want to do?
+
+| I want to... | Use | What you get |
 |---|---|---|
-| **Home** | One page with a card for everything, a search box (press `/`), "continue where you left off" | Live |
-| **Content marketing** | Make banner zips for the ad server: articles banner (desktop 1250x400, optional static ad; mobile), image slider (desktop and mobile), **picture loop** (pictures that fade into each other instead of a GIF, fixed or responsive), **responsive banner** (always 200 px high, 320 to 700 wide, a small and a large video or set of pictures), header bar for theme pages. Each article can have its own desktop and phone picture (a link or an uploaded file). Open and convert old Swiper banners | Live |
-| **Tools** | Image cropper (1920x1080 JPG), Movie banner (video on a picture), Article scraper and Picture link converter (marketing), Email signature, Tracking links (UTM), **Gift card** (A4 PDF and a 600x400 e-mail picture for any title) | Live |
-| **Brand manual** | Colours (copy in many formats), logos (SVG, PNG), fonts, the brand eye generator | Live |
-| **Guide** | Handbook for new employees: first-days checklist, steps with screenshot placeholders | In progress ([docs/GUIDE.md](docs/GUIDE.md)) |
+| 📰 Advertise articles | [Articles banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=articles-1250x400) (also [mobile](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=articles-mobile)) | A zip for the ad server |
+| 🖼️ Show a client's pictures | Image slider: [desktop](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=image-slider-1250x400), [mobile](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=image-slider-600x500) | A zip for the ad server |
+| 🔁 Replace a heavy GIF | [Picture loop](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=frame-banner) | A much lighter banner |
+| 📐 Make a 200 px high banner | [Responsive banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=responsive-banner) | Small and large version |
+| 🎯 Head a theme page | [Header bar](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=header-bar) | The bar for the page |
+| 💬 Subtitle a short video | [Video subtitles](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=video-subtitles) | MP4 with the text in the picture, or SRT |
+| 🎬 Put a video on a picture | [Movie banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=movie-banner) | Two zips |
+| ✂️ Fit a picture to 1920×1080 | [Image cropper](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=image-cropper) | A JPG |
+| 🎁 Sell a subscription as a gift | [Gift card](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=gift-card) | A4 PDF and an e-mail picture |
+| ✍️ Make my e-mail signature | [Email signature](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=email-signature) | Ready for Outlook |
+| 🔗 Track where visitors came from | [Tracking links](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=utm-builder) | Links with UTM labels |
+| 📋 Copy an article's title and picture | [Article scraper](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=article-scraper), [Picture link converter](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=picture-converter) | Text and links to paste |
+| 🎨 Find a colour, logo or font | [Brand manual](https://deniss-ee.github.io/ohtuleht-toolkit/?section=brand&tab=colours) | Colour codes, SVG, PNG, fonts, logos of our titles |
+| 👋 Get started as a new employee | [Guide](https://deniss-ee.github.io/ohtuleht-toolkit/?section=guide) (Estonian, still being written) | First-days checklist |
 
-## Where it runs
+<div align="center">
+<img src="docs/images/tools.jpg" alt="The Tools page with a picture tile for each tool" width="600">
+&nbsp;
+<img src="docs/images/phone.jpg" alt="The Tools page on a phone" width="170">
+</div>
 
-| Part | Where | How it is updated |
+### Subtitles in five steps
+
+1. Drop your video on the page (several clips work too).
+2. Press **Add subtitle** where someone starts speaking, and type. **Enter** starts the next one.
+3. Add a **card** for a person's name or a title. A name alone is enough.
+4. Check it in the preview. Drag a card to move it.
+5. Press **Download MP4**.
+
+The video never leaves your computer. Use Chrome or Edge on a computer. [More about video subtitles](docs/VIDEO-SUBTITLES.md).
+
+### Good to know
+
+- **Your work is saved in this browser.** Come back and press **Continue**. It is not shared with other computers.
+- **To edit an old banner**, open the zip you downloaded earlier.
+- **Share a page** by copying its address.
+- **Shortcuts:** `/` searches on Home, `Ctrl+S` downloads when the top bar says it is ready.
+- **Make it an app** with its own icon, on a computer or phone: [how to install](docs/INSTALL-APP.md).
+- **Something looks old?** Press `Ctrl+F5` (Mac: `Cmd+Shift+R`).
+
+---
+
+## What's new
+
+**Latest fixes**
+
+- Video subtitles: a card with only a name can be downloaded, and the timeline shows the name.
+- Video subtitles: cards left blank disappear by themselves.
+- Phones: the pictures on the tool tiles look like on a computer.
+- Video subtitles: **Remove the sound** switch.
+
+**Version 0.5.0** (December 2026)
+
+- 🎬 Video subtitles grew into a simple **video editor**: several clips, fades, trimming, plain subtitles and design cards, text edited right on the video.
+- 📱 The toolkit can be **installed as an app**.
+- 🏷️ **Logos of our titles** in the brand manual, also as print PDFs.
+- ✨ Editors use the whole screen, and everything works on the smallest phones.
+
+Every change: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## For IT
+
+**Taking over this repository?** Start with [docs/TRANSFER.md](docs/TRANSFER.md).
+
+### How it fits together
+
+```mermaid
+flowchart LR
+  user([Browser]) --> app["Web app (static files)<br/>React + Vite"]
+  app --> pages[("GitHub Pages<br/>branch gh-pages")]
+  app -. guide values .-> api["Cloudflare Worker<br/>+ D1 database"]
+  app --> banners["Banner zips<br/>no dependencies"]
+  banners --> ads([Ad server])
+```
+
+| Part | Technology | Notes |
 |---|---|---|
-| The web app (static files) | GitHub Pages, `https://deniss-ee.github.io/ohtuleht-toolkit/` today. The target is Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) | By hand from `develop` |
-| The API (briefs, clients, guide values) | Cloudflare Worker `ohtuleht-api` with a D1 database, in **test mode without login** ([docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)) | `yarn wrangler deploy` in `apps/api` |
-| Microsoft login and sending mail | Not built. Plan and options: [docs/AUTH-MICROSOFT.md](docs/AUTH-MICROSOFT.md) | |
+| Web app, `apps/generator` | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui | Banners, video (WebCodecs with Mediabunny) and pictures are all made in the browser |
+| API, `apps/api` | Cloudflare Worker + D1 | **Test mode, no login.** Keeps the guide's values; the briefs and clients routes are no longer used |
+| Slider script, `packages/banner-runtime` | Plain JavaScript | Inside the banners, budget 3 KB gzip |
+| Templates, `packages/templates` | TypeScript | Banner HTML and CSS, colour rules, validation, gift card PDF writer |
+| Brand, `packages/brand` | `brand.json` and SVG | One source for colours, logos and fonts |
 
-The repository and the current site are **public**. Never commit secrets, customer material or real personal data ([SECURITY.md](SECURITY.md)).
+### Status and limits
 
-## Run it locally
+- In daily use. A behaviour-preserving clean-up is under way: [docs/REFACTOR.md](docs/REFACTOR.md). Longer view: [docs/ROADMAP.md](docs/ROADMAP.md).
+- The site and this repository are **public**. Never commit secrets, customer material or personal data: [SECURITY.md](SECURITY.md).
+- **Not built:** Microsoft login and sending mail ([plan](docs/AUTH-MICROSOFT.md)), CI and lint, a final home for the site.
 
-Needs Node.js 20 or newer and Yarn 1. Use Yarn only; never `npm` or `npx`.
+### Run it locally
+
+You need Node.js 20 or newer and Yarn 1. Use Yarn only, never `npm` or `npx`. On Windows, Yarn installs with `winget install Yarn.Yarn`.
 
 ```bash
 yarn install
-yarn dev            # http://localhost:5173
+yarn dev        # http://localhost:5173
 ```
 
 | Command | What it does |
 |---|---|
-| `yarn build` | Builds the app into `apps/generator/dist/` (upload that folder) |
-| `yarn typecheck` | Type check of the app (other workspaces: `yarn workspace @ohtuleht/templates typecheck`, also `api`, `banner-runtime`, `brand`) |
+| `yarn verify` | Everything to run before a merge: types, tests, build, size limits, doc links. On a fresh clone run `yarn workspace @ohtuleht/banner-runtime build` first |
+| `yarn test` | Golden banner files, rule tests, zip round trips |
+| `yarn build` | Builds the app into `apps/generator/dist/` |
 | `yarn workspace @ohtuleht/banner-runtime dev` | Slider test page, port 5174 |
-| `yarn workspace @ohtuleht/banner-runtime size` | Fails when the slider script is over its 3 KB budget |
-| `yarn guide:docs` | Rebuilds the guide's screenshot table and key list in `docs/` |
-| `yarn docs:check` | Checks every link and anchor in the Markdown files |
-| `cd apps/api && yarn wrangler dev` | Runs the API locally (needs no account) |
+| `yarn guide:docs` | Regenerates the guide's screenshot and value lists in `docs/` |
+| `cd apps/api && yarn wrangler dev` | The API locally (no account needed) |
 
-## Repository layout
+### Publish
 
-```
-apps/
-  generator/            the web app: React 19, Vite, Tailwind v4, shadcn/ui
-  api/                  Cloudflare Worker + D1 database (briefs, clients, guide values)
-packages/
-  banner-runtime/       the slider script inside every banner (about 1.7 KB gzip)
-  templates/            banner and header-bar HTML/CSS templates, colour logic, validation
-  brand/                brand.json (colours, logos, fonts) and the logo SVGs
-tools/
-  bookmarklet/          source of the two bookmarks (article snippet, article scraper)
-  legacy/               old stand-alone tools, archived (see its README)
-  guide-docs.mjs        generates docs/GUIDE-SCREENSHOTS.md and docs/GUIDE-VALUES.md
-docs/                   documentation (index: docs/README.md)
-.github/                issue and pull request templates
+The site is published by hand from `develop` to the `gh-pages` branch:
+
+```bash
+bash tools/publish.sh        # the live site
+bash tools/publish.sh v2     # a test copy at /v2/, next to the live site
 ```
 
-## Direct links
+Details, other hosts and the custom domain: [docs/DEPLOY.md](docs/DEPLOY.md). The API: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
-The address follows the app, so any place can be sent to a colleague. Add it to the site address:
+### Repository layout
 
-| Link | Opens |
+```
+apps/generator/            the web app
+apps/api/                  Cloudflare Worker and database migrations
+packages/banner-runtime/   the script inside the banners
+packages/templates/        banner templates and rules
+packages/brand/            colours, logos, fonts
+tools/                     publishing, doc scripts, bookmarks, archived old tools
+docs/                      documentation
+```
+
+### Links that open a place directly
+
+| Add to the site address | Opens |
 |---|---|
-| *(nothing)* | Home |
-| `?section=content&make=header-bar` | A new header bar (also `articles-1250x400`, `articles-mobile`, `image-slider-1250x400`, `image-slider-600x500`, `frame-banner`, `responsive-banner`) |
-| `?section=tools&tool=image-cropper` | A tool (also `movie-banner`, `article-scraper`, `picture-converter`, `email-signature`, `utm-builder`, `gift-card`) |
-| `?section=brand&tab=colours` | Brand manual (also `logos`, `fonts`, `eye`) |
-| `?section=guide&topic=esimene-paev&step=3` | A topic of the guide, scrolled to its step |
-| add `&lang=et` | Estonian (`lang=en` for English) |
+| `?section=content&make=header-bar` | A new banner (`articles-1250x400`, `articles-mobile`, `image-slider-1250x400`, `image-slider-600x500`, `frame-banner`, `responsive-banner`, `header-bar`) |
+| `?section=tools&tool=image-cropper` | A tool (`image-cropper`, `movie-banner`, `video-subtitles`, `gift-card`, `email-signature`, `utm-builder`, `article-scraper`, `picture-converter`) |
+| `?section=brand&tab=colours` | Brand manual (`colours`, `logos`, `fonts`, `eye`) |
+| `?section=guide&topic=esimene-paev&step=3` | A step in the guide |
+| `&lang=et` or `&lang=en` | The language |
 
-## How we work
+### How we work
 
-Issue, branch from `develop`, pull request into `develop`, squash merge. `main` is for releases. Details in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/WORKFLOW.md](docs/WORKFLOW.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Issue, branch from `develop`, pull request into `develop`, squash merge. `main` is for releases. See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/WORKFLOW.md](docs/WORKFLOW.md) and the [index of all documents](docs/README.md).
 
-There are no automated tests, lint or CI yet; adding them is the first phase of [docs/REFACTOR.md](docs/REFACTOR.md).
-
-The project was built with an AI assistant (Claude Code). The rules it follows are in [CLAUDE.md](CLAUDE.md); you do not need it to work on the code ([docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md)).
+Built with an AI assistant (Claude Code); its rules are in [CLAUDE.md](CLAUDE.md). You do not need it to work on the code ([docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md)).
