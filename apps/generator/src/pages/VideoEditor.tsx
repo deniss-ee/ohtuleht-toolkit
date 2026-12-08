@@ -16,7 +16,7 @@ import { cleanShot, clampX, clampZoom, dropPerson, framed, freeColour, freePlace
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 import { CaptionRow, CueCard } from "@/components/video/TextList";
-import { AddPersonButton, NewPersonForm, personDot, personColour, PosPicker, TimeInput } from "@/components/video/People";
+import { AddPersonButton, NewPersonForm, PersonChip, personDot, PosPicker, TimeInput } from "@/components/video/People";
 import { Panel, IconButton } from "@/components/video/Parts";
 import { OnVideoEditor } from "@/components/video/OnVideoEditor";
 import { Timeline } from "@/components/video/Timeline";
@@ -814,15 +814,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                           <span className="text-xs text-muted-foreground">{t.atTime}</span>
                           <TimeInput label={t.playheadTime} value={formatTime(time, true)} onCommit={goTo} />
                           <span className="mr-1 text-xs text-muted-foreground">{t.startsSpeaking}</span>
-                          {speakers.map((sp) => {
-                            const on = shots[shotI]?.who === sp.id;
-                            return (
-                              <button key={sp.id} type="button" aria-pressed={on} onClick={() => speak(sp.id)} className={`flex h-8 max-w-40 items-center gap-1.5 rounded-full border-2 px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? `${personColour(sp.c)} border-foreground` : "border-transparent bg-foreground/[0.06] hover:bg-foreground/10"}`}>
-                                {!on && <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${personDot(sp.c)}`} />}
-                                <span className="truncate">{nameOf(sp)}</span>
-                              </button>
-                            );
-                          })}
+                          {speakers.map((sp) => <PersonChip key={sp.id} name={nameOf(sp)} c={sp.c} on={shots[shotI]?.who === sp.id} onClick={() => speak(sp.id)} />)}
                           {speakers.length < MAX_PEOPLE ? <AddPersonButton onAdd={(name) => addPerson(name, true)} /> : <span className="text-xs text-muted-foreground" title={t.maxPeople}>{t.maxPeople}</span>}
                         </>
                       )}
