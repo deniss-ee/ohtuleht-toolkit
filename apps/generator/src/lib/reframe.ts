@@ -11,6 +11,7 @@ export interface Shot {
   x: number; // 0..1
   y?: number; // 0..1, not set: 0.5
   zoom?: number; // 1..MAX_ZOOM, not set: 1
+  who?: string; // the id of the person who speaks in this cut (the position follows the person), if one was chosen
 }
 
 export const MAX_ZOOM = 3;
@@ -107,7 +108,7 @@ export function positionName(x: number, names: { left: string; centre: string; r
   return `${Math.round(x * 100)} %`;
 }
 
-// ---- "Who speaks when": the cuts made from a list of lines ----
+// ---- "Who speaks when": people with a place each; a cut can belong to a person ----
 // Five ready-made positions, from the left edge to the right edge of the picture.
 export const POSITIONS = [0, 0.25, 0.5, 0.75, 1] as const;
 
@@ -116,107 +117,4 @@ export interface Speaker {
   id: string;
   name: string;
   x: number;
-}
-
-// Position words people can write in a line (English and Estonian), and 1 to 5 from the left.
-const WORDS: Record<string, number> = {
-  left: 0, "centre-left": 0.25, "center-left": 0.25, centre: 0.5, center: 0.5, middle: 0.5, "centre-right": 0.75, "center-right": 0.75, right: 1,
-  vasak: 0, "keskelt-vasakul": 0.25, "keskel-vasak": 0.25, keskel: 0.5, "keskelt-paremal": 0.75, "keskel-parem": 0.75, parem: 1,
-  "1": 0, "2": 0.25, "3": 0.5, "4": 0.75, "5": 1,
-};
-
-// "1:05", "0:12.5", "1:02:03" or plain seconds ("75"): seconds, or null when it is not a time.
-export function parseTime(s: string): number | null {
-  const m = /^(?:(\d+):)?(\d+):(\d{1,2}(?:[.,]\d+)?)$|^(\d+(?:[.,]\d+)?)$/.exec(s.trim());
-  if (!m) return null;
-  if (m[4] !== undefined) return Number(m[4].replace(",", "."));
-  const sec = Number(m[3]!.replace(",", "."));
-  if (sec >= 60) return null;
-  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + sec;
-}
-
-export interface ScriptError {
-  line: number; // 1-based
-  code: "time" | "who" | "nowho" | "late" | "close";
-  who?: string;
-}
-// One cut from the list: when it starts, where the picture is, and (when the line named a person) who.
-export interface ScriptItem {
-  at: number;
-  x: number;
-  speaker?: string;
-}
-
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-
-// Each line is a time and then who is in the picture: a person of the list, or a position word. Lines that cannot be used are
-// reported, the rest are kept; cuts closer than MIN_SHOT to the one before are dropped (reported too).
-export function parseScript(text: string, speakers: Speaker[], duration: number): { items: ScriptItem[]; errors: ScriptError[] } {
-  const errors: ScriptError[] = [];
-  const found: (ScriptItem & { line: number })[] = [];
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const line = i + 1;
-    const l = raw.trim();
-    if (!l || l.startsWith("#")) return;
-    const m = /^(\S+)\s+(.+)$/.exec(l);
-    const at = m ? parseTime(m[1]!) : null;
-    if (!m || at === null) return void errors.push({ line, code: "time" });
-    const who = m[2]!.trim();
-    const person = speakers.find((s) => s.name.trim() !== "" && norm(s.name) === norm(who));
-    const x = person ? person.x : WORDS[norm(who).replace(/ /g, "-")];
-    if (x === undefined) return void errors.push({ line, code: "who", who });
-    if (duration > 0 && at > duration - MIN_SHOT) return void errors.push({ line, code: "late" });
-    found.push({ line, at, x: clampX(x), speaker: person?.name.trim() });
-  });
-  found.sort((a, b) => a.at - b.at || a.line - b.line);
-  const items: ScriptItem[] = [];
-  let last = -Infinity;
-  for (const f of found) {
-    if (items.length && f.at - last < MIN_SHOT) {
-      errors.push({ line: f.line, code: "close" });
-      continue;
-    }
-    items.push({ at: f.at, x: f.x, speaker: f.speaker });
-    last = f.at;
-  }
-  errors.sort((a, b) => a.line - b.line);
-  return { items, errors };
-}
-
-// The cuts of a list: the first cut starts at 0 (what comes before the first line looks like the first line).
-export function shotsFromScript(items: ScriptItem[], newId: () => string): Shot[] {
-  return items.map((it, i) => ({ id: newId(), at: i === 0 ? 0 : it.at, x: it.x }));
-}
-
-// ---- the same, from rows (a time field and a choice of who) ----
-export interface Row {
-  id: string;
-  time: string; // as typed: 0:12, 1:05 ...
-  who: string; // "p:<person id>", "x:<position 0..1>" or "" (not chosen yet)
-}
-const POSITION_WORD = ["left", "centre-left", "centre", "centre-right", "right"];
-
-// Rows become cuts. Empty rows are skipped, a row with a time but nobody chosen is reported (line = the row's number).
-export function parseRows(rows: Row[], speakers: Speaker[], duration: number): { items: ScriptItem[]; errors: ScriptError[] } {
-  const errors: ScriptError[] = [];
-  // People are told apart by their id, not their name (two people may share a name)
-  const people = speakers.filter((s) => s.name.trim() !== "").map((s) => ({ ...s, name: s.id }));
-  const lines = rows.map((r, i) => {
-    const time = r.time.trim();
-    if (!time && !r.who) return "";
-    let who = "";
-    if (r.who.startsWith("p:")) who = people.find((s) => s.id === r.who.slice(2))?.id ?? "";
-    else if (r.who.startsWith("x:")) who = POSITION_WORD[POSITIONS.findIndex((p) => Math.abs(p - Number(r.who.slice(2))) < 0.01)] ?? "";
-    if (!who) {
-      errors.push({ line: i + 1, code: "nowho" });
-      return "";
-    }
-    return `${time || "?"} ${who}`;
-  });
-  const res = parseScript(lines.join("\n"), people, duration);
-  const nameOf = new Map(speakers.map((s) => [s.id, s.name.trim()]));
-  return {
-    items: res.items.map((it) => ({ ...it, speaker: it.speaker ? nameOf.get(it.speaker) : undefined })),
-    errors: [...errors, ...res.errors].sort((a, b) => a.line - b.line),
-  };
 }

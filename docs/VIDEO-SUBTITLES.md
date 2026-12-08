@@ -39,17 +39,17 @@ Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the 
 - The format is offered for every video. A video that is already 9:16 has nothing to cut off until it is zoomed (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
 - The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
-### Who speaks when (the cuts from a list)
+### Who speaks when (one button per person)
 
-Most of the work is writing down who is in the picture when, not dragging windows. In the **Who speaks when** panel (vertical format):
+In the **Who speaks when** panel (vertical format) nothing is typed in a special form:
 
-1. **Add person** for each speaker: a name and one of the **five positions** (left, centre-left, centre, centre-right, right; five small buttons, each showing where the window stands). The same five buttons set the position of the cut under the playhead in the Framing panel.
-2. **Add a row** for every change: a **time** field (type `1:05`, `0:12.5` or plain seconds, or press the clock button to take the playhead's time) and a dropdown **Who is in the picture**: a person of the list, or one of the five positions. Nothing to remember or type in a special form; a new row starts at the playhead time.
-3. **Make the cuts** replaces the cuts (zoom goes back to 100 %; Undo takes it back). The first cut starts at 0 whatever the first time is. A row that cannot be used is listed under the button with its number and shown in red (no one chosen, unreadable time, after the end of the video, less than 0.3 s after the row before); the other rows are used. Empty rows are skipped.
-4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, at the first row of each person. Cards made this way are replaced, not repeated, the next time the cuts are made; cards you made by hand are never touched.
-5. The flask button (**Try an example**) fills in two people, rows spread over the length of this video, the name cards, and makes the cuts at once.
+1. **Add person** for each speaker: a name and one of the **five positions** (five small buttons, each showing where the window stands).
+2. Play (or step with the arrow keys) to the moment someone starts talking and press **their name** under **Speaking now**. A new cut starts at the playhead and the picture moves to that person at once. Press the next name at the next change. The button of the person in the current part is marked.
+3. **Moving a person's position moves all their parts.** Moving the picture by hand in a part (drag, or the five positions in Framing) makes that part independent of the person.
+4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, where each person first speaks. Cards made this way follow the cuts (they are replaced, not repeated); cards you made by hand are never touched.
+5. The timeline's Framing row shows the person's name on their parts. The flask button (**Try an example**) fills in two people and a few parts.
 
-The people, the rows and the switch are kept in the browser with the cuts. The code is `parseRows` (rows) and `parseScript` (the line form it uses inside) in `lib/reframe.ts`. Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
+The people, the parts and the switch are kept in the browser with the cuts (`Shot.who` in `lib/reframe.ts`). Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
 
 ## Subtitles and cards
 

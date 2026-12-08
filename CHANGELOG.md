@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Added
 
-- Video subtitles: **Who speaks when** (vertical format). Five ready-made positions (left, centre-left, centre, centre-right, right) picked with one click, and ready input rows (a time field and a dropdown of people and positions, nothing to type in a special form): **Make the cuts** makes the cuts, and optionally a name card where each person first speaks. A flask button shows an example.
+- Video subtitles: **Who speaks when** (vertical format). Five ready-made positions (left, centre-left, centre, centre-right, right) picked with one click, and one button per person: play to the moment someone starts talking and press their name; a cut starts there and the picture moves to them at once. Moving a person's place moves all their parts, and optional name cards follow the cuts. A flask button shows an example.
 - Video subtitles: **Remove the sound** switch (Export). The preview goes silent and the MP4 has no sound track.
 - Video subtitles: **vertical 9:16**. A horizontal video (for example 1920×1080) becomes a 1080×1920 video that fills the height and is cut at the sides. The video is divided into **cuts** (Cut here, or drag their edges on the new Framing row of the timeline), and each cut says which part of the width shows: drag the white window on the small picture, drag the video itself, or press Left, Centre, Right. Optional smooth moves between cuts.
 - Video subtitles: **Zoom** and an up-and-down position for every cut of the vertical format, so a video that is already 9:16 can be cut in on the part that matters. **Cut here** now sits next to the timeline's title (key **C**).
