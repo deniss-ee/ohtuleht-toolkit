@@ -17,6 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
+import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, visibleShare, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -30,7 +31,15 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const file = clips[0]?.file ?? null; // the subtitles are kept in the browser under the first video
   // The picture keeps the shape of the video the project started with (moving clips does not change it); the length is all
   // clips together.
-  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const [baseFrame, setBaseFrame] = useState<{ width: number; height: number } | null>(null);
+  // Vertical reframe: the picture is 1080x1920 whatever the video's shape; the video fills the height and is cut at the sides.
+  // The video is divided into cuts, each with its own position (which part of the width shows): docs/VIDEO-SUBTITLES.md.
+  const [vertical, setVertical] = useState(false);
+  const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
+  const [shots, setShots] = useState<Shot[]>(() => startShots(newId()));
+  const shotsRef = useRef<Shot[]>(shots);
+  shotsRef.current = shots;
+  const frame = baseFrame && vertical ? VERTICAL : baseFrame;
   const info = useMemo<VideoInfo | null>(() => (clips[0] ? { ...clips[0].info, ...(frame ?? {}), duration: totalDuration(clips) } : null), [clips, frame]);
   const [cues, setCues] = useState<Cue[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -82,6 +91,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
   }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const padRef = useRef<HTMLCanvasElement>(null); // the whole picture with the window that shows (vertical reframe)
+  const padShare = useRef({ share: 1, ox: 0, dw: 1, pw: 1 });
   const fileInput = useRef<HTMLInputElement>(null);
   const srtInput = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<{ cancel?: () => Promise<void> }>({});
@@ -91,23 +102,25 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // Remember the subtitles as they are, before a change (a drag remembers once, when it starts).
   const remember = useCallback(() => {
     const h = history.current;
-    h.past.push({ cues: cuesRef.current, clips: clipsRef.current });
+    h.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
     if (h.past.length > 100) h.past.shift();
     h.future = [];
   }, []);
   const undo = () => {
     const prev = history.current.past.pop();
     if (!prev) return;
-    history.current.future.push({ cues: cuesRef.current, clips: clipsRef.current });
+    history.current.future.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
     setCues(prev.cues);
     setClips(prev.clips);
+    setShots(prev.shots);
   };
   const redo = () => {
     const next = history.current.future.pop();
     if (!next) return;
-    history.current.past.push({ cues: cuesRef.current, clips: clipsRef.current });
+    history.current.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
     setCues(next.cues);
     setClips(next.clips);
+    setShots(next.shots);
   };
   const [hover, setHover] = useState<"" | "move" | "resize">(""); // over a card on the video (move it), or over its right edge (make it narrower or wider)
   // A part of a card being edited right on the video (double-click): which subtitle, which field, and where (video pixels).
@@ -151,9 +164,13 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const kept = loadKept(made[0]!.file);
       setCues((kept?.cues ?? []).filter(cardHasText));
       if (kept?.look) setLook(migrateLook(kept.look));
+      const r = kept?.reframe;
+      setVertical(r?.vertical ?? false);
+      setGlide(r?.glide ?? false);
+      setShots(r?.shots?.length ? r.shots.map((s) => ({ ...s, x: clampX(s.x) })) : startShots(newId()));
       setSelected(null);
       setTime(0);
-      setFrame({ width: made[0]!.info.width, height: made[0]!.info.height });
+      setBaseFrame({ width: made[0]!.info.width, height: made[0]!.info.height });
       history.current = { past: [], future: [] };
     } else remember();
     setClips((cs) => [...cs, ...made]);
@@ -175,12 +192,13 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, c.width, c.height);
+    const px = vertical ? positionAt(shots, now, glide) : 0.5; // which part of the width shows (vertical reframe)
     for (const a of activeAt(clips, now)) {
       const el = videos.current.get(a.clip.id);
       const kept = lastFrames.current.get(a.clip.id);
       ctx.globalAlpha = a.mix;
       if (el && el.readyState >= 2 && !el.seeking) {
-        drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height);
+        drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height, px);
         // Keep this frame (paused only: copying every frame while playing costs too much): if the browser lets go of the
         // video's picture (scrolling, a seek still running), the preview shows this instead of black.
         if (!playing) {
@@ -188,12 +206,42 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
           k2.width = c.width;
           k2.height = c.height;
           const kc = k2.getContext("2d")!;
-          drawCover(kc, el, el.videoWidth, el.videoHeight, c.width, c.height);
+          drawCover(kc, el, el.videoWidth, el.videoHeight, c.width, c.height, px);
           lastFrames.current.set(a.clip.id, k2);
         }
       } else if (kept) ctx.drawImage(kept, 0, 0);
     }
     ctx.globalAlpha = 1;
+    // The small picture of the whole frame with the window that shows (vertical reframe)
+    const pad = padRef.current;
+    const top = vertical ? clipAt(clips, now) : null;
+    const topEl = top ? videos.current.get(top.clip.id) : undefined;
+    if (pad && top && topEl && topEl.readyState >= 2 && !topEl.seeking && topEl.videoWidth) {
+      const pw = 480;
+      const ph = Math.round((pw * clips[0]!.info.height) / clips[0]!.info.width);
+      if (pad.width !== pw || pad.height !== ph) {
+        pad.width = pw;
+        pad.height = ph;
+      }
+      const pctx = pad.getContext("2d")!;
+      const sc = Math.min(pw / topEl.videoWidth, ph / topEl.videoHeight);
+      const dw = topEl.videoWidth * sc;
+      const dh = topEl.videoHeight * sc;
+      const ox = (pw - dw) / 2;
+      const oy = (ph - dh) / 2;
+      const share = visibleShare(c.width, c.height, topEl.videoWidth, topEl.videoHeight);
+      padShare.current = { share, ox, dw, pw };
+      pctx.fillStyle = "#000";
+      pctx.fillRect(0, 0, pw, ph);
+      pctx.drawImage(topEl, ox, oy, dw, dh);
+      const wx = ox + px * (1 - share) * dw;
+      pctx.fillStyle = "rgba(0,0,0,.62)";
+      pctx.fillRect(ox, oy, wx - ox, dh);
+      pctx.fillRect(wx + share * dw, oy, ox + dw - (wx + share * dw), dh);
+      pctx.strokeStyle = "#fff";
+      pctx.lineWidth = 3;
+      pctx.strokeRect(wx + 1.5, oy + 1.5, share * dw - 3, dh - 3);
+    }
     drawSubs(ctx, c.width, c.height, now, cues, look);
     // Typing on the video: the text is the drawing itself; only the caret is added (no second renderer that could look different).
     const ed = editing && cues.find((q) => q.id === editing.id);
@@ -230,7 +278,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         ctx.restore();
       }
     }
-  }, [info, clips, cues, look, time, selected, playing, editing, caret, blink, frameTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, clips, cues, look, time, selected, playing, editing, caret, blink, frameTick, vertical, shots, glide]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(draw, [draw, fontsReady]);
   // While playing: the clock moves the playhead every frame and the clips' videos follow it.
   useEffect(() => {
@@ -259,8 +307,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
   // Keep the subtitles and the look of this video in the browser while working.
   useEffect(() => {
-    if (file) saveKept(file, { cues, look });
-  }, [file, cues, look]);
+    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots } });
+  }, [file, cues, look, vertical, glide, shots]);
 
   // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
   const lastSelected = useRef<string | null>(null);
@@ -275,7 +323,55 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   }, [mute]);
 
   const duration = info?.duration ?? 0;
-  const seek = (s: number) => {
+  // Vertical reframe: the cut under the playhead is the one being edited.
+  const shotI = shotIndexAt(shots, time);
+  useEffect(() => {
+    setShots((s) => {
+      const f = fitShots(s, duration);
+      return f.length === s.length ? s : f;
+    });
+  }, [duration]);
+  const setX = (x: number, at = timeRef.current) => setShots((s) => setPosition(s, at, x));
+  const cutHere = () => {
+    const next = cutAt(shots, time, duration, newId);
+    if (!next) {
+      toast(t.cutTooNear);
+      return;
+    }
+    remember();
+    setShots(next);
+  };
+  const removeShot = () => {
+    const s = shots[shotI];
+    if (!s || shotI === 0) return;
+    remember();
+    setShots(removeCut(shots, s.id));
+  };
+  // Press or drag on the small picture: the window goes there (for the cut under the playhead).
+  const pressPad = (e: RPointerEvent) => {
+    const pad = padRef.current;
+    if (!pad) return;
+    e.preventDefault();
+    pause();
+    const at = timeRef.current;
+    const to = (ev: { clientX: number }) => {
+      const { share, ox, dw, pw } = padShare.current;
+      if (share >= 0.999) return;
+      const r = pad.getBoundingClientRect();
+      const fx = (((ev.clientX - r.left) / r.width) * pw - ox) / dw;
+      setX((fx - share / 2) / (1 - share), at);
+    };
+    remember();
+    to(e);
+    const move = (ev: PointerEvent) => to(ev);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const seek =(s: number) => {
     const to = Math.min(Math.max(0, s), duration);
     if (playing) clock.current = { t0: to, p0: performance.now() };
     setTime(to);
@@ -296,6 +392,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     syncVideos(from, true);
     setPlaying(true);
   };
+  const toggleRef = useRef(toggle);
+  toggleRef.current = toggle;
   const sorted = useMemo(() => sortCues(cues), [cues]);
   const filled = useMemo(() => sorted.filter(cardHasText), [sorted]); // what goes into the video
   const drawLook = useMemo(() => lookFor(look, cues), [look, cues]);
@@ -416,10 +514,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     pause();
     try {
       // One whole video: the quick way (re-encode with the subtitles). Several clips or a trimmed one: put together frame by frame.
-      const one = clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
+      // The vertical reframe always goes frame by frame (the position changes from cut to cut).
+      const one = !vertical && clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
         ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute)
-        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute);
+        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute, vertical ? (at) => positionAt(shots, at, glide) : undefined);
       download(blob, `${baseName}_subtiitrid.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -465,12 +564,42 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const k = Math.min(info.width, info.height) / 1080;
     return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== ""); // only the title bar and text box have a width
   };
+  // Vertical reframe: drag the video sideways to choose which part shows (the picture follows the pointer); a press without a
+  // drag still plays or pauses.
+  const panVideo = (_e: RPointerEvent, p0: { x: number; y: number }) => {
+    const at = timeRef.current;
+    const a = clipAt(clipsRef.current, at);
+    const W = info!.width;
+    const H = info!.height;
+    const overflow = a ? a.clip.info.width * Math.max(W / a.clip.info.width, H / a.clip.info.height) - W : 0;
+    const x0 = shotsRef.current[shotIndexAt(shotsRef.current, at)]?.x ?? 0.5;
+    const k = Math.min(W, H) / 1080;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      const p = toVideo(ev);
+      if (!moved) {
+        if (overflow < 1 || Math.abs(p.x - p0.x) < 4 * k) return;
+        moved = true;
+        pause();
+        remember();
+      }
+      setX(x0 - (p.x - p0.x) / overflow, at);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) toggleRef.current();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const pressVideo = (e: RPointerEvent) => {
     if (progress !== null || !info || e.detail > 1) return;
     const p0 = toVideo(e);
     const hit = hitCue(p0);
     if (!hit) {
       setEditing(null);
+      if (vertical) return panVideo(e, p0);
       toggle();
       return;
     }
@@ -571,7 +700,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
-                <Timeline clips={clips} onClips={setClips} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -655,6 +784,29 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
               {/* Look and export */}
               <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
+                {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows) */}
+                {baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) > 0.01 && (
+                  <Panel title={t.formatTitle}>
+                    <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id] }))} onChange={(v) => setVertical(v === "vertical")} />
+                  </Panel>
+                )}
+                {vertical && (
+                  <Panel title={t.framingTitle}>
+                    <p className="text-xs text-muted-foreground">{t.framingIntro}</p>
+                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block aspect-video w-full cursor-ew-resize touch-none rounded-lg bg-black" onPointerDown={pressPad} />
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {([["left", 0], ["centre", 0.5], ["right", 1]] as const).map(([id, x]) => (
+                        <Button key={id} variant={Math.abs((shots[shotI]?.x ?? 0.5) - x) < 0.02 ? "secondary" : "outline"} size="sm" onClick={() => { remember(); setX(x); }}>{t.positions[id]}</Button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" className="flex-1 gap-2" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutHere}</Button>
+                      <IconButton label={t.removeCut} disabled={shotI === 0} onClick={removeShot}><Trash2 className="size-4" /></IconButton>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t.partOf(shotI + 1, shots.length)}: {positionName(shots[shotI]?.x ?? 0.5, t.positions)}. {t.cutHint}</p>
+                    <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />
+                  </Panel>
+                )}
                 <Panel title={t.lookTitle}>
                   <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
@@ -662,7 +814,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 <Panel title={t.exportTitle}>
                   <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
-                  {out && <p className="text-xs text-muted-foreground">{t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
+                  {out && baseFrame && <p className="text-xs text-muted-foreground">{vertical ? t.verticalNote(baseFrame.width, baseFrame.height) : t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
                 </Panel>
               </div>
             </div>
@@ -852,13 +1004,17 @@ const ROWS_SHOWN = 7;
 
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
-function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+function Timeline({ clips, onClips, shots, onShots, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
   // Row 0: the clips; row 1: the plain subtitles; then one row per card, in the order they were made.
   const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
-  const rowOf = (c: Cue | Clip) => ("file" in c ? 0 : isCaption(c) ? 1 : 2 + cardIds.indexOf(c.id));
-  const rows = 2 + cardIds.length;
+  // With the vertical reframe there is a row for the cuts right under the clips.
+  const extra = shots ? 1 : 0;
+  const rowOf = (c: Cue | Clip) => ("file" in c ? 0 : isCaption(c) ? 1 + extra : 2 + extra + cardIds.indexOf(c.id));
+  const rows = 2 + extra + cardIds.length;
   const clipsLive = useRef(clips);
   clipsLive.current = clips;
+  const shotsLive = useRef(shots);
+  shotsLive.current = shots;
 
   const box = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLCanvasElement>(null);
@@ -980,6 +1136,32 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+  // The left edge of a cut: drag to move where the cut starts (it snaps to the playhead and to the edges of the subtitles, so a cut
+  // can be put exactly where a speaker starts talking).
+  const dragShot = (e: RPointerEvent, id: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const s0 = shotsLive.current?.find((s) => s.id === id);
+    if (!s0) return;
+    let moved = false;
+    const x0 = e.clientX;
+    const marks = [time, ...cues.flatMap((c) => [c.start, c.end])];
+    const snap = (v: number) => marks.find((m) => Math.abs(m - v) * pps < 8) ?? v;
+    const move = (ev: PointerEvent) => {
+      if (!moved) {
+        if (Math.abs(ev.clientX - x0) < 3) return;
+        moved = true;
+        onDragStart();
+      }
+      if (shotsLive.current) onShots(moveCut(shotsLive.current, id, snap(s0.at + (ev.clientX - x0) / pps), duration));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   // A clip, as in an editing program: drag it to move it in time (gaps and overlaps are fine: where it overlaps another clip,
   // it dissolves over it); drag its left edge to cut from its start (the right edge stays), its right edge to cut from its end.
   // Edges snap to the playhead, to the start, to the other clips' edges and to the place that gives a crossfade.
@@ -1081,9 +1263,25 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
           {/* row 0: the plain subtitles (named in the row); then one row per card */}
           {Array.from({ length: rows }, (_, i) => (
             <div key={`row-${i}`} className="pointer-events-none absolute inset-x-0 flex h-[22px] items-center rounded-md bg-foreground/[0.03] px-2 text-[10px] font-semibold tracking-wider text-muted-foreground/60 uppercase" style={{ top: HEAD_H + i * LANE_H }}>
-              {i === 0 ? t.videoRow : i === 1 ? t.captionsRow : ""}
+              {i === 0 ? t.videoRow : shots && i === 1 ? t.framingRow : i === 1 + extra ? t.captionsRow : ""}
             </div>
           ))}
+          {/* the cuts of the vertical reframe: each lasts until the next one starts; the one under the playhead is dark red */}
+          {shots?.map((s, i) => {
+            const len = Math.max(0, shotEnd(shots, i, duration) - s.at);
+            return (
+              <div
+                key={s.id}
+                title={t.shotHint}
+                onDoubleClick={(e) => e.stopPropagation()}
+                className={`absolute flex h-[22px] items-center overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card ${i === shotIndexAt(shots, time) ? "bg-primary text-primary-foreground" : "bg-foreground/25 text-foreground hover:bg-foreground/30"}`}
+                style={{ top: HEAD_H + LANE_H, left: s.at * pps, width: Math.max(8, len * pps - 1) }}
+              >
+                <span className="pointer-events-none truncate">{positionName(s.x, t.positions)}</span>
+                {i > 0 && <span onPointerDown={(e) => dragShot(e, s.id)} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/40" />}
+              </div>
+            );
+          })}
           {/* the clips, each at its own time (the later one on top where they overlap); a faint wedge shows a fade */}
           {[...clips].sort((p, q) => p.at - q.at).map((c) => (
             <div
@@ -1137,21 +1335,22 @@ function Timeline({ clips, onClips, duration, time, cues, selected, peaks, onSee
 }
 
 // One step of undo: the subtitles and the clips as they were.
-type Snap = { cues: Cue[]; clips: Clip[] };
+type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[] };
 // A video file's key (for its sound wave, shared by every clip cut from it).
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
+type Reframe = { vertical: boolean; glide: boolean; shots: Shot[] };
 const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
-function loadKept(f: File): { cues: Cue[]; look?: SubsLook } | null {
+function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
   try {
     const raw = localStorage.getItem(keptKey(f));
-    return raw ? (JSON.parse(raw) as { cues: Cue[]; look?: SubsLook }) : null;
+    return raw ? (JSON.parse(raw) as { cues: Cue[]; look?: SubsLook; reframe?: Reframe }) : null;
   } catch {
     return null;
   }
 }
-function saveKept(f: File, data: { cues: Cue[]; look: SubsLook }) {
+function saveKept(f: File, data: { cues: Cue[]; look: SubsLook; reframe: Reframe }) {
   try {
     localStorage.setItem(keptKey(f), JSON.stringify(data));
   } catch {
