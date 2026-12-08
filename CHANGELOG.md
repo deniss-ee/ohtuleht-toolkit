@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Changed
 
+- **Lighter tool pages**: Gift card, Image cropper and Movie banner no longer repeat their subtitle in an intro paragraph; the gift card's long print note is one line, with the details in a tooltip. The plan for the other pages: `docs/SIMPLIFY.md`.
 - Video editor: **less text to read**. The intro under People is gone, hints for format and quality are tooltips, the Export panel says only the size and whether there is sound (for example "1080 × 1920, with sound"), and empty lists say the next step in one line. Plain words: SRT is now **subtitle file (.srt)**, and the "cannot export" messages no longer name codecs.
 - Video editor: a person's **coloured dot stays** on their name button when they are chosen (the chosen button turns dark instead of taking the person's colour), so switching between names keeps each person recognisable.
 

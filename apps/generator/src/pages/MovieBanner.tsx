@@ -107,8 +107,6 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
       }
     >
     <div className="w-full space-y-4 px-3 pb-3 pt-3">
-      <p className="text-muted-foreground">{t.intro}</p>
-
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
         {/* v2: the banner on the same dotted desk as in the editors */}
         <div className="min-w-0 space-y-2 rounded-xl p-3" style={DESK_STYLE}>

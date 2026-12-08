@@ -566,7 +566,6 @@ export const videoSubs: typeof En.videoSubs = {
 export const giftCard: typeof En.giftCard = {
   title: "Kinkekaart",
   subtitle: "A4 kaart printimiseks ja pilt e-kirja jaoks",
-  intro: "Vali väljaanne, kirjuta pealkiri ja andmed. Saad printimiseks A4 PDF-i ja e-kirja jaoks 600x400 pildi.",
   titleSection: "Väljaanne ja pealkiri",
   titleHint: "Logo ja põhivärv tulevad väljaandelt.",
   titleLabel: "Väljaanne",
@@ -616,6 +615,7 @@ export const giftCard: typeof En.giftCard = {
   mailDone: (n: number, size: string) => (n === 1 ? `Pilt on alla laaditud (${size}).` : `${n} pilti on alla laaditud zip-failina (kokku ${size}).`),
   failed: "Faili tegemine ebaõnnestus. Proovi uuesti.",
   note: "PDF on A4 ja CMYK-is: must on puhas mustriks (0,0,0,100), hallid on ainult musta tindiga, valge on ilma värvita; värvid on ekraanivärvidest teisendatud lihtsa valemiga, seega täpsed brändivärvid tasub trükikojaga üle kontrollida. Tekst on joonistatud kujunditena: midagi pole vaja installida, tähed on alati samad ja teksti ei saa valida ega otsida.",
+  noteShort: "Täpsed värvid kontrolli trükikojaga üle.",
 };
 
 export const utmTool: typeof En.utmTool = {
@@ -899,7 +899,6 @@ export const brandEye: typeof En.brandEye = {
 
 export const imageCropper: typeof En.imageCropper = {
   title: "Pildilõikur",
-  intro: "Pane pilt 1920x1080 lõuendile. Lohista seda liigutamiseks ja laadi siis alla.",
   dropTitle: "Lohista pilt siia",
   dropHint: "või klõpsa ja vali pilt (JPG, PNG, WebP, GIF)",
   pasteHint: "Pildi saad kleepida ka klahvidega Ctrl+V.",
@@ -934,7 +933,6 @@ export const imageCropper: typeof En.imageCropper = {
 
 export const movieBanner: typeof En.movieBanner = {
   title: "Filmibänner",
-  intro: "Video taustapildi peal. Saad kaks zip-faili, ühe iga pildisuuruse jaoks, mille klient saatis.",
   previewTitle: "Nii see välja näeb",
   previewEmpty: "Bänneri nägemiseks vali taustapilt.",
   previewScaled: (pct, size) => `Näidatud ${pct}% suurusena, et mahtuda ekraanile. Päris bänner on ${size}.`,
