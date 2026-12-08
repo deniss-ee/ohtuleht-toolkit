@@ -1,6 +1,6 @@
 // Video editor: the vertical reframe (cuts with a crop position each).
 import { describe, expect, test } from "vitest";
-import { clampX, cutAt, fitShots, moveCut, parseScript, parseTime, positionAt, positionName, removeCut, setPosition, shotIndexAt, shotsFromScript, startShots, windowShare } from "@/lib/reframe";
+import { clampX, cutAt, fitShots, moveCut, parseRows, parseScript, parseTime, positionAt, positionName, removeCut, setPosition, shotIndexAt, shotsFromScript, startShots, windowShare } from "@/lib/reframe";
 
 let n = 0;
 const id = () => `s${++n}`;
@@ -155,5 +155,44 @@ describe("who speaks when", () => {
     const r = parseScript("0:10 left\n0:10.1 right\n0:20 right", [], 60);
     expect(r.items.map((i) => i.at)).toEqual([10, 20]);
     expect(r.errors).toEqual([{ line: 2, code: "close" }]);
+  });
+});
+
+describe("who speaks when, from rows", () => {
+  const people = [
+    { id: "a", name: "Mari", x: 0 },
+    { id: "b", name: "Mari", x: 1 },
+    { id: "c", name: "", x: 0.5 },
+  ];
+
+  test("rows become cuts; two people with one name are told apart; empty rows are skipped", () => {
+    const r = parseRows(
+      [
+        { id: "1", time: "0:00", who: "p:a" },
+        { id: "2", time: "", who: "" },
+        { id: "3", time: "0:10", who: "p:b" },
+        { id: "4", time: "0:20", who: "x:0.25" },
+      ],
+      people,
+      60,
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.items.map((i) => [i.at, i.x, i.speaker])).toEqual([[0, 0, "Mari"], [10, 1, "Mari"], [20, 0.25, undefined]]);
+  });
+
+  test("a row with a time and nobody, a person without a name, and an unreadable time are reported by row number", () => {
+    const r = parseRows(
+      [
+        { id: "1", time: "0:05", who: "" },
+        { id: "2", time: "0:10", who: "p:c" },
+        { id: "3", time: "soon", who: "x:1" },
+        { id: "4", time: "", who: "x:1" },
+        { id: "5", time: "0:30", who: "x:1" },
+      ],
+      people,
+      60,
+    );
+    expect(r.errors).toEqual([{ line: 1, code: "nowho" }, { line: 2, code: "nowho" }, { line: 3, code: "time" }, { line: 4, code: "time" }]);
+    expect(r.items.map((i) => i.at)).toEqual([30]);
   });
 });

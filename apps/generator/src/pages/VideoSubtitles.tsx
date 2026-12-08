@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, ListChecks, UserPlus, Users, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, Clock, ListChecks, UserPlus, Users, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { cleanShot, clampZoom, cutAt, parseScript, POSITIONS, shotsFromScript, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
+import { cleanShot, clampZoom, cutAt, parseRows, type Row, POSITIONS, shotsFromScript, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -38,9 +38,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
   // "Who speaks when": the people (each with one of the five positions), the lines "time who", and the name-card switch
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
-  const [script, setScript] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
   const [nameCards, setNameCards] = useState(false);
   const [scriptMsg, setScriptMsg] = useState<string[]>([]);
+  const [scriptRows, setScriptRows] = useState<Set<number>>(new Set());
   const [shots, setShots] = useState<Shot[]>(() => startShots(newId()));
   const shotsRef = useRef<Shot[]>(shots);
   shotsRef.current = shots;
@@ -55,7 +56,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (c) setListTab(isCaption(c) ? "captions" : "cards");
   }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   const [look, setLook] = useState<SubsLook>(DEFAULT_LOOK);
-  const [quality, setQuality] = useState<ExportQuality>(QUALITIES[0]!);
+  const [quality, setQuality] = useState<ExportQuality>(QUALITIES.find((q) => q.id === "better")!);
   const [mute, setMute] = useState(false); // no sound in the video (the preview is silent too)
   const muteRef = useRef(false);
   muteRef.current = mute;
@@ -173,9 +174,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       setVertical(r?.vertical ?? false);
       setGlide(r?.glide ?? false);
       setSpeakers(r?.speakers ?? []);
-      setScript(r?.script ?? "");
+      setRows(r?.rows ?? []);
       setNameCards(r?.nameCards ?? false);
       setScriptMsg([]);
+      setScriptRows(new Set());
       setShots(r?.shots?.length ? r.shots.map(cleanShot) : startShots(newId()));
       setSelected(null);
       setTime(0);
@@ -322,8 +324,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
   // Keep the subtitles and the look of this video in the browser while working.
   useEffect(() => {
-    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, script, nameCards } });
-  }, [file, cues, look, vertical, glide, shots, speakers, script, nameCards]);
+    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, rows, nameCards } });
+  }, [file, cues, look, vertical, glide, shots, speakers, rows, nameCards]);
 
   // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
   const lastSelected = useRef<string | null>(null);
@@ -358,9 +360,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     setShots(next);
   };
   // The list "time who" becomes the cuts (replacing the ones there), and, when asked, a name card where each person first speaks.
-  const applyScript = (text = script, people = speakers, withCards = nameCards) => {
-    const res = parseScript(text, people, duration);
+  const applyScript = (list = rows, people = speakers, withCards = nameCards) => {
+    const res = parseRows(list, people, duration);
     const e = t.scriptErrors;
+    setScriptRows(new Set(res.errors.map((er) => er.line)));
     setScriptMsg(res.errors.map((er) => (er.code === "who" ? e.who(er.line, er.who ?? "") : e[er.code](er.line))));
     if (!res.items.length) return;
     remember();
@@ -390,12 +393,12 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
     const people: Speaker[] = [{ id: newId(), name: t.examplePeople[0]!, x: 0 }, { id: newId(), name: t.examplePeople[1]!, x: 1 }];
     const at = [0, 0.3, 0.55, 0.8].map((f) => Math.round(duration * f)).filter((s, i, a) => i === 0 || s > a[i - 1]!);
-    const who = [people[0]!.name, people[1]!.name, people[0]!.name, t.exampleCentre];
-    const text = at.map((s, i) => `${formatTime(s)} ${who[i]}`).join("\n");
+    const who = [`p:${people[0]!.id}`, `p:${people[1]!.id}`, `p:${people[0]!.id}`, "x:0.5"];
+    const list: Row[] = at.map((s, i) => ({ id: newId(), time: formatTime(s), who: who[i]! }));
     setSpeakers(people);
-    setScript(text);
+    setRows(list);
     setNameCards(true);
-    applyScript(text, people, true);
+    applyScript(list, people, true);
   };
   const removeShot = () => {
     const s = shots[shotI];
@@ -926,9 +929,29 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                       ))}
                       <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setSpeakers((ss) => [...ss, { id: newId(), name: "", x: ss.length % 2 === 0 ? 0 : 1 }])}><UserPlus className="size-4" /> {t.addPerson}</Button>
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="who-script" className="text-sm font-normal">{t.scriptLabel}</Label>
-                      <Textarea id="who-script" rows={5} className="resize-y font-mono text-xs" placeholder={t.scriptPlaceholder} value={script} onChange={(e) => setScript(e.target.value)} />
+                    <div className="space-y-1.5">
+                      <p className="text-sm">{t.rowsLabel}</p>
+                      {rows.map((r, i) => (
+                        <div key={r.id} className="flex items-center gap-1">
+                          <Label htmlFor={`row-time-${r.id}`} className="sr-only">{t.rowTime}</Label>
+                          <Input id={`row-time-${r.id}`} className="h-8 w-[4.5rem] shrink-0 px-2 font-mono" placeholder="0:00" inputMode="text" aria-invalid={scriptRows.has(i + 1) ? true : undefined} value={r.time} onChange={(e) => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, time: e.target.value } : q)))} />
+                          <IconButton label={t.useNow} onClick={() => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, time: formatTime(time) } : q)))}><Clock className="size-4" /></IconButton>
+                          <Label htmlFor={`row-who-${r.id}`} className="sr-only">{t.rowWho}</Label>
+                          <select id={`row-who-${r.id}`} className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-sm aria-invalid:border-destructive" aria-invalid={scriptRows.has(i + 1) ? true : undefined} value={r.who} onChange={(e) => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, who: e.target.value } : q)))}>
+                            <option value="">{t.chooseWho}</option>
+                            {speakers.some((s) => s.name.trim()) && (
+                              <optgroup label={t.peopleGroup}>
+                                {speakers.filter((s) => s.name.trim()).map((s) => (<option key={s.id} value={`p:${s.id}`}>{s.name.trim()}</option>))}
+                              </optgroup>
+                            )}
+                            <optgroup label={t.positionGroup}>
+                              {POSITIONS.map((p, k) => (<option key={p} value={`x:${p}`}>{t.positions[k]}</option>))}
+                            </optgroup>
+                          </select>
+                          <IconButton label={t.removeRow} onClick={() => setRows((rs) => rs.filter((q) => q.id !== r.id))}><Trash2 className="size-4" /></IconButton>
+                        </div>
+                      ))}
+                      <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setRows((rs) => [...rs, { id: newId(), time: rs.length ? formatTime(time) : "0:00", who: "" }])}><Plus className="size-4" /> {t.addRow}</Button>
                     </div>
                     <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
                     <Button variant="secondary" className="w-full gap-2" onClick={() => applyScript()}><ListChecks className="size-4" /> {t.makeCuts}</Button>
@@ -939,12 +962,9 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     )}
                   </Panel>
                 )}
-                <Panel title={t.lookTitle}>
-                  <Choice label={t.motion} value={look.motion} options={(["rise", "fade", "none"] as const).map((id) => ({ id, label: t.motions[id] }))} onChange={(motion) => setLook({ ...look, motion })} />
-                  <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
-                </Panel>
                 <Panel title={t.exportTitle}>
                   <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
+                  <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                   <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
                   {out && baseFrame && <p className="text-xs text-muted-foreground">{vertical ? t.verticalNote(baseFrame.width, baseFrame.height) : t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
                 </Panel>
@@ -1508,7 +1528,7 @@ type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[] };
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
-type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; script?: string; nameCards?: boolean };
+type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; rows?: Row[]; nameCards?: boolean };
 const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
 function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
   try {
