@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { cleanShot, clampZoom, cutAt, MIN_SHOT, POSITIONS, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
+import { cleanShot, clampZoom, cutAt, POSITIONS, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -94,8 +94,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
   }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const padRef = useRef<HTMLCanvasElement>(null); // the whole picture with the window that shows (vertical reframe)
-  const padShare = useRef({ sw: 1, sh: 1, ox: 0, oy: 0, dw: 1, dh: 1, pw: 1, ph: 1 }); // the window's size and the picture's place in the small picture
   const fileInput = useRef<HTMLInputElement>(null);
   const srtInput = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<{ cancel?: () => Promise<void> }>({});
@@ -217,42 +215,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       } else if (kept) ctx.drawImage(kept, 0, 0);
     }
     ctx.globalAlpha = 1;
-    // The small picture of the whole frame with the window that shows (vertical reframe)
-    const pad = padRef.current;
-    const top = vertical ? clipAt(clips, now) : null;
-    const topEl = top ? videos.current.get(top.clip.id) : undefined;
-    if (pad && top && topEl && topEl.readyState >= 2 && !topEl.seeking && topEl.videoWidth) {
-      const pw = 480;
-      const ph = Math.round((pw * clips[0]!.info.height) / clips[0]!.info.width);
-      if (pad.width !== pw || pad.height !== ph) {
-        pad.width = pw;
-        pad.height = ph;
-      }
-      const pctx = pad.getContext("2d")!;
-      const sc = Math.min(pw / topEl.videoWidth, ph / topEl.videoHeight);
-      const dw = topEl.videoWidth * sc;
-      const dh = topEl.videoHeight * sc;
-      const ox = (pw - dw) / 2;
-      const oy = (ph - dh) / 2;
-      const win = windowShare(c.width, c.height, topEl.videoWidth, topEl.videoHeight, pos.zoom);
-      padShare.current = { sw: win.w, sh: win.h, ox, oy, dw, dh, pw, ph };
-      pctx.fillStyle = "#000";
-      pctx.fillRect(0, 0, pw, ph);
-      pctx.drawImage(topEl, ox, oy, dw, dh);
-      const wx = ox + pos.x * (1 - win.w) * dw;
-      const wy = oy + pos.y * (1 - win.h) * dh;
-      const ww = win.w * dw;
-      const wh = win.h * dh;
-      // darken everything outside the window (four strips), then outline the window
-      pctx.fillStyle = "rgba(0,0,0,.62)";
-      pctx.fillRect(ox, oy, dw, wy - oy);
-      pctx.fillRect(ox, wy + wh, dw, oy + dh - (wy + wh));
-      pctx.fillRect(ox, wy, wx - ox, wh);
-      pctx.fillRect(wx + ww, wy, ox + dw - (wx + ww), wh);
-      pctx.strokeStyle = "#fff";
-      pctx.lineWidth = 3;
-      pctx.strokeRect(wx + 1.5, wy + 1.5, ww - 3, wh - 3);
-    }
     drawSubs(ctx, c.width, c.height, now, cues, look);
     // Typing on the video: the text is the drawing itself; only the caret is added (no second renderer that could look different).
     const ed = editing && cues.find((q) => q.id === editing.id);
@@ -361,26 +323,22 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     remember();
     setShots(next);
   };
-  // "Mari speaks now": from the playhead on, the picture shows where Mari stands (a new cut starts here unless this cut starts here).
-  const speakNow = (personId: string, atX?: number) => {
+  // The part under the playhead belongs to a person: it shows where that person stands (pressing the same person again lets go).
+  const assignPart = (personId: string, atX?: number) => {
     const sp = speakers.find((q) => q.id === personId);
     const cur = shots[shotI];
     if (!sp || !cur) return;
-    const cut = cutAt(shots, time, duration, newId);
-    const target = cut ? cut.find((q) => Math.abs(q.at - time) < 1e-6 && !shots.some((o) => o.id === q.id))?.id : time - cur.at < MIN_SHOT ? cur.id : undefined;
-    if (!target) {
-      toast(t.cutTooNear);
-      return;
-    }
+    const free = cur.who === personId;
     remember();
-    setShots((cut ?? shots).map((q) => (q.id === target ? { ...q, x: atX ?? sp.x, who: sp.id } : q.who === sp.id && atX !== undefined ? { ...q, x: atX } : q)));
+    setShots((ss) => ss.map((q) => (q.id === cur.id ? (atX === undefined && free ? { ...q, who: undefined } : { ...q, x: atX ?? sp.x, who: sp.id }) : q.who === sp.id && atX !== undefined ? { ...q, x: atX } : q)));
   };
   const setPerson = (id: string, patch: Partial<Speaker>) => {
     setSpeakers((ss) => ss.map((q) => (q.id === id ? { ...q, ...patch } : q)));
     if (patch.x !== undefined) {
       setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
-      // Choosing a place shows it: the picture goes there at the playhead (a part of another person gets a new cut here)
-      if (vertical && shots[shotI]?.who !== id) speakNow(id, patch.x);
+      // Choosing a place shows it: the part under the playhead goes there, unless it belongs to someone else
+      const cur = shots[shotI];
+      if (vertical && cur && !cur.who) assignPart(id, patch.x);
     }
   };
   const removePerson = (id: string) => {
@@ -422,31 +380,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (!s || shotI === 0) return;
     remember();
     setShots(removeCut(shots, s.id));
-  };
-  // Press or drag on the small picture: the window goes there (for the cut under the playhead).
-  const pressPad = (e: RPointerEvent) => {
-    const pad = padRef.current;
-    if (!pad) return;
-    e.preventDefault();
-    pause();
-    const at = timeRef.current;
-    const to = (ev: { clientX: number; clientY: number }) => {
-      const { sw, sh, ox, oy, dw, dh, pw, ph } = padShare.current;
-      const r = pad.getBoundingClientRect();
-      const fx = (((ev.clientX - r.left) / r.width) * pw - ox) / dw;
-      const fy = (((ev.clientY - r.top) / r.height) * ph - oy) / dh;
-      // the window's middle goes where the pointer is; a side with nothing to choose stays as it is
-      setPos({ ...(sw < 0.999 ? { x: (fx - sw / 2) / (1 - sw) } : {}), ...(sh < 0.999 ? { y: (fy - sh / 2) / (1 - sh) } : {}) }, at);
-    };
-    remember();
-    to(e);
-    const move = (ev: PointerEvent) => to(ev);
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
   };
   const seek =(s: number) => {
     const to = Math.min(Math.max(0, s), duration);
@@ -812,6 +745,25 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
+                {vertical && (
+                  <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card px-3 py-2 shadow-sm" role="group" aria-label={t.cutBarLabel}>
+                    <span className="flex items-center gap-1.5 text-xs font-medium tabular-nums"><Scissors className="size-3.5 text-muted-foreground" aria-hidden /> {t.partOf(shotI + 1, shots.length)} <span className="font-normal text-muted-foreground">{formatTime(shots[shotI]?.at ?? 0)} to {formatTime(shotEnd(shots, shotI, duration))}</span></span>
+                    <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Users className="size-3.5 text-muted-foreground" aria-hidden />
+                      {speakers.some((sp) => sp.name.trim()) ? (
+                        speakers.filter((sp) => sp.name.trim()).map((sp) => (
+                          <Button key={sp.id} variant="outline" size="sm" aria-pressed={shots[shotI]?.who === sp.id} className={shots[shotI]?.who === sp.id ? "border-foreground bg-foreground/10" : ""} onClick={() => assignPart(sp.id)}>{sp.name.trim()}</Button>
+                        ))
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{t.cutBarNoPeople}</span>
+                      )}
+                    </div>
+                    <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
+                    <div className="w-44"><PosPicker label={t.positionLabel} value={curPos.x} onPick={(x) => { remember(); setPos({ x }); }} /></div>
+                    <IconButton label={t.removeCut} disabled={shotI === 0} onClick={removeShot}><Trash2 className="size-4" /></IconButton>
+                  </div>
+                )}
                 <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} personName={(id) => speakers.find((q) => q.id === id)?.name.trim()} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
@@ -909,8 +861,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                       <li className="flex items-start gap-2"><Move className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingDrag}</li>
                       <li className="flex items-start gap-2"><Scissors className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingCutStep}</li>
                     </ul>
-                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-move touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
-                    <PosPicker label={t.positionLabel} value={curPos.x} onPick={(x) => { remember(); setPos({ x }); }} />
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-sm">
                         <Label htmlFor="subs-zoom" className="font-normal">{t.framingZoom}</Label>
@@ -946,17 +896,6 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                       ))}
                       <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setSpeakers((ss) => [...ss, { id: newId(), name: "", x: ss.length % 2 === 0 ? 0 : 1 }])}><UserPlus className="size-4" /> {t.addPerson}</Button>
                     </div>
-                    {speakers.some((sp) => sp.name.trim()) && (
-                      <div className="space-y-1.5">
-                        <p className="text-sm">{t.speakLabel}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {speakers.filter((sp) => sp.name.trim()).map((sp) => (
-                            <Button key={sp.id} variant="outline" size="sm" aria-pressed={shots[shotI]?.who === sp.id} className={shots[shotI]?.who === sp.id ? "border-foreground bg-foreground/10" : ""} onClick={() => speakNow(sp.id)}>{sp.name.trim()}</Button>
-                          ))}
-                        </div>
-                        <p className="text-xs text-muted-foreground">{t.speakHint}</p>
-                      </div>
-                    )}
                     <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
                   </Panel>
                 )}
