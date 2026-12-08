@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, ArrowLeftToLine, ArrowRightToLine, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, ListChecks, UserPlus, Users, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { cleanShot, clampZoom, cutAt, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
+import { cleanShot, clampZoom, cutAt, parseScript, POSITIONS, shotsFromScript, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -36,6 +36,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // The video is divided into cuts, each with its own position (which part of the width shows): docs/VIDEO-SUBTITLES.md.
   const [vertical, setVertical] = useState(false);
   const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
+  // "Who speaks when": the people (each with one of the five positions), the lines "time who", and the name-card switch
+  const [speakers, setSpeakers] = useState<Speaker[]>([]);
+  const [script, setScript] = useState("");
+  const [nameCards, setNameCards] = useState(false);
+  const [scriptMsg, setScriptMsg] = useState<string[]>([]);
   const [shots, setShots] = useState<Shot[]>(() => startShots(newId()));
   const shotsRef = useRef<Shot[]>(shots);
   shotsRef.current = shots;
@@ -167,6 +172,10 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const r = kept?.reframe;
       setVertical(r?.vertical ?? false);
       setGlide(r?.glide ?? false);
+      setSpeakers(r?.speakers ?? []);
+      setScript(r?.script ?? "");
+      setNameCards(r?.nameCards ?? false);
+      setScriptMsg([]);
       setShots(r?.shots?.length ? r.shots.map(cleanShot) : startShots(newId()));
       setSelected(null);
       setTime(0);
@@ -313,8 +322,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
   // Keep the subtitles and the look of this video in the browser while working.
   useEffect(() => {
-    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots } });
-  }, [file, cues, look, vertical, glide, shots]);
+    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, script, nameCards } });
+  }, [file, cues, look, vertical, glide, shots, speakers, script, nameCards]);
 
   // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
   const lastSelected = useRef<string | null>(null);
@@ -347,6 +356,46 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     }
     remember();
     setShots(next);
+  };
+  // The list "time who" becomes the cuts (replacing the ones there), and, when asked, a name card where each person first speaks.
+  const applyScript = (text = script, people = speakers, withCards = nameCards) => {
+    const res = parseScript(text, people, duration);
+    const e = t.scriptErrors;
+    setScriptMsg(res.errors.map((er) => (er.code === "who" ? e.who(er.line, er.who ?? "") : e[er.code](er.line))));
+    if (!res.items.length) return;
+    remember();
+    setShots(shotsFromScript(res.items, newId));
+    setCues((cs) => {
+      const rest = cs.filter((c) => !c.auto);
+      if (!withCards) return rest;
+      const seen = new Set<string>();
+      const cards: Cue[] = [];
+      res.items.forEach((it, i) => {
+        if (!it.speaker || seen.has(it.speaker)) return;
+        seen.add(it.speaker);
+        const start = i === 0 ? 0 : it.at;
+        const end = Math.min(start + 3, res.items[i + 1]?.at ?? duration, duration);
+        cards.push({ ...newCue(start, Math.max(end, start + 0.5)), name: it.speaker, auto: true });
+      });
+      return [...rest, ...cards];
+    });
+    toast.success(t.scriptDone(res.items.length));
+  };
+  // An example that shows how it works: two people, one on each side, talking in turn over the length of this video, with their
+  // name cards; the cuts are made at once (undo takes them back).
+  const exampleScript = () => {
+    if (duration < 3) {
+      toast(t.exampleShort);
+      return;
+    }
+    const people: Speaker[] = [{ id: newId(), name: t.examplePeople[0]!, x: 0 }, { id: newId(), name: t.examplePeople[1]!, x: 1 }];
+    const at = [0, 0.3, 0.55, 0.8].map((f) => Math.round(duration * f)).filter((s, i, a) => i === 0 || s > a[i - 1]!);
+    const who = [people[0]!.name, people[1]!.name, people[0]!.name, t.exampleCentre];
+    const text = at.map((s, i) => `${formatTime(s)} ${who[i]}`).join("\n");
+    setSpeakers(people);
+    setScript(text);
+    setNameCards(true);
+    applyScript(text, people, true);
   };
   const removeShot = () => {
     const s = shots[shotI];
@@ -825,11 +874,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                       <li className="flex items-start gap-2"><Scissors className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingCutStep}</li>
                     </ul>
                     <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-move touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {([["left", 0, ArrowLeftToLine], ["centre", 0.5, AlignHorizontalJustifyCenter], ["right", 1, ArrowRightToLine]] as const).map(([id, x, Icon]) => (
-                        <Button key={id} variant={Math.abs(curPos.x - x) < 0.02 ? "secondary" : "outline"} size="sm" className="gap-1.5" onClick={() => { remember(); setPos({ x }); }}><Icon className="size-3.5" aria-hidden />{t.positions[id]}</Button>
-                      ))}
-                    </div>
+                    <PosPicker label={t.positionLabel} value={curPos.x} onPick={(x) => { remember(); setPos({ x }); }} />
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-sm">
                         <Label htmlFor="subs-zoom" className="font-normal">{t.framingZoom}</Label>
@@ -847,6 +892,35 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     </div>
                     <p className="text-xs text-muted-foreground">{t.partOf(shotI + 1, shots.length)}. {t.cutHint}</p>
                     <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />
+                  </Panel>
+                )}
+                {vertical && (
+                  <Panel title={t.whoTitle} actions={<IconButton label={t.exampleWho} onClick={exampleScript}><FlaskConical className="size-4" /></IconButton>}>
+                    <p className="flex items-start gap-2 text-xs text-muted-foreground"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.whoIntro}</p>
+                    <div className="space-y-1.5">
+                      {speakers.map((sp) => (
+                        <div key={sp.id} className="space-y-1 rounded-lg bg-foreground/[0.04] p-2">
+                          <div className="flex items-center gap-1">
+                            <Label htmlFor={`who-${sp.id}`} className="sr-only">{t.personName}</Label>
+                            <Input id={`who-${sp.id}`} className="h-8" placeholder={t.personName} value={sp.name} onChange={(e) => setSpeakers((ss) => ss.map((q) => (q.id === sp.id ? { ...q, name: e.target.value } : q)))} />
+                            <IconButton label={t.removePerson} onClick={() => setSpeakers((ss) => ss.filter((q) => q.id !== sp.id))}><Trash2 className="size-4" /></IconButton>
+                          </div>
+                          <PosPicker label={t.positionLabel} value={sp.x} onPick={(x) => setSpeakers((ss) => ss.map((q) => (q.id === sp.id ? { ...q, x } : q)))} />
+                        </div>
+                      ))}
+                      <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setSpeakers((ss) => [...ss, { id: newId(), name: "", x: ss.length % 2 === 0 ? 0 : 1 }])}><UserPlus className="size-4" /> {t.addPerson}</Button>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="who-script" className="text-sm font-normal">{t.scriptLabel}</Label>
+                      <Textarea id="who-script" rows={5} className="resize-y font-mono text-xs" placeholder={t.scriptPlaceholder} value={script} onChange={(e) => setScript(e.target.value)} />
+                    </div>
+                    <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
+                    <Button variant="secondary" className="w-full gap-2" onClick={() => applyScript()}><ListChecks className="size-4" /> {t.makeCuts}</Button>
+                    {scriptMsg.length > 0 && (
+                      <ul className="space-y-0.5 text-xs text-destructive">
+                        {scriptMsg.map((m) => (<li key={m}>{m}</li>))}
+                      </ul>
+                    )}
                   </Panel>
                 )}
                 <Panel title={t.lookTitle}>
@@ -961,6 +1035,25 @@ function CueCard({ cue, index, open, active, duration, onOpen, onChange, onEditS
         </div>
       )}
     </li>
+  );
+}
+
+// The five ready-made positions as five small buttons; each shows where the window of the picture stands (left, between left and
+// centre, centre, ...). The chosen one is filled.
+function PosPicker({ label, value, onPick }: { label: string; value: number; onPick: (x: number) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-5 gap-1">
+      {POSITIONS.map((x, i) => {
+        const on = Math.abs(value - x) < 0.02;
+        return (
+          <button key={x} type="button" role="radio" aria-checked={on} aria-label={t.positions[i]} title={t.positions[i]} onClick={() => onPick(x)} className={`grid h-8 place-items-center rounded-lg px-1.5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground/15 ring-1 ring-foreground/30" : "bg-foreground/[0.06] hover:bg-foreground/10"}`}>
+            <span aria-hidden className="relative block h-3 w-full rounded-[3px] bg-foreground/20">
+              <span className={`absolute inset-y-0 rounded-[3px] ${on ? "bg-foreground" : "bg-foreground/60"}`} style={{ width: "32%", left: `${x * 68}%` }} />
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -1399,7 +1492,7 @@ type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[] };
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
-type Reframe = { vertical: boolean; glide: boolean; shots: Shot[] };
+type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; script?: string; nameCards?: boolean };
 const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
 function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
   try {
