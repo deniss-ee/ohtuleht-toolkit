@@ -495,11 +495,30 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     seek(0.8);
   };
 
+  // Pressing anywhere that is not a field (the timeline, the video, the empty space) takes the focus out of a text field, so the
+  // shortcuts (Delete, Backspace, C, Space ...) work again at once, not only after another click on a button.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || target.closest("input,textarea,select,label,[contenteditable=true]")) return;
+      const a = document.activeElement as HTMLElement | null;
+      if (a && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a instanceof HTMLInputElement && !["radio", "checkbox", "range", "button"].includes(a.type)))) a.blur();
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, []);
+
   // Keys: Space play or pause, N new subtitle, Delete remove the chosen one, arrows one second (Shift: a tenth).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !info) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      // Typing in a text field is the field's own business. A radio button, a switch or the zoom slider is not text: the
+      // shortcuts work there too (only the keys the control itself uses, the arrows and Space, stay with it).
+      const type = el instanceof HTMLInputElement ? el.type : "";
+      const textual = tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable || (tag === "INPUT" && !["radio", "checkbox", "range", "button"].includes(type));
+      if (textual || !info) return;
+      if (tag === "INPUT" && (e.code === "Space" || e.key.startsWith("Arrow"))) return;
       const mod = e.ctrlKey || e.metaKey;
       // e.code is the key's place on the keyboard: Ctrl+Z works with a Russian or Estonian layout too (e.key would be "я").
       if (mod && e.code === "KeyZ") {
@@ -524,11 +543,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const problems: ToolProblem[] = !info
-    ? [{ field: "video-choose", message: t.needVideo }]
-    : filled.length === 0
-      ? [{ field: "cue-add", message: t.needCue }]
-      : [];
+  // Only a video is needed: subtitles and cards are optional (a video can be reframed, trimmed or put together without any text).
+  const problems: ToolProblem[] = !info ? [{ field: "video-choose", message: t.needVideo }] : [];
 
   const baseName = (file?.name ?? "video").replace(/\.[^.]+$/, "");
   const saveMp4 = async () => {
