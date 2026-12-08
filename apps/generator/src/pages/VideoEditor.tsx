@@ -16,7 +16,7 @@ import { cleanShot, clampX, clampZoom, dropPerson, framed, freeColour, freePlace
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 import { CaptionRow, CueCard } from "@/components/video/TextList";
-import { AddPersonButton, NewPersonForm, personDot, personColour, PosPicker, TimeInput } from "@/components/video/People";
+import { AddPersonButton, NewPersonForm, PersonChip, personDot, PosPicker, TimeInput } from "@/components/video/People";
 import { Panel, IconButton } from "@/components/video/Parts";
 import { OnVideoEditor } from "@/components/video/OnVideoEditor";
 import { Timeline } from "@/components/video/Timeline";
@@ -790,12 +790,12 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
             onClick={() => fileInput.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); void openFiles(e.dataTransfer.files); }}
+            title={t.browserNote}
             className="mx-auto mt-6 grid w-full max-w-2xl place-items-center gap-3 rounded-2xl border-2 border-dashed border-foreground/15 bg-card/60 px-6 py-16 text-center shadow-panel transition-colors hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Video className="size-7" /></span>
             <span className="text-lg font-semibold">{t.dropTitle}</span>
             <span className="max-w-md text-sm text-muted-foreground">{t.dropText}</span>
-            <span className="text-xs text-muted-foreground">{t.browserNote}</span>
           </button>
         ) : (
           <>
@@ -808,24 +808,13 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       {speakers.length === 0 ? (
-                        <>
-                          <AddPersonButton first onAdd={(name) => addPerson(name, true)} />
-                          <span className="text-xs text-muted-foreground">{t.noPeopleHint}</span>
-                        </>
+                        <AddPersonButton first onAdd={(name) => addPerson(name, true)} />
                       ) : (
                         <>
                           <span className="text-xs text-muted-foreground">{t.atTime}</span>
                           <TimeInput label={t.playheadTime} value={formatTime(time, true)} onCommit={goTo} />
                           <span className="mr-1 text-xs text-muted-foreground">{t.startsSpeaking}</span>
-                          {speakers.map((sp) => {
-                            const on = shots[shotI]?.who === sp.id;
-                            return (
-                              <button key={sp.id} type="button" aria-pressed={on} onClick={() => speak(sp.id)} className={`flex h-8 max-w-40 items-center gap-1.5 rounded-full border-2 px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? `${personColour(sp.c)} border-foreground` : "border-transparent bg-foreground/[0.06] hover:bg-foreground/10"}`}>
-                                {!on && <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${personDot(sp.c)}`} />}
-                                <span className="truncate">{nameOf(sp)}</span>
-                              </button>
-                            );
-                          })}
+                          {speakers.map((sp) => <PersonChip key={sp.id} name={nameOf(sp)} c={sp.c} on={shots[shotI]?.who === sp.id} onClick={() => speak(sp.id)} />)}
                           {speakers.length < MAX_PEOPLE ? <AddPersonButton onAdd={(name) => addPerson(name, true)} /> : <span className="text-xs text-muted-foreground" title={t.maxPeople}>{t.maxPeople}</span>}
                         </>
                       )}
@@ -932,13 +921,12 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                 {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
                     a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
                 <Panel step={1} title={t.formatTitle}>
-                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
+                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], tip: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
                   {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
                   {vertical && <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />}
                 </Panel>
                 {vertical && (
                   <Panel step={2} title={t.whoTitle} actions={<IconButton label={t.exampleWho} onClick={exampleScript}><FlaskConical className="size-4" /></IconButton>}>
-                    <p className="flex items-start gap-2 text-xs text-muted-foreground"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.whoIntro}</p>
                     <div className="space-y-1.5">
                       {speakers.length === 0 && <p className="rounded-lg bg-foreground/[0.04] p-3 text-xs text-muted-foreground">{t.noPeople}</p>}
                       {speakers.map((sp) => (
@@ -958,10 +946,10 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                   </Panel>
                 )}
                 <Panel step={vertical ? 4 : 3} title={t.exportTitle}>
-                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
+                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], tip: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                   <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
-                  {out && baseFrame && <p className="text-xs text-muted-foreground">{vertical ? t.verticalNote(baseFrame.width, baseFrame.height) : t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
+                  {out && <p className="text-xs text-muted-foreground">{vertical ? t.outNote(1080, 1920, !mute && info.audio !== null) : t.outNote(out.width, out.height, !mute && info.audio !== null)}</p>}
                 </Panel>
               </div>
             </div>

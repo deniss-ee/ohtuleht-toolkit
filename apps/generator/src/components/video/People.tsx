@@ -41,6 +41,17 @@ const PERSON_DOTS = ["bg-yellow-300", "bg-ink-400", "bg-red-300", "bg-yellow-600
 export const personColour = (c?: number) => PERSON_COLOURS[(c ?? 0) % PERSON_COLOURS.length];
 export const personDot = (c?: number) => PERSON_DOTS[(c ?? 0) % PERSON_DOTS.length];
 
+// A person's button (the bar and the part menu). The coloured dot is how you know the person, so it always shows; the chosen
+// one is dark (light in dark mode) and keeps its dot.
+export function PersonChip({ name, c, on, onClick }: { name: string; c?: number; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`flex h-8 max-w-40 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground text-background" : "bg-foreground/[0.06] hover:bg-foreground/10"}`}>
+      <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${personDot(c)} ${on ? "ring-2 ring-background" : ""}`} />
+      <span className="truncate">{name}</span>
+    </button>
+  );
+}
+
 // A name and an Add button: a person is added only when the name is confirmed (Enter or Add).
 export function NewPersonForm({ onAdd, autoFocus }: { onAdd: (name: string) => void; autoFocus?: boolean }) {
   const [name, setName] = useState("");

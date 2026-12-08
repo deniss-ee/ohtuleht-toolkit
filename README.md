@@ -32,7 +32,7 @@ No installing and no account. Open the link, pick what you want to make, downloa
 | 🔁 Replace a heavy GIF | [Picture loop](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=frame-banner) | A much lighter banner |
 | 📐 Make a 200 px high banner | [Responsive banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=responsive-banner) | Small and large version |
 | 🎯 Head a theme page | [Header bar](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=header-bar) | The bar for the page |
-| 💬 Subtitle a short video | [Video editor](https://deniss-ee.github.io/ohtuleht-toolkit/?section=video) | MP4 with the text in the picture, or SRT |
+| 💬 Subtitle a short video | [Video editor](https://deniss-ee.github.io/ohtuleht-toolkit/?section=video) | MP4 with the text in the picture, or a subtitle file |
 | 🎬 Put a video on a picture | [Movie banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=movie-banner) | Two zips |
 | ✂️ Fit a picture to 1920×1080 | [Image cropper](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=image-cropper) | A JPG |
 | 🎁 Sell a subscription as a gift | [Gift card](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=gift-card) | A4 PDF and an e-mail picture |

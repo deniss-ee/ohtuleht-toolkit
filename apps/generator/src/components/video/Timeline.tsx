@@ -7,7 +7,7 @@ import { cueLabel, isCaption, formatTime, type Cue } from "@/lib/subs";
 import { fadesOf, clipEnd, clipLen, FADE, MIN_CLIP, type Clip } from "@/lib/clips";
 import { type Speaker, moveCut, posOf, shotEnd, shotIndexAt, VERTICAL, windowShare, type Shot } from "@/lib/reframe";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { personColour, personDot, TimeInput } from "@/components/video/People";
+import { PersonChip, personColour, TimeInput } from "@/components/video/People";
 import { IconButton, KeysButton } from "@/components/video/Parts";
 
 // The timeline: thin rows (a block is 22 px high, 4 px apart): the clips, the plain subtitles, then one row per card. It keeps
@@ -327,10 +327,7 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
                   {speakers.length ? (
                     <div className="flex flex-wrap gap-1.5">
                       {speakers.map((q) => (
-                        <button key={q.id} type="button" aria-pressed={s.who === q.id} onClick={() => { onPartPerson(s.id, q.id); setOpenPart(null); }} className={`flex h-8 max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${s.who === q.id ? `${personColour(q.c)} border-foreground` : "border-transparent bg-foreground/[0.06] hover:bg-foreground/10"}`}>
-                          {s.who !== q.id && <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${personDot(q.c)}`} />}
-                          <span className="truncate">{q.name.trim() || t.personShort}</span>
-                        </button>
+                        <PersonChip key={q.id} name={q.name.trim() || t.personShort} c={q.c} on={s.who === q.id} onClick={() => { onPartPerson(s.id, q.id); setOpenPart(null); }} />
                       ))}
                     </div>
                   ) : (
