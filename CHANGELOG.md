@@ -15,6 +15,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Fixed
 
+- Video subtitles: the MP4 no longer needs a subtitle: a video can be reframed, trimmed or joined without any text.
+- Video subtitles: the shortcuts (C, Delete, Backspace, Space, S, N) work after clicking a radio button, a switch or the zoom slider, and pressing the timeline, the video or the empty space takes the focus out of a text field at once.
 - Phones: the pictures on the tool and banner tiles are the desktop pictures made smaller, so nothing is cut off or cramped.
 - Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download, and the timeline shows the name instead of "Empty card".
 - Video subtitles: a card or subtitle left blank is removed by itself and never blocks the download.
