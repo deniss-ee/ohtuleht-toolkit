@@ -6,7 +6,7 @@ import type { Draft } from "@/lib/banner";
 // No text: the campaign name is already in the form and in the preview.
 export function HeaderThumb({ draft }: { draft: Draft }) {
   const c = draft.config;
-  const picture = c.header.type === "image" ? draft.headerFile?.dataUrl : undefined;
+  const picture = c.header.type === "image" ? draft.files.header?.dataUrl : undefined;
   return (
     <div
       className="w-full overflow-hidden rounded-md border"
