@@ -32,14 +32,21 @@ Most visible explaining text is on these pages, heaviest first:
 
 Light already: Guide, Tools page structure, Video editor (cleaned in PR #243).
 
-## Plan: one small PR each
+## Done
 
-1. **Tool pages without repeated intros** (Gift card, Image cropper, Movie banner). The gift card print note becomes one line, and the details move to a tooltip. *In progress.*
-2. **Articles banner first run:** one card, one button, then the next step appears.
-3. **Responsive banner and Picture loop:** the explanations go into one "How it works" each, and the hints become tooltips.
-4. **Advanced settings behind More** in Movie banner, Picture loop and Slider.
-5. **Article scraper** without the disabled field. **Brand manual** notes shortened.
-6. **Home and Tools tiles:** shorter text.
-7. **Editor top bar:** a quieter look for secondary buttons. To be designed first, with a screenshot for approval.
+- **PR 245:** tool pages without repeated intros; the gift card print note is in a tooltip.
+- **Lighter site** (this round):
+  - one **⋯** menu in every editor and tool bar;
+  - field and section hints as a **?** (`components/editor/Hint.tsx`, used by `Section`, `Num`, `Choice`, `ColorField` and the pages);
+  - the Articles banner shows its first-run help only when empty;
+  - lighter Home and Content marketing;
+  - no disabled field in the Article scraper.
 
-Each PR changes interface text and layout only. Banners stay byte-identical (`yarn test`).
+## Still open
+
+- Advanced settings behind **More** in Movie banner, Picture loop and Slider.
+- Brand manual notes (WCAG, CMYK) shorter.
+- Tool tiles: one short line each.
+- The empty-state texts in the Picture loop, Slider and Responsive editors (one line each).
+
+Each step changes interface text and layout only. Banners stay byte-identical (`yarn test`).

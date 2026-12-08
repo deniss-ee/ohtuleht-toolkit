@@ -1,3 +1,4 @@
+import { Hint } from "@/components/editor/Hint";
 import { useState } from "react";
 import { Copy, Download, Eye, FileArchive, Info, Palette, Shapes, Type } from "lucide-react";
 import { toast } from "sonner";
@@ -290,7 +291,7 @@ function Logos() {
             <Switch id="safe-zone" checked={safe} onCheckedChange={setSafe} />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-medium">{t.pngSize}</div>
+            <div className="flex items-center gap-1 text-sm font-medium">{t.pngSize} <Hint text={t.pngSizeHint} /></div>
             <div className="flex flex-wrap items-center gap-3">
               <Segmented label={t.pngSize} options={SIZES} value={width} onChange={(w) => { setWidth(w); setCustom(""); }} />
               <div className="flex items-center gap-2">
@@ -298,16 +299,14 @@ function Logos() {
                 <span className="text-xs text-muted-foreground">px</span>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">{t.pngSizeHint}</p>
           </div>
           <div className="space-y-2">
             <div className="text-sm font-medium">{t.pngBackground}</div>
             <Segmented label={t.pngBackground} options={backgrounds()} value={background} onChange={setBackground} />
           </div>
-          <Button variant="outline" className="gap-2" disabled={busy} onClick={zipAll}>
+          <Button variant="outline" className="gap-2" disabled={busy} onClick={zipAll} title={t.downloadAllHint}>
             <FileArchive className="size-4" /> {busy ? t.building : t.downloadAll}
           </Button>
-          <p className="text-xs text-muted-foreground">{t.downloadAllHint}</p>
         </CardContent>
       </Card>
 

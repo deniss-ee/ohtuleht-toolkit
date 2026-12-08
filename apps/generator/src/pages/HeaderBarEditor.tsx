@@ -17,6 +17,7 @@ import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { copyText } from "@/lib/clipboard";
 import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/lib/header";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { Hint } from "@/components/editor/Hint";
 
 // The bar is fluid (100% wide), so it is previewed at three real widths.
 const widths = () => [
@@ -111,16 +112,16 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
           <BarMore>
             <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0"
+            className="gap-2"
             onClick={() => {
               onChange(exampleHeaderDraft());
               toast.success(t.loadedExample);
             }}
           >
             <FlaskConical className="size-4" />
-            <span className="hidden md:inline">{t.tryExample}</span>
+            <span>{t.tryExample}</span>
           </Button>
           <Toggles />
           </BarMore>
@@ -154,14 +155,12 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
           <div className="grid gap-4 md:grid-cols-2">
             <Section title={t.barTitle} description={t.barHint} icon={PanelTop} tone="red">
                 <div className="space-y-1.5">
-                  <Label htmlFor="hb-label">{t.label}</Label>
+                  <Label htmlFor="hb-label">{t.label} <Hint text={t.labelHint} /></Label>
                   <Input id="hb-label" value={c.label} onChange={(e) => set({ label: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.labelHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="hb-href">{t.href}</Label>
+                  <Label htmlFor="hb-href">{t.href} <Hint text={t.hrefHint} /></Label>
                   <Input id="hb-href" placeholder="https://www.ohtuleht.ee/teemalehed/…" value={c.href} onChange={(e) => set({ href: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.hrefHint}</p>
                 </div>
                 <ColorField label={t.colour} value={c.primary} onChange={(primary) => set({ primary })} />
                 <AutoColorField
@@ -172,7 +171,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                   onReset={() => set({ textColor: undefined })}
                 />
                 <div className="space-y-2">
-                  <Label>{t.picture}</Label>
+                  <Label>{t.picture} <Hint text={t.pictureHint} /></Label>
                   <input ref={fileInput} type="file" className="sr-only" aria-label={t.picture} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onPicture(e.target.files?.[0])} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" className="gap-2" onClick={() => fileInput.current?.click()}>
@@ -184,10 +183,9 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                       </Button>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.pictureHint}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label>{t.logo}</Label>
+                  <Label>{t.logo} <Hint text={t.logoHint} /></Label>
                   <input ref={logoInput} type="file" className="sr-only" aria-label={t.logo} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onLogo(e.target.files?.[0])} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" className="gap-2" onClick={() => logoInput.current?.click()}>
@@ -199,10 +197,9 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                       </Button>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.logoHint}</p>
                   {draft.logo && (
                     <div className="space-y-1.5">
-                      <Label htmlFor="hb-logo-height">{t.logoHeight}</Label>
+                      <Label htmlFor="hb-logo-height">{t.logoHeight} <Hint text={t.logoHeightHint(LOGO_HEIGHT, BAR_HEIGHT)} /></Label>
                       <div className="flex items-center gap-2">
                         <Input id="hb-logo-height" type="number" inputMode="numeric" min={LOGO_MIN} max={BAR_HEIGHT} step={1} className="w-28" placeholder={String(LOGO_HEIGHT)} value={c.logo?.height ?? ""} onChange={(e) => setLogoHeight(e.target.value)} />
                         {c.logo?.height !== undefined && (
@@ -211,7 +208,6 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                           </Button>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">{t.logoHeightHint(LOGO_HEIGHT, BAR_HEIGHT)}</p>
                     </div>
                   )}
                 </div>

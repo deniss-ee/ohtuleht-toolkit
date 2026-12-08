@@ -40,12 +40,7 @@ export const bannerTypes: BannerType[] = [
 
 export const contentMarketing = {
   title: "Content marketing banners",
-  intro: "Make a banner in three easy steps.",
-  steps: [
-    { title: "Pick a banner", text: "Choose the size you need below." },
-    { title: "Fill it in", text: "Add your articles and the campaign name. You see the banner while you type." },
-    { title: "Download", text: "Press Download zip and give the file to the ad system." },
-  ],
+  intro: "Pick a banner, fill it in, download the zip.",
   soon: "Coming soon",
   uploadTitle: "Open a banner you made before",
   uploadText: "Choose the zip file you downloaded last time and keep editing.",
@@ -116,6 +111,7 @@ export const editor = {
   pastePlaceholder: "Just press Ctrl+V anywhere on this page: what the bookmark copied is added at once. You can paste many articles at once. (Or paste here and press the button.)",
   pasteButton: "Add articles",
   howToSnippet: "Set up the bookmark first",
+  bookmarkShort: "The bookmark",
   firstTime: "First time here? Set up the bookmark once. After that, copying an article takes one click.",
   bookmarkTitle: "Copy articles with a bookmark",
   bookmarkIntro: "Set this up once. After that, each article takes one click.",
@@ -805,6 +801,7 @@ export const responsiveEditor = {
   removeOne: (n: number) => `Remove picture ${n}`,
   emptyVersion: "Nothing here yet: the other version is shown at every width.",
   readFailed: "Could not read this file.",
+  howItWorksLabel: "How it works",
   howItWorks: "The banner is always 200 px high and as wide as its place, 320 to 700 px. Up to 540 px wide it shows the small version, above that the large one. The picture or video is centred and its sides are cropped, so a narrower banner shows the middle.",
   nameTitle: "Name and link",
   nameHint: "The name is also read aloud by screen readers.",

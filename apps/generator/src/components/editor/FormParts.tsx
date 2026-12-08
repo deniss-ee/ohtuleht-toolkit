@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { IconChip, type Tone } from "@/components/editor/IconChip";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Hint } from "@/components/editor/Hint";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
@@ -13,10 +14,8 @@ export function Section({ title, description, icon, tone, children, className }:
       <CardHeader>
         <div className="flex items-center gap-3">
           <IconChip icon={icon} tone={tone} />
-          <div>
-            <CardTitle>{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </div>
+          {/* the description is a "?" beside the title, not a line of text under it */}
+          <CardTitle className="flex items-center gap-1">{title}{description && <Hint text={description} />}</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">{children}</CardContent>

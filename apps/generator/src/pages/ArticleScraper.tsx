@@ -4,8 +4,6 @@ import { BrandStrip, CopyField } from "@/components/editor/MarketingParts";
 import { PageHeader } from "@/components/editor/PageHeader";
 import { PictureConverter } from "@/pages/PictureConverter";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { marketing as t } from "@/content";
 import { scraperHref, scraperText } from "@/lib/bookmarklet";
 import { copyText } from "@/lib/clipboard";
@@ -89,14 +87,6 @@ export function ArticleScraper({ onBack, onBrand }: { onBack: () => void; onBran
           </li>
           <li>{t.installStep2}</li>
         </ol>
-      </section>
-
-      <section aria-labelledby="by-id" className="space-y-2 rounded-2xl bg-card p-4 opacity-70">
-        <h2 id="by-id" className="font-semibold">
-          {t.idTitle}
-        </h2>
-        <Input disabled placeholder={t.idPlaceholder} aria-label={t.idTitle} />
-        <Label className="text-xs font-normal text-muted-foreground">{t.idHint}</Label>
       </section>
 
       <PictureConverter embedded />

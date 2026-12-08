@@ -290,13 +290,12 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
           <div className="order-3 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1">
             <SettingsTabs ids={FRAME_TABS} labels={t.settingsTab} tab={tab} onTab={setTab} label={t.settingsTabs} />
             <div data-tab-panel="time" className={tab === "time" ? "space-y-4" : "hidden"}>
-            <Section title={t.timeTitle} description={t.timeHint} icon={Timer} tone="red">
+            <Section title={t.timeTitle} description={`${t.timeHint} ${t.fadeExplain}`} icon={Timer} tone="red">
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <Num id="hold" label={t.hold} value={seconds(c.holdMs)} min={0.3} step={0.1} onChange={(v) => set({ holdMs: toMs(String(v)) })} hint={t.holdHint} />
-                  <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(String(v)) })} hint={c.fadeMs > shortest ? t.fadeTooLong : t.fadeHint} />
+                  <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(String(v)) })} hint={t.fadeHint} warn={c.fadeMs > shortest ? t.fadeTooLong : undefined} />
                 </div>
-                <p className="rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">{t.fadeExplain}</p>
               </div>
             </Section>
 
@@ -311,7 +310,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
 
             </div>
             <div data-tab-panel="size" className={tab === "size" ? "space-y-4" : "hidden"}>
-            <Section title={t.sizeTitle} description={t.sizeHint} icon={Ruler} tone="red">
+            <Section title={t.sizeTitle} description={c.responsive ? `${t.sizeHint} ${t.responsiveExplain}` : t.sizeHint} icon={Ruler} tone="red">
               <div className="space-y-3">
                 <Choice label={t.sizeMode} value={c.responsive ? "responsive" : "fixed"} options={[{ id: "fixed", label: t.fixed, hint: t.fixedHint }, { id: "responsive", label: t.responsive, hint: t.responsiveHint }]} onChange={(v) => set({ responsive: v === "responsive" })} />
                 <div className="grid grid-cols-2 gap-3">
@@ -329,11 +328,10 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                   {t.useFirstSize}
                 </Button>
                 <Choice label={t.fit} value={c.fit} options={[{ id: "cover", label: t.fitCover, hint: t.fitCoverHint }, { id: "contain", label: t.fitContain, hint: t.fitContainHint }, { id: "fill", label: t.fitFill, hint: t.fitFillHint }]} onChange={(v) => set({ fit: v })} />
-                {c.responsive && <p className="rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">{t.responsiveExplain}</p>}
               </div>
             </Section>
 
-            <Section title={t.bgTitle} description={t.bgHint} icon={Palette} tone="yellow">
+            <Section title={t.bgTitle} description={`${t.bgHint} ${t.bgExplain}`} icon={Palette} tone="yellow">
               <div className="space-y-3">
                 <div id="bg-color" className="space-y-1.5">
                   {c.backgroundColor ? (
@@ -362,7 +360,6 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                       </Button>
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">{t.bgExplain}</p>
                 </div>
               </div>
             </Section>

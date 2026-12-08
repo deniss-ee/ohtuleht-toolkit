@@ -21,12 +21,7 @@ export const bannerTypes: En.BannerType[] = [
 
 export const contentMarketing: typeof En.contentMarketing = {
   title: "Sisuturunduse bännerid",
-  intro: "Tee bänner kolme lihtsa sammuga.",
-  steps: [
-    { title: "Vali bänner", text: "Vali allpool vajalik suurus." },
-    { title: "Täida ära", text: "Lisa artiklid ja kampaania nimi. Bännerit näed kohe kirjutamise ajal." },
-    { title: "Laadi alla", text: "Vajuta „Laadi alla zip“ ja anna fail reklaamisüsteemi." },
-  ],
+  intro: "Vali bänner, täida see ja laadi zip alla.",
   soon: "Tulekul",
   uploadTitle: "Ava varem tehtud bänner",
   uploadText: "Vali eelmisel korral alla laaditud zip-fail ja jätka muutmist.",
@@ -96,6 +91,7 @@ export const editor: typeof En.editor = {
   pastePlaceholder: "Vajuta lihtsalt Ctrl+V kuskil sellel lehel: järjehoidja kopeeritud artikkel lisatakse kohe. Korraga võib kleepida palju artikleid. (Või kleebi siia ja vajuta nuppu.)",
   pasteButton: "Lisa artiklid",
   howToSnippet: "Seadista kõigepealt järjehoidja",
+  bookmarkShort: "Järjehoidja",
   firstTime: "Oled siin esimest korda? Seadista järjehoidja ühe korra ära. Pärast seda võtab artikli kopeerimine ühe klõpsu.",
   bookmarkTitle: "Kopeeri artikleid järjehoidjaga",
   bookmarkIntro: "Seadista see ühe korra. Pärast seda võtab iga artikkel ühe klõpsu.",
@@ -771,6 +767,7 @@ export const responsiveEditor: typeof En.responsiveEditor = {
   removeOne: (n: number) => `Eemalda pilt ${n}`,
   emptyVersion: "Siin pole veel midagi: igal laiusel näidatakse teist versiooni.",
   readFailed: "Seda faili ei saanud lugeda.",
+  howItWorksLabel: "Kuidas see töötab",
   howItWorks: "Bänner on alati 200 px kõrge ja nii lai kui selle koht, 320 kuni 700 px. Kuni 540 px laiuselt näitab see väikest versiooni, sellest laiemalt suurt. Pilt või video on keskel ja küljed lõigatakse, nii et kitsam bänner näitab keskosa.",
   nameTitle: "Nimi ja link",
   nameHint: "Nime loeb ette ka ekraanilugeja.",
