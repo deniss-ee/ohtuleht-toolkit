@@ -21,6 +21,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 - Video subtitles (vertical): the small duplicate picture with the white window is gone (drag the video in the big preview). A bar right above the timeline works on the chosen part: press a person's name, or one of the five positions, and the preview moves at once.
 
+### Changed
+
+- Video subtitles (vertical): one place for everything about a part, the bar above the timeline: Cut here at the playhead or at a typed time, the part's start time (editable), who speaks, the five positions, zoom and remove. The Framing panel is gone (the smooth-move switch moved to Format), and the right panel is now **People** (a name and a usual place each; a new person stands where the picture is). The position of a part belongs to that part alone: dragging or choosing a position no longer moves the other parts of the same person.
+
 ### Fixed
 
 - Video subtitles: dragging the video while it plays no longer leaves the sound going with a frozen picture (a pause now stops the play loop and every video at once), and pressing Play again continues from where it stopped.

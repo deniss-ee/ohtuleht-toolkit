@@ -30,8 +30,8 @@ Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the 
 
 - The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: sideways (0 is the left edge of the picture, 0.5 the middle, 1 the right edge), up and down in the same way, and a **zoom** from 100 % (the frame is just filled) to 300 %.
 - **Zoom** is for videos that are already vertical: a 9:16 video has nothing to slide, so zoom in and choose which part shows (a 3:4 or 4:5 video can also be slid up and down only when zoomed, sideways at once). A cut keeps the zoom and position of the cut it splits.
-- **Cut here** (in the Framing panel, and next to the title of the timeline; key **C**) starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
-- The position of the cut under the playhead is set in two ways: **drag the video** in the big preview (a press without a drag still plays and pauses), or press one of the **five positions** in the bar above the timeline; the **Zoom** slider makes the window smaller.
+- **Cut here** (in the bar above the timeline, next to the timeline's title; key **C**) starts a new cut at the playhead; or type a time (`0:12`, `1:05`, plain seconds) in **or add a cut at** and press Add / Enter. A new cut keeps the position, zoom and name of the cut it splits (a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline, or type its time in **starts at**, to move it. A cut is removed with the bin (the one before it goes on).
+- **The position of a cut belongs to that cut alone**: moving one never moves another. It is set in two ways: **drag the video** in the big preview (a press without a drag still plays and pauses), or press one of the **five positions** in the bar above the timeline; the **Zoom** slider in the same bar makes the window smaller. The bar always works on the chosen cut (the one under the playhead; press a block in the Framing row to choose it).
 - **Move smoothly between parts** (off by default): the first 0.4 s of a cut glide from the position before it. Off, the picture jumps at the cut, as when switching between two speakers.
 - The cuts, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
 - The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way. When a cut is zoomed, the frames are read larger (up to the video's own size), so the picture stays sharp.
@@ -39,17 +39,17 @@ Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the 
 - The format is offered for every video. A video that is already 9:16 has nothing to cut off until it is zoomed (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
 - The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
-### Who speaks when (one button per person)
+### People and who speaks when
 
-In the **Who speaks when** panel (vertical format) nothing is typed in a special form:
+The **People** panel (vertical format) holds the people of the video; nothing is typed in a special form:
 
-1. **Add person** for each speaker: a name and one of the **five positions** (five small buttons, each showing where the window stands).
-2. Play to where the speaker changes and press **Cut here** (key **C**). The bar **right above the timeline** acts on the chosen part (the one under the playhead; press a block in the Framing row to choose it): press **a person's name** and the part shows where that person stands, and the big preview moves at once; the five **position buttons** in the same bar move it by hand, and the bin removes the cut. Pressing the marked name again lets the part go.
-3. **One thing: the selected person.** Press a person's card (or their name in the bar) and the part under the playhead shows that person, on the preview, in the bar and in their card (which gets an outline). From then on, dragging the video, the bar's five positions and the card's five positions all move *that* person, and every part of theirs follows. The five buttons light up the nearest of the five places, also after a free drag. A new person is selected at once. Undo and Redo take the people's places back and forth with the parts.
+1. **Add person**: a name and the place where that person usually stands (one of the five positions; a new person stands where the picture is now). This is only a preset.
+2. Where the speaker changes, cut (bar above the timeline: **Cut here** at the playhead, or a typed time), then press **the person's name** in the same bar: the chosen part gets that name and that person's usual place, and the preview moves at once. Pressing the marked name again takes the name off. Moving the picture afterwards (drag, or the five positions) changes only that part.
+3. Choosing the usual place in a person's card moves only the chosen part, and only when that part is the person's.
 4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, where each person first speaks. Cards made this way follow the cuts (they are replaced, not repeated); cards you made by hand are never touched.
-5. The timeline's Framing row shows the person's name on their parts. The flask button (**Try an example**) fills in two people and a few parts.
+5. The Framing row of the timeline shows the person's name on their parts. The flask button (**Try an example**) fills in two people and a few parts.
 
-The people, the parts and the switch are kept in the browser with the cuts (`Shot.who` in `lib/reframe.ts`). Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
+The people and the parts are kept in the browser with the cuts (`Shot.who` in `lib/reframe.ts`), and Undo covers them. Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
 
 ## Subtitles and cards
 

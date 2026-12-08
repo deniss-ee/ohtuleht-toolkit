@@ -118,3 +118,13 @@ export interface Speaker {
   name: string;
   x: number;
 }
+
+// "1:05", "0:12.5", "1:02:03" or plain seconds ("75"): seconds, or null when it is not a time.
+export function parseTime(s: string): number | null {
+  const m = /^(?:(\d+):)?(\d+):(\d{1,2}(?:[.,]\d+)?)$|^(\d+(?:[.,]\d+)?)$/.exec(s.trim());
+  if (!m) return null;
+  if (m[4] !== undefined) return Number(m[4].replace(",", "."));
+  const sec = Number(m[3]!.replace(",", "."));
+  if (sec >= 60) return null;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + sec;
+}
