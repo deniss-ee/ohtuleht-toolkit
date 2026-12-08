@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, ChevronDown, Film, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, ArrowLeftToLine, ArrowRightToLine, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -800,16 +800,19 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
                     a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
                 <Panel title={t.formatTitle}>
-                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id] }))} onChange={(v) => setVertical(v === "vertical")} />
+                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
                   {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
                 </Panel>
                 {vertical && (
                   <Panel title={t.framingTitle}>
-                    <p className="text-xs text-muted-foreground">{t.framingIntro}</p>
+                    <ul className="space-y-1.5 text-xs text-muted-foreground">
+                      <li className="flex items-start gap-2"><Move className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingDrag}</li>
+                      <li className="flex items-start gap-2"><Scissors className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingCutStep}</li>
+                    </ul>
                     <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-move touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
                     <div className="grid grid-cols-3 gap-1.5">
-                      {([["left", 0], ["centre", 0.5], ["right", 1]] as const).map(([id, x]) => (
-                        <Button key={id} variant={Math.abs(curPos.x - x) < 0.02 ? "secondary" : "outline"} size="sm" onClick={() => { remember(); setPos({ x }); }}>{t.positions[id]}</Button>
+                      {([["left", 0, ArrowLeftToLine], ["centre", 0.5, AlignHorizontalJustifyCenter], ["right", 1, ArrowRightToLine]] as const).map(([id, x, Icon]) => (
+                        <Button key={id} variant={Math.abs(curPos.x - x) < 0.02 ? "secondary" : "outline"} size="sm" className="gap-1.5" onClick={() => { remember(); setPos({ x }); }}><Icon className="size-3.5" aria-hidden />{t.positions[id]}</Button>
                       ))}
                     </div>
                     <div className="space-y-1">
@@ -817,7 +820,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                         <Label htmlFor="subs-zoom" className="font-normal">{t.framingZoom}</Label>
                         <span className="font-mono text-xs text-muted-foreground tabular-nums">{Math.round(curPos.zoom * 100)} %</span>
                       </div>
-                      <input id="subs-zoom" type="range" min={100} max={MAX_ZOOM * 100} step={5} title={t.framingZoomHint} className="w-full accent-primary" value={Math.round(curPos.zoom * 100)} onPointerDown={remember} onKeyDown={(e) => { if (e.key.startsWith("Arrow")) remember(); }} onChange={(e) => setPos({ zoom: clampZoom(Number(e.target.value) / 100) })} />
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <ZoomOut className="size-4 shrink-0" aria-hidden />
+                        <input id="subs-zoom" type="range" min={100} max={MAX_ZOOM * 100} step={5} title={t.framingZoomHint} className="w-full accent-primary" value={Math.round(curPos.zoom * 100)} onPointerDown={remember} onKeyDown={(e) => { if (e.key.startsWith("Arrow")) remember(); }} onChange={(e) => setPos({ zoom: clampZoom(Number(e.target.value) / 100) })} />
+                        <ZoomIn className="size-4 shrink-0" aria-hidden />
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button variant="secondary" className="flex-1 gap-2" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutHere}</Button>
@@ -1295,7 +1302,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
           {/* row 0: the plain subtitles (named in the row); then one row per card */}
           {Array.from({ length: rows }, (_, i) => (
             <div key={`row-${i}`} className="pointer-events-none absolute inset-x-0 flex h-[22px] items-center rounded-md bg-foreground/[0.03] px-2 text-[10px] font-semibold tracking-wider text-muted-foreground/60 uppercase" style={{ top: HEAD_H + i * LANE_H }}>
-              {i === 0 ? t.videoRow : shots && i === 1 ? t.framingRow : i === 1 + extra ? t.captionsRow : ""}
+              {i === 0 ? <><Film className="mr-1 size-3" aria-hidden />{t.videoRow}</> : shots && i === 1 ? <><Crop className="mr-1 size-3" aria-hidden />{t.framingRow}</> : i === 1 + extra ? <><Captions className="mr-1 size-3" aria-hidden />{t.captionsRow}</> : ""}
             </div>
           ))}
           {/* the cuts of the vertical reframe: each lasts until the next one starts; the one under the playhead is dark red */}
