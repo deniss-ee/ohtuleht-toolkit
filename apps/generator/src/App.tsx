@@ -29,7 +29,7 @@ const PictureConverter = page(() => import("@/pages/PictureConverter"), "Picture
 const SignatureGenerator = page(() => import("@/pages/SignatureGenerator"), "SignatureGenerator");
 const UtmBuilder = page(() => import("@/pages/UtmBuilder"), "UtmBuilder");
 const GiftCard = page(() => import("@/pages/GiftCard"), "GiftCard");
-const VideoSubtitles = page(() => import("@/pages/VideoSubtitles"), "VideoSubtitles"); // the Video editor
+const VideoEditor = page(() => import("@/pages/VideoEditor"), "VideoEditor");
 const BrandManual = page(() => import("@/pages/BrandManual"), "BrandManual");
 const Guide = page(() => import("@/pages/Guide"), "Guide");
 
@@ -230,7 +230,7 @@ export function App() {
             ))}
           {page === "tools" && (tool === "image-cropper" ? <ImageCropper onBack={() => setTool(null)} /> : tool === "movie-banner" ? <MovieBanner onBack={() => setTool(null)} /> : tool === "article-scraper" ? <ArticleScraper onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "picture-converter" ? <PictureConverter onBack={() => setTool(null)} onBrand={(tab) => go({ page: "brand", tab })} /> : tool === "email-signature" ? <SignatureGenerator onBack={() => setTool(null)} /> : tool === "utm-builder" ? <UtmBuilder onBack={() => setTool(null)} /> : tool === "gift-card" ? <GiftCard onBack={() => setTool(null)} /> : <ToolsHome onOpen={setTool} />)}
           {/* The video editor is full-screen; Back returns to the page it was opened from (Home when opened by a link). */}
-          {page === "video" && <VideoSubtitles onBack={() => setPage(before.current)} />}
+          {page === "video" && <VideoEditor onBack={() => setPage(before.current)} />}
           {page === "guide" && <Guide topic={topic} step={step} onTopic={(id, s) => (setTopic(id), setStep(s ?? null))} />}
           {page === "brand" && <BrandManual tab={tab} onTab={setTab} />}
           </Suspense>
