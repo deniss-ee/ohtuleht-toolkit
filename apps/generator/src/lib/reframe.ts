@@ -108,15 +108,89 @@ export function positionName(x: number, names: { left: string; centre: string; r
   return `${Math.round(x * 100)} %`;
 }
 
-// ---- "Who speaks when": people with a place each; a cut can belong to a person ----
+// ---- "Who speaks when": people with a framing each; every part after the first belongs to a person ----
 // Five ready-made positions, from the left edge to the right edge of the picture.
 export const POSITIONS = [0, 0.25, 0.5, 0.75, 1] as const;
 
-// A person in the picture, with the place they stand in (one of the five positions).
+// A person in the picture, with their own framing (position, height and zoom), used in every part where they speak, and a
+// colour (0..MAX_PEOPLE-1) for the timeline and the buttons.
 export interface Speaker {
   id: string;
   name: string;
   x: number;
+  y?: number;
+  zoom?: number;
+  c?: number;
+}
+
+export const MAX_PEOPLE = 5; // five ready-made places: never more people than that
+
+// The parts with each person's framing put in: what is shown and exported. A part with nobody (only the first one can be) keeps
+// its own framing.
+export const framed = (shots: Shot[], speakers: Speaker[]): Shot[] =>
+  shots.map((s) => {
+    const p = s.who ? speakers.find((q) => q.id === s.who) : undefined;
+    return p ? { ...s, x: clampX(p.x), y: clampX(p.y ?? 0.5), zoom: clampZoom(p.zoom ?? 1) } : s;
+  });
+
+// Tidy the parts: only the first part may have nobody (a later one goes on as the part before it), and two parts in a row with
+// the same person become one.
+export function tidy(shots: Shot[]): Shot[] {
+  const out: Shot[] = shots.slice(0, 1);
+  for (const s of shots.slice(1)) if (s.who !== undefined && s.who !== out[out.length - 1]!.who) out.push(s);
+  return out.length === shots.length ? shots : out;
+}
+
+// Pressing a person's name at time t: from t on, this person speaks.
+// "same": they already speak here. "took": the part under t had nobody, or t is at its very start: it becomes theirs.
+// "new": a new part starts at t. "near": too close to the next change or the end (nothing changed).
+export function speakAt(shots: Shot[], t: number, who: string, duration: number, newId: () => string): { shots: Shot[]; result: "same" | "took" | "new" | "near" } {
+  const i = shotIndexAt(shots, t);
+  const s = shots[i]!;
+  if (s.who === who) return { shots, result: "same" };
+  if (!s.who || t - s.at < MIN_SHOT) return { shots: tidy(shots.map((q, k) => (k === i ? { ...q, who } : q))), result: "took" };
+  const next = cutAt(shots, t, duration, newId);
+  if (!next) return { shots, result: "near" };
+  return { shots: tidy(next.map((q, k) => (k === i + 1 ? { ...q, who } : q))), result: "new" };
+}
+
+// Give a part to another person (the part stays where it is in time).
+export const givePart = (shots: Shot[], id: string, who: string): Shot[] => tidy(shots.map((q) => (q.id === id ? { ...q, who } : q)));
+
+// A person is removed: their parts go on as the part before. When the first part was theirs, it goes to the next person (or nobody).
+export function dropPerson(shots: Shot[], id: string): Shot[] {
+  const s = shots.map((q) => (q.who === id ? { ...q, who: undefined } : q));
+  if (!s[0]!.who) {
+    const next = s.find((q) => q.who);
+    if (next) s[0] = { ...s[0]!, who: next.who };
+  }
+  return tidy(s);
+}
+
+// A place for a new person: one of the five that nobody has yet, as far as possible from the picture shown now.
+export function freePlace(speakers: Speaker[], currentX: number): number {
+  // a place is taken when a person stands on it or near it (moved a little by hand, they may block two places)
+  const free = POSITIONS.filter((p) => !speakers.some((q) => Math.abs(clampX(q.x) - p) < 0.2));
+  const list = free.length ? free : [...POSITIONS];
+  return list.reduce((best, p) => (Math.abs(p - currentX) > Math.abs(best - currentX) + 1e-9 ? p : best), list[0]!);
+}
+
+// The lowest colour nobody has.
+export const freeColour = (speakers: Speaker[]): number => [...Array(MAX_PEOPLE).keys()].find((c) => !speakers.some((q) => q.c === c)) ?? speakers.length % MAX_PEOPLE;
+
+// Work saved before people had their own framing: each person takes the framing and colour of their first part, then the parts
+// are tidied.
+export function migrate(shots: Shot[], speakers: Speaker[]): { shots: Shot[]; speakers: Speaker[] } {
+  const ss: Speaker[] = [];
+  for (const p of speakers) {
+    if (ss.length >= MAX_PEOPLE) break;
+    const first = shots.find((q) => q.who === p.id);
+    const f = p.zoom === undefined && first ? posOf(first) : null;
+    ss.push({ ...p, ...(f ? { x: f.x, y: f.y, zoom: f.zoom } : {}), c: p.c ?? freeColour(ss) });
+  }
+  const ids = new Set(ss.map((p) => p.id));
+  const sh = shots.map((q) => (q.who && !ids.has(q.who) ? { ...q, who: undefined } : q));
+  return { shots: sh.length ? tidy(sh) : sh, speakers: ss };
 }
 
 // "1:05", "0:12.5", "1:02:03" or plain seconds ("75"): seconds, or null when it is not a time.

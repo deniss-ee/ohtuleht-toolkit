@@ -26,30 +26,31 @@ The preview draws the clips on one canvas with its own clock; every clip has a h
 
 Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the video fills the height and is cut at the sides, so a 1920x1080 video shows about a third of its width. Subtitles, cards and the Õ mark are placed for the vertical frame (the safe zone, the usual place).
 
-**Which part shows** is chosen per cut (code: `lib/reframe.ts`):
+**Which part shows** follows the people (code: `lib/reframe.ts`; see [People and who speaks when](#people-and-who-speaks-when)):
 
-- The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: sideways (0 is the left edge of the picture, 0.5 the middle, 1 the right edge), up and down in the same way, and a **zoom** from 100 % (the frame is just filled) to 300 %.
-- **Zoom** is for videos that are already vertical: a 9:16 video has nothing to slide, so zoom in and choose which part shows (a 3:4 or 4:5 video can also be slid up and down only when zoomed, sideways at once). A cut keeps the zoom and position of the cut it splits.
-- **Cut here** (one button, in the bar above the timeline; key **C**) starts a new cut at the playhead; or type a time (`0:12`, `1:05`, plain seconds) in **or add a cut at** and press Add / Enter. A new cut keeps the position, zoom and name of the cut it splits (a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline, or type its time in **starts at**, to move it. A cut is removed with the bin (the one before it goes on).
-- **The position of a cut belongs to that cut alone**: moving one never moves another. It is set in two ways: **drag the video** in the big preview (a press without a drag still plays and pauses), or press one of the **five positions** in the bar above the timeline; the **Zoom** slider in the same bar makes the window smaller. The bar always works on the chosen cut (the one under the playhead; press a block in the Framing row to choose it).
-- **Move smoothly between parts** (off by default): the first 0.4 s of a cut glide from the position before it. Off, the picture jumps at the cut, as when switching between two speakers.
-- The cuts, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
-- The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way. When a cut is zoomed, the frames are read larger (up to the video's own size), so the picture stays sharp.
-- The cuts on the **Framing** row are named Part 1, Part 2 ... with a tiny picture of the frame: the light box shows where the window is. No numbers: a percentage would be mistaken for a share of the timeline.
+- The video is divided into **parts**. The first starts at 0; each lasts until the next starts. Every part after the first belongs to a person, and only the first part can have nobody (before any person is added). A part is at least 0.3 s.
+- **A framing** is a position sideways (0 is the left edge of the picture, 0.5 the middle, 1 the right edge), up and down in the same way, and a **zoom** from 100 % (the frame is just filled) to 300 %. It belongs to the **person**, not to the part, so every part of one person looks the same.
+- **Zoom** is for videos that are already vertical: a 9:16 video has nothing to slide, so zoom in and choose which part shows (a 3:4 or 4:5 video can also be slid up and down only when zoomed, sideways at once).
+- The framing is set by **dragging the video** in the big preview (a press without a drag still plays and pauses), by the **five places** and the **Zoom** slider in the bar above the timeline (they change the person on screen now), or by the five places in a person's card.
+- **Move smoothly between parts** (off by default): the first 0.4 s of a part glide from the framing before it. Off, the picture jumps, as when switching between two speakers.
+- The parts, the people, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
+- The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way. When a person is zoomed, the frames are read larger (up to the video's own size), so the picture stays sharp.
+- The parts on the **Who speaks** row show the person's name and colour, with a tiny picture of the frame: the light box shows where the window is. No numbers: a percentage would be mistaken for a share of the timeline. Only the head of the playhead (over the time marks) can be grabbed, so a part under the red line can still be pressed.
 - The format is offered for every video. A video that is already 9:16 has nothing to cut off until it is zoomed (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
-- The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
+- The parts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a change (checked with a test tone). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
 ### People and who speaks when
 
-The **People** panel (vertical format) holds the people of the video; nothing is typed in a special form:
+In the vertical format the picture follows **who speaks**. There are no cuts without a person:
 
-1. **Add person**: a name. The person stands where the picture is now, so find the place you want first, then add and name them. The chosen part takes the new person when it has nobody yet; when it already has someone, a new part starts at the playhead for the new person (the picture stays), so the first person is never changed behind their back.
-2. **A person remembers their place.** Whenever a part that has a name is moved (drag, the five positions in the bar, or the five in the person's card), that person's place is updated. Other parts are never moved.
-3. Where the speaker changes, cut (bar above the timeline: **Cut here** at the playhead, or a typed time), then press **the person's name** in the same bar: the chosen part gets that name and the place the person last had, and the preview moves at once.
-4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, where each person first speaks. Cards made this way follow the cuts (they are replaced, not repeated); cards you made by hand are never touched.
-5. The Framing row of the timeline shows the person's name on their parts. The flask button (**Try an example**) fills in two people and a few parts.
+1. **People** (panel on the right, or **Add the first person** in the bar above the timeline): type a name and press **Add** (or Enter). At most **5 people**, one for each of the five ready-made places. A new person gets a place nobody has, as far as possible from the picture shown now; change it with the five buttons in their card, or drag the video while they speak.
+2. **One framing per person.** A person's place and zoom are used in every part where they speak. Dragging the video, the five places and the zoom in the bar change the person on screen now (the bar says "Framing of Mari"); with nobody yet, they change the whole video. So one name never has two different crops.
+3. **Who starts speaking when**: the bar above the timeline reads *At [time] starts speaking: [Mari] [Jaan] [+ Person]*. The time follows the playhead; type a time (0:12, 1:05 or 75) to move the playhead there. Press a name: from that moment this person speaks, and the preview moves at once. Pressed at the very start of a part (or on the empty first part), it changes that part instead of starting a new one. Two parts in a row with the same person become one.
+4. **The Who speaks row** of the timeline shows each part in its person's colour. Press a part for its menu: another person, the start time, or **Remove this change** (the person before goes on). Drag a part's left edge to move the change.
+5. **Removing a person** (the bin in their card): their parts go on as the part before; a toast offers **Undo**.
+6. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, where each person first speaks. Cards made this way follow the parts; cards you made by hand are never touched. The flask button (**Try an example**) fills in two people and a few parts.
 
-The people and the parts are kept in the browser with the cuts (`Shot.who` in `lib/reframe.ts`), and Undo covers them. Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
+The people and the parts are kept in the browser (`Speaker` and `Shot.who` in `lib/reframe.ts`), and Undo covers them. Work saved before this version is brought up to date when the video is opened again: each person takes the framing of their first part, and parts with nobody go on as the part before. Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
 
 ## Subtitles and cards
 
