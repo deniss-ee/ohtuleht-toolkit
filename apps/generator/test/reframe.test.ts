@@ -1,6 +1,6 @@
 // Video editor: the vertical reframe (cuts with a crop position each).
 import { describe, expect, test } from "vitest";
-import { parseTime, clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
+import { dropPerson, framed, freeColour, freePlace, givePart, migrate, speakAt, parseTime, clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
 
 let n = 0;
 const id = () => `s${++n}`;
@@ -114,6 +114,62 @@ describe("who speaks when", () => {
   test("a cut keeps the person it belongs to when it is split, and the place when set by hand is separate", () => {
     const s = cutAt([{ id: "a", at: 0, x: 0, who: "p" }], 4, 10, id)!;
     expect(s.map((c) => c.who)).toEqual(["p", "p"]);
+  });
+
+  const who = (s: { at: number; who?: string }[]) => s.map((c) => [c.at, c.who ?? "-"]);
+
+  test("pressing a name: the empty first part is taken, then a new part starts at the time", () => {
+    let r = speakAt(startShots("a"), 2, "m", 10, id);
+    expect(r.result).toBe("took");
+    expect(who(r.shots)).toEqual([[0, "m"]]);
+    r = speakAt(r.shots, 4, "j", 10, id);
+    expect(r.result).toBe("new");
+    expect(who(r.shots)).toEqual([[0, "m"], [4, "j"]]);
+    expect(speakAt(r.shots, 5, "j", 10, id).result).toBe("same");
+    expect(speakAt(r.shots, 9.9, "m", 10, id).result).toBe("near");
+  });
+
+  test("pressing a name at the very start of a part changes that part, and the same person twice in a row becomes one part", () => {
+    let s = speakAt(startShots("a"), 0, "m", 10, id).shots;
+    s = speakAt(s, 4, "j", 10, id).shots;
+    s = speakAt(s, 7, "m", 10, id).shots;
+    expect(who(s)).toEqual([[0, "m"], [4, "j"], [7, "m"]]);
+    const r = speakAt(s, 4.1, "m", 10, id);
+    expect(r.result).toBe("took");
+    expect(who(r.shots)).toEqual([[0, "m"]]);
+  });
+
+  test("a part given to another person, and a person removed", () => {
+    let s = speakAt(startShots("a"), 0, "m", 10, id).shots;
+    s = speakAt(s, 4, "j", 10, id).shots;
+    s = speakAt(s, 7, "m", 10, id).shots;
+    expect(who(givePart(s, s[1]!.id, "k"))).toEqual([[0, "m"], [4, "k"], [7, "m"]]);
+    expect(who(dropPerson(s, "j"))).toEqual([[0, "m"]]);
+    expect(who(dropPerson(s, "m"))).toEqual([[0, "j"]]);
+  });
+
+  test("the framing comes from the person", () => {
+    const s = framed([{ id: "a", at: 0, x: 0.5 }, { id: "b", at: 4, x: 0.5, who: "m" }], [{ id: "m", name: "M", x: 1, zoom: 2 }]);
+    expect(positionAt(s, 1)).toEqual({ x: 0.5, y: 0.5, zoom: 1 });
+    expect(positionAt(s, 5)).toEqual({ x: 1, y: 0.5, zoom: 2 });
+  });
+
+  test("a new person gets a free place far from the picture; colours are not shared", () => {
+    expect(freePlace([], 0.5)).toBe(0);
+    expect(freePlace([{ id: "m", name: "", x: 0 }], 0)).toBe(1);
+    expect(freePlace([{ id: "m", name: "", x: 0 }, { id: "j", name: "", x: 1 }], 1)).toBe(0.25);
+    // moved a little by hand, a person still holds their place
+    expect(freePlace([{ id: "m", name: "", x: 0.13 }, { id: "j", name: "", x: 1 }], 1)).toBe(0.5);
+    expect(freeColour([{ id: "m", name: "", x: 0, c: 0 }, { id: "j", name: "", x: 1, c: 2 }])).toBe(1);
+  });
+
+  test("old work: each person takes the framing of their first part, parts with nobody go on as the part before", () => {
+    const r = migrate(
+      [{ id: "a", at: 0, x: 0.2, zoom: 1.5, who: "m" }, { id: "b", at: 3, x: 0.9 }, { id: "c", at: 5, x: 0.7, who: "m" }, { id: "d", at: 7, x: 1, who: "j" }],
+      [{ id: "m", name: "M", x: 0 }, { id: "j", name: "J", x: 0.5 }],
+    );
+    expect(who(r.shots)).toEqual([[0, "m"], [7, "j"]]);
+    expect(r.speakers.map((p) => [p.x, p.zoom, p.c])).toEqual([[0.2, 1.5, 0], [1, 1, 1]]);
   });
 });
 
