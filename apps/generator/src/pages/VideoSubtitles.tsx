@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, ChevronDown, Film, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, ArrowLeftToLine, ArrowRightToLine, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { clampX, cutAt, fitShots, moveCut, positionAt, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, visibleShare, type Shot } from "@/lib/reframe";
+import { cleanShot, clampZoom, cutAt, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -92,7 +92,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<HTMLCanvasElement>(null); // the whole picture with the window that shows (vertical reframe)
-  const padShare = useRef({ share: 1, ox: 0, dw: 1, pw: 1 });
+  const padShare = useRef({ sw: 1, sh: 1, ox: 0, oy: 0, dw: 1, dh: 1, pw: 1, ph: 1 }); // the window's size and the picture's place in the small picture
   const fileInput = useRef<HTMLInputElement>(null);
   const srtInput = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<{ cancel?: () => Promise<void> }>({});
@@ -167,7 +167,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const r = kept?.reframe;
       setVertical(r?.vertical ?? false);
       setGlide(r?.glide ?? false);
-      setShots(r?.shots?.length ? r.shots.map((s) => ({ ...s, x: clampX(s.x) })) : startShots(newId()));
+      setShots(r?.shots?.length ? r.shots.map(cleanShot) : startShots(newId()));
       setSelected(null);
       setTime(0);
       setBaseFrame({ width: made[0]!.info.width, height: made[0]!.info.height });
@@ -192,13 +192,13 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, c.width, c.height);
-    const px = vertical ? positionAt(shots, now, glide) : 0.5; // which part of the width shows (vertical reframe)
+    const pos: Pos = vertical ? positionAt(shots, now, glide) : { x: 0.5, y: 0.5, zoom: 1 }; // which part shows (vertical reframe)
     for (const a of activeAt(clips, now)) {
       const el = videos.current.get(a.clip.id);
       const kept = lastFrames.current.get(a.clip.id);
       ctx.globalAlpha = a.mix;
       if (el && el.readyState >= 2 && !el.seeking) {
-        drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height, px);
+        drawCover(ctx, el, el.videoWidth, el.videoHeight, c.width, c.height, pos.x, pos.y, pos.zoom);
         // Keep this frame (paused only: copying every frame while playing costs too much): if the browser lets go of the
         // video's picture (scrolling, a seek still running), the preview shows this instead of black.
         if (!playing) {
@@ -206,7 +206,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
           k2.width = c.width;
           k2.height = c.height;
           const kc = k2.getContext("2d")!;
-          drawCover(kc, el, el.videoWidth, el.videoHeight, c.width, c.height, px);
+          drawCover(kc, el, el.videoWidth, el.videoHeight, c.width, c.height, pos.x, pos.y, pos.zoom);
           lastFrames.current.set(a.clip.id, k2);
         }
       } else if (kept) ctx.drawImage(kept, 0, 0);
@@ -229,18 +229,24 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const dh = topEl.videoHeight * sc;
       const ox = (pw - dw) / 2;
       const oy = (ph - dh) / 2;
-      const share = visibleShare(c.width, c.height, topEl.videoWidth, topEl.videoHeight);
-      padShare.current = { share, ox, dw, pw };
+      const win = windowShare(c.width, c.height, topEl.videoWidth, topEl.videoHeight, pos.zoom);
+      padShare.current = { sw: win.w, sh: win.h, ox, oy, dw, dh, pw, ph };
       pctx.fillStyle = "#000";
       pctx.fillRect(0, 0, pw, ph);
       pctx.drawImage(topEl, ox, oy, dw, dh);
-      const wx = ox + px * (1 - share) * dw;
+      const wx = ox + pos.x * (1 - win.w) * dw;
+      const wy = oy + pos.y * (1 - win.h) * dh;
+      const ww = win.w * dw;
+      const wh = win.h * dh;
+      // darken everything outside the window (four strips), then outline the window
       pctx.fillStyle = "rgba(0,0,0,.62)";
-      pctx.fillRect(ox, oy, wx - ox, dh);
-      pctx.fillRect(wx + share * dw, oy, ox + dw - (wx + share * dw), dh);
+      pctx.fillRect(ox, oy, dw, wy - oy);
+      pctx.fillRect(ox, wy + wh, dw, oy + dh - (wy + wh));
+      pctx.fillRect(ox, wy, wx - ox, wh);
+      pctx.fillRect(wx + ww, wy, ox + dw - (wx + ww), wh);
       pctx.strokeStyle = "#fff";
       pctx.lineWidth = 3;
-      pctx.strokeRect(wx + 1.5, oy + 1.5, share * dw - 3, dh - 3);
+      pctx.strokeRect(wx + 1.5, wy + 1.5, ww - 3, wh - 3);
     }
     drawSubs(ctx, c.width, c.height, now, cues, look);
     // Typing on the video: the text is the drawing itself; only the caret is added (no second renderer that could look different).
@@ -331,7 +337,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return f.length === s.length ? s : f;
     });
   }, [duration]);
-  const setX = (x: number, at = timeRef.current) => setShots((s) => setPosition(s, at, x));
+  const setPos = (patch: Partial<Pos>, at = timeRef.current) => setShots((s) => setPosition(s, at, patch));
+  const curPos = posOf(shots[shotI] ?? { id: "", at: 0, x: 0.5 });
   const cutHere = () => {
     const next = cutAt(shots, time, duration, newId);
     if (!next) {
@@ -354,12 +361,13 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     pause();
     const at = timeRef.current;
-    const to = (ev: { clientX: number }) => {
-      const { share, ox, dw, pw } = padShare.current;
-      if (share >= 0.999) return;
+    const to = (ev: { clientX: number; clientY: number }) => {
+      const { sw, sh, ox, oy, dw, dh, pw, ph } = padShare.current;
       const r = pad.getBoundingClientRect();
       const fx = (((ev.clientX - r.left) / r.width) * pw - ox) / dw;
-      setX((fx - share / 2) / (1 - share), at);
+      const fy = (((ev.clientY - r.top) / r.height) * ph - oy) / dh;
+      // the window's middle goes where the pointer is; a side with nothing to choose stays as it is
+      setPos({ ...(sw < 0.999 ? { x: (fx - sw / 2) / (1 - sw) } : {}), ...(sh < 0.999 ? { y: (fy - sh / 2) / (1 - sh) } : {}) }, at);
     };
     remember();
     to(e);
@@ -503,6 +511,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
         redo();
       } else if (mod || e.altKey) return; // Ctrl+S is the download, not a split
       else if (e.code === "KeyS") split();
+      else if (e.code === "KeyC" && vertical) cutHere();
       else if (e.code === "Space") {
         e.preventDefault();
         toggle();
@@ -532,7 +541,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const one = !vertical && clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
         ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute)
-        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute, vertical ? (at) => positionAt(shots, at, glide) : undefined);
+        : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute, vertical ? (at) => positionAt(shots, at, glide) : undefined, Math.max(1, ...shots.map((q) => posOf(q).zoom)));
       download(blob, `${baseName}_subtiitrid.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -578,26 +587,29 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     const k = Math.min(info.width, info.height) / 1080;
     return Math.abs(p.x - (hit.b.x + hit.b.w)) < 28 * k && (hit.cue.title.trim() !== "" || hit.cue.text.trim() !== ""); // only the title bar and text box have a width
   };
-  // Vertical reframe: drag the video sideways to choose which part shows (the picture follows the pointer); a press without a
-  // drag still plays or pauses.
+  // Vertical reframe: drag the video to choose which part shows (the picture follows the pointer); a press without a drag still
+  // plays or pauses.
   const panVideo = (_e: RPointerEvent, p0: { x: number; y: number }) => {
     const at = timeRef.current;
     const a = clipAt(clipsRef.current, at);
     const W = info!.width;
     const H = info!.height;
-    const overflow = a ? a.clip.info.width * Math.max(W / a.clip.info.width, H / a.clip.info.height) - W : 0;
-    const x0 = shotsRef.current[shotIndexAt(shotsRef.current, at)]?.x ?? 0.5;
+    const start = posOf(shotsRef.current[shotIndexAt(shotsRef.current, at)] ?? { id: "", at: 0, x: 0.5 });
+    // how far the picture reaches past the frame, sideways and up and down (at the zoom of this cut)
+    const sc = a ? Math.max(W / a.clip.info.width, H / a.clip.info.height) * start.zoom : 1;
+    const overX = a ? a.clip.info.width * sc - W : 0;
+    const overY = a ? a.clip.info.height * sc - H : 0;
     const k = Math.min(W, H) / 1080;
     let moved = false;
     const move = (ev: PointerEvent) => {
       const p = toVideo(ev);
       if (!moved) {
-        if (overflow < 1 || Math.abs(p.x - p0.x) < 4 * k) return;
+        if ((overX < 1 && overY < 1) || Math.hypot(p.x - p0.x, p.y - p0.y) < 4 * k) return;
         moved = true;
         pause();
         remember();
       }
-      setX(x0 - (p.x - p0.x) / overflow, at);
+      setPos({ ...(overX >= 1 ? { x: start.x - (p.x - p0.x) / overX } : {}), ...(overY >= 1 ? { y: start.y - (p.y - p0.y) / overY } : {}) }, at);
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -803,17 +815,31 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                 {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
                     a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
                 <Panel title={t.formatTitle}>
-                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id] }))} onChange={(v) => setVertical(v === "vertical")} />
+                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
                   {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
                 </Panel>
                 {vertical && (
                   <Panel title={t.framingTitle}>
-                    <p className="text-xs text-muted-foreground">{t.framingIntro}</p>
-                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-ew-resize touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
+                    <ul className="space-y-1.5 text-xs text-muted-foreground">
+                      <li className="flex items-start gap-2"><Move className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingDrag}</li>
+                      <li className="flex items-start gap-2"><Scissors className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.framingCutStep}</li>
+                    </ul>
+                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-move touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
                     <div className="grid grid-cols-3 gap-1.5">
-                      {([["left", 0], ["centre", 0.5], ["right", 1]] as const).map(([id, x]) => (
-                        <Button key={id} variant={Math.abs((shots[shotI]?.x ?? 0.5) - x) < 0.02 ? "secondary" : "outline"} size="sm" onClick={() => { remember(); setX(x); }}>{t.positions[id]}</Button>
+                      {([["left", 0, ArrowLeftToLine], ["centre", 0.5, AlignHorizontalJustifyCenter], ["right", 1, ArrowRightToLine]] as const).map(([id, x, Icon]) => (
+                        <Button key={id} variant={Math.abs(curPos.x - x) < 0.02 ? "secondary" : "outline"} size="sm" className="gap-1.5" onClick={() => { remember(); setPos({ x }); }}><Icon className="size-3.5" aria-hidden />{t.positions[id]}</Button>
                       ))}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <Label htmlFor="subs-zoom" className="font-normal">{t.framingZoom}</Label>
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">{Math.round(curPos.zoom * 100)} %</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <ZoomOut className="size-4 shrink-0" aria-hidden />
+                        <input id="subs-zoom" type="range" min={100} max={MAX_ZOOM * 100} step={5} title={t.framingZoomHint} className="w-full accent-primary" value={Math.round(curPos.zoom * 100)} onPointerDown={remember} onKeyDown={(e) => { if (e.key.startsWith("Arrow")) remember(); }} onChange={(e) => setPos({ zoom: clampZoom(Number(e.target.value) / 100) })} />
+                        <ZoomIn className="size-4 shrink-0" aria-hidden />
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button variant="secondary" className="flex-1 gap-2" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutHere}</Button>
@@ -1025,7 +1051,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
   const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
   // With the vertical reframe there is a row for the cuts right under the clips.
   const extra = shots ? 1 : 0;
-  const share = clips[0] ? visibleShare(VERTICAL.width, VERTICAL.height, clips[0].info.width, clips[0].info.height) : 1; // how much of the width the window shows
+  const windowOf = (sh: Shot) => (clips[0] ? windowShare(VERTICAL.width, VERTICAL.height, clips[0].info.width, clips[0].info.height, posOf(sh).zoom) : { w: 1, h: 1 }); // how much of the picture the window shows
 
   const rowOf = (c: Cue | Clip) => ("file" in c ? 0 : isCaption(c) ? 1 + extra : 2 + extra + cardIds.indexOf(c.id));
   const rows = 2 + extra + cardIds.length;
@@ -1255,17 +1281,19 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
     <div className="rounded-2xl bg-card px-3 pt-1.5 pb-3">
       <div className="mb-1 flex items-center gap-1">
         <span className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
+        {/* The vertical reframe: cut here, right on the timeline, next to its title (key: C) */}
+        {shots && (
+          <>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 border-primary/60 text-sm" title={t.cutHint} onClick={onCut}>
+              <Scissors className="size-4" /> {t.cutHere}
+              <kbd className="rounded bg-foreground/10 px-1.5 font-mono text-[11px] text-muted-foreground">C</kbd>
+            </Button>
+            <IconButton label={t.removeCut} disabled={shotIndexAt(shots, time) === 0} onClick={onRemoveCut}><Trash2 className="size-4" /></IconButton>
+          </>
+        )}
         {/* the keys, in the free space of the header, so they need no line of their own */}
         <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
         <span className="flex-1 lg:hidden" />
-        {/* The vertical reframe: cut here, right on the timeline */}
-        {shots && (
-          <>
-            <Button variant="secondary" size="sm" className="h-7 gap-1.5 text-xs" title={t.cutHint} onClick={onCut}><Scissors className="size-3.5" /> {t.cutHere}</Button>
-            <IconButton label={t.removeCut} disabled={shotIndexAt(shots, time) === 0} onClick={onRemoveCut}><Trash2 className="size-4" /></IconButton>
-            <span className="mx-1 h-5 w-px bg-foreground/10" aria-hidden />
-          </>
-        )}
         <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
         <button type="button" title={t.zoomFit} onClick={fit} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
           {Math.round(zoom * 100)}%
@@ -1289,7 +1317,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
           {/* row 0: the plain subtitles (named in the row); then one row per card */}
           {Array.from({ length: rows }, (_, i) => (
             <div key={`row-${i}`} className="pointer-events-none absolute inset-x-0 flex h-[22px] items-center rounded-md bg-foreground/[0.03] px-2 text-[10px] font-semibold tracking-wider text-muted-foreground/60 uppercase" style={{ top: HEAD_H + i * LANE_H }}>
-              {i === 0 ? t.videoRow : shots && i === 1 ? t.framingRow : i === 1 + extra ? t.captionsRow : ""}
+              {i === 0 ? <><Film className="mr-1 size-3" aria-hidden />{t.videoRow}</> : shots && i === 1 ? <><Crop className="mr-1 size-3" aria-hidden />{t.framingRow}</> : i === 1 + extra ? <><Captions className="mr-1 size-3" aria-hidden />{t.captionsRow}</> : ""}
             </div>
           ))}
           {/* the cuts of the vertical reframe: each lasts until the next one starts; the one under the playhead is dark red */}
@@ -1307,7 +1335,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
                 <span className="pointer-events-none truncate">{t.partShort(i + 1)}</span>
                 {/* a tiny picture of the frame: the light box is the window that shows (no numbers: it is not a share of the timeline) */}
                 <span aria-hidden className="pointer-events-none relative ml-auto h-2.5 w-9 shrink-0 rounded-[3px] bg-black/35">
-                  <span className="absolute inset-y-0 rounded-[3px] bg-white" style={{ width: `${share * 100}%`, left: `${s.x * (1 - share) * 100}%` }} />
+                  <span className="absolute rounded-[3px] bg-white" style={{ width: `${windowOf(s).w * 100}%`, height: `${windowOf(s).h * 100}%`, left: `${posOf(s).x * (1 - windowOf(s).w) * 100}%`, top: `${posOf(s).y * (1 - windowOf(s).h) * 100}%` }} />
                 </span>
                 {i > 0 && <span onPointerDown={(e) => dragShot(e, s.id)} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/40" />}
               </div>

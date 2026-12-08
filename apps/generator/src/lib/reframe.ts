@@ -2,12 +2,27 @@
 // height and is cut at the sides. Which part of the width shows is chosen per "cut": the video is divided into cuts, each starts at
 // its own time and keeps its position until the next cut starts (for example, one speaker on the left until 12 s, the other
 // on the right after). The first cut always starts at 0.
-// A position is a number from 0 (the left edge of the picture shows) through 0.5 (the middle) to 1 (the right edge).
+// A position is a number from 0 (the left edge of the picture shows) through 0.5 (the middle) to 1 (the right edge); `y` is the
+// same from the top to the bottom, and `zoom` cuts further into the picture (1 = the frame is just filled, 3 = three times closer),
+// which is what a video that is already vertical needs.
 export interface Shot {
   id: string;
   at: number; // seconds on the timeline where the cut starts
   x: number; // 0..1
+  y?: number; // 0..1, not set: 0.5
+  zoom?: number; // 1..MAX_ZOOM, not set: 1
 }
+
+export const MAX_ZOOM = 3;
+export interface Pos {
+  x: number;
+  y: number;
+  zoom: number;
+}
+export const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, Number.isFinite(z) ? z : 1));
+export const posOf = (s: Shot): Pos => ({ x: clampX(s.x), y: clampX(s.y ?? 0.5), zoom: clampZoom(s.zoom ?? 1) });
+// A cut kept by the browser, made safe.
+export const cleanShot = (s: Shot): Shot => ({ ...s, ...posOf(s) });
 
 export const MIN_SHOT = 0.3; // the shortest a cut can be
 export const GLIDE = 0.4; // seconds a smooth move from one position to the next takes
@@ -28,31 +43,37 @@ export function shotIndexAt(shots: Shot[], t: number): number {
 export const shotEnd = (shots: Shot[], i: number, duration: number) => shots[i + 1]?.at ?? duration;
 
 // The position shown at time t. With `glide`, the first GLIDE seconds of a cut move smoothly from the position before it.
-export function positionAt(shots: Shot[], t: number, glide = false): number {
+export function positionAt(shots: Shot[], t: number, glide = false): Pos {
   const i = shotIndexAt(shots, t);
   const s = shots[i];
-  if (!s) return 0.5;
+  if (!s) return { x: 0.5, y: 0.5, zoom: 1 };
+  const now = posOf(s);
   const before = shots[i - 1];
   if (glide && before && t - s.at < GLIDE) {
+    const b = posOf(before);
     const k = Math.min(1, Math.max(0, (t - s.at) / GLIDE));
     const e = k * k * (3 - 2 * k); // ease in and out
-    return before.x + (s.x - before.x) * e;
+    return { x: b.x + (now.x - b.x) * e, y: b.y + (now.y - b.y) * e, zoom: b.zoom + (now.zoom - b.zoom) * e };
   }
-  return s.x;
+  return now;
 }
 
-// A new cut at time t, with the position of the cut it splits. Null when it would leave a cut shorter than MIN_SHOT.
+// A new cut at time t, with the position (and zoom) of the cut it splits. Null when it would leave a cut shorter than MIN_SHOT.
 export function cutAt(shots: Shot[], t: number, duration: number, newId: () => string): Shot[] | null {
   const i = shotIndexAt(shots, t);
   const s = shots[i]!;
   if (t - s.at < MIN_SHOT || shotEnd(shots, i, duration) - t < MIN_SHOT) return null;
-  return [...shots.slice(0, i + 1), { id: newId(), at: t, x: s.x }, ...shots.slice(i + 1)];
+  return [...shots.slice(0, i + 1), { ...s, id: newId(), at: t }, ...shots.slice(i + 1)];
 }
 
-// Put the cut under time t at position x.
-export const setPosition = (shots: Shot[], t: number, x: number): Shot[] => {
+// Change the position (any of x, y, zoom) of the cut under time t.
+export const setPosition = (shots: Shot[], t: number, patch: Partial<Pos>): Shot[] => {
   const i = shotIndexAt(shots, t);
-  return shots.map((s, k) => (k === i ? { ...s, x: clampX(x) } : s));
+  return shots.map((s, k) => {
+    if (k !== i) return s;
+    const p = { ...posOf(s), ...patch };
+    return { ...s, x: clampX(p.x), y: clampX(p.y), zoom: clampZoom(p.zoom) };
+  });
 };
 
 // Remove a cut (not the first one): the cut before it goes on until the next one.
@@ -71,10 +92,11 @@ export function moveCut(shots: Shot[], id: string, at: number, duration: number)
 // Cuts that start after the video ends (it was made shorter) are dropped.
 export const fitShots = (shots: Shot[], duration: number): Shot[] => (duration > 0 ? shots.filter((s, i) => i === 0 || s.at < duration - MIN_SHOT) : shots);
 
-// How much of a picture's width shows in the frame, 0..1 (1: all of it, nothing to choose).
-export function visibleShare(frameW: number, frameH: number, picW: number, picH: number): number {
-  if (!picW || !picH) return 1;
-  return Math.min(1, frameW / frameH / (picW / picH));
+// How much of a picture's width and height shows in the frame, 0..1 each (1: all of it, nothing to choose on that side).
+export function windowShare(frameW: number, frameH: number, picW: number, picH: number, zoom = 1): { w: number; h: number } {
+  if (!picW || !picH) return { w: 1, h: 1 };
+  const s = Math.max(frameW / picW, frameH / picH) * zoom; // the picture's scale in the frame
+  return { w: Math.min(1, frameW / (picW * s)), h: Math.min(1, frameH / (picH * s)) };
 }
 
 // A short name of a position, for the timeline.

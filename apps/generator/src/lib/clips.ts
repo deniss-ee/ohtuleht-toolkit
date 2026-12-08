@@ -90,13 +90,14 @@ export function splitClip(clips: Clip[], t: number, newId: () => string): Clip[]
 }
 
 // Draw a frame scaled to cover the whole w x h box (cut off at the sides or the top and bottom, never stretched).
-// `px` is which part of the width shows when the sides are cut: 0 the left edge, 0.5 the middle, 1 the right edge (the vertical reframe).
-export function drawCover(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, img: CanvasImageSource, iw: number, ih: number, w: number, h: number, px = 0.5) {
+// `px` and `py` say which part shows when something is cut off: 0 the left edge (the top), 0.5 the middle, 1 the right edge (the
+// bottom); `zoom` cuts further in (1 = just covers the box). These are for the vertical reframe.
+export function drawCover(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, img: CanvasImageSource, iw: number, ih: number, w: number, h: number, px = 0.5, py = 0.5, zoom = 1) {
   if (!iw || !ih) return;
-  const s = Math.max(w / iw, h / ih);
+  const s = Math.max(w / iw, h / ih) * zoom;
   const dw = iw * s;
   const dh = ih * s;
-  ctx.drawImage(img, (w - dw) * px, (h - dh) / 2, dw, dh);
+  ctx.drawImage(img, (w - dw) * px, (h - dh) * py, dw, dh);
 }
 
 // The sound of all clips as one row of peaks over the whole timeline (for the timeline's wave), from each file's own peaks.

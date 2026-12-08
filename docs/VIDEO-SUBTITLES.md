@@ -28,14 +28,15 @@ Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the 
 
 **Which part shows** is chosen per cut (code: `lib/reframe.ts`):
 
-- The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: 0 is the left edge of the picture, 0.5 the middle, 1 the right edge.
-- **Cut here** (in the Framing panel and in the timeline header) starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
-- The position of the cut under the playhead is set in three ways: drag the white **window** on the small picture of the whole frame (Framing panel), **drag the video** itself sideways (a press without a drag still plays and pauses), or press **Left / Centre / Right**.
+- The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: sideways (0 is the left edge of the picture, 0.5 the middle, 1 the right edge), up and down in the same way, and a **zoom** from 100 % (the frame is just filled) to 300 %.
+- **Zoom** is for videos that are already vertical: a 9:16 video has nothing to slide, so zoom in and choose which part shows (a 3:4 or 4:5 video can also be slid up and down only when zoomed, sideways at once). A cut keeps the zoom and position of the cut it splits.
+- **Cut here** (in the Framing panel, and next to the title of the timeline; key **C**) starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
+- The position of the cut under the playhead is set in three ways: drag the white **window** on the small picture of the whole frame (Framing panel), **drag the video** itself (a press without a drag still plays and pauses), or press **Left / Centre / Right**; the **Zoom** slider makes the window smaller.
 - **Move smoothly between parts** (off by default): the first 0.4 s of a cut glide from the position before it. Off, the picture jumps at the cut, as when switching between two speakers.
 - The cuts, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
-- The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way.
+- The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way. When a cut is zoomed, the frames are read larger (up to the video's own size), so the picture stays sharp.
 - The cuts on the **Framing** row are named Part 1, Part 2 ... with a tiny picture of the frame: the light box shows where the window is. No numbers: a percentage would be mistaken for a share of the timeline.
-- The format is offered for every video. A video that is already 9:16 has nothing to cut off (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
+- The format is offered for every video. A video that is already 9:16 has nothing to cut off until it is zoomed (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
 - The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
 ## Subtitles and cards

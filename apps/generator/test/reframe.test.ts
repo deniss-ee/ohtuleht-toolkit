@@ -1,6 +1,6 @@
 // Video editor: the vertical reframe (cuts with a crop position each).
 import { describe, expect, test } from "vitest";
-import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, visibleShare } from "@/lib/reframe";
+import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
 
 let n = 0;
 const id = () => `s${++n}`;
@@ -12,8 +12,11 @@ describe("cuts", () => {
   });
 
   test("a cut at the playhead keeps the position it splits, in time order", () => {
-    const s = cutAt(setPosition(startShots("a"), 0, 0.2), 4, 10, id)!;
+    const s = cutAt(setPosition(startShots("a"), 0, { x: 0.2 }), 4, 10, id)!;
     expect(s.map((c) => [c.at, c.x])).toEqual([[0, 0.2], [4, 0.2]]);
+    // a cut also keeps the zoom and the height of the cut it splits
+    const z = cutAt(setPosition(startShots("a"), 0, { zoom: 2, y: 0.3 }), 4, 10, id)!;
+    expect([z[1]!.zoom, z[1]!.y]).toEqual([2, 0.3]);
     const s2 = cutAt(s, 7, 10, id)!;
     expect(s2.map((c) => c.at)).toEqual([0, 4, 7]);
   });
@@ -27,12 +30,19 @@ describe("cuts", () => {
 
   test("the position belongs to the cut under the time, and stays until the next cut", () => {
     let s = cutAt(startShots("a"), 5, 10, id)!;
-    s = setPosition(s, 6, 1);
+    s = setPosition(s, 6, { x: 1 });
     expect(shotIndexAt(s, 4.99)).toBe(0);
     expect(shotIndexAt(s, 5)).toBe(1);
-    expect(positionAt(s, 1)).toBe(0.5);
-    expect(positionAt(s, 5)).toBe(1);
-    expect(positionAt(s, 9.9)).toBe(1);
+    expect(positionAt(s, 1).x).toBe(0.5);
+    expect(positionAt(s, 5).x).toBe(1);
+    expect(positionAt(s, 9.9).x).toBe(1);
+  });
+
+  test("the zoom stays between 1 and 3", () => {
+    let s = setPosition(startShots("a"), 0, { zoom: 9 });
+    expect(positionAt(s, 0).zoom).toBe(3);
+    s = setPosition(s, 0, { zoom: 0.2 });
+    expect(positionAt(s, 0).zoom).toBe(1);
   });
 
   test("positions stay between 0 and 1", () => {
@@ -43,12 +53,14 @@ describe("cuts", () => {
 
   test("a smooth move takes a short time and ends at the new position", () => {
     let s = cutAt(startShots("a"), 5, 10, id)!;
-    s = setPosition(s, 6, 1);
-    expect(positionAt(s, 5, true)).toBe(0.5);
+    s = setPosition(s, 6, { x: 1, zoom: 2 });
+    expect(positionAt(s, 5, true)).toEqual({ x: 0.5, y: 0.5, zoom: 1 });
     const mid = positionAt(s, 5.2, true);
-    expect(mid).toBeGreaterThan(0.5);
-    expect(mid).toBeLessThan(1);
-    expect(positionAt(s, 5.4, true)).toBe(1);
+    expect(mid.x).toBeGreaterThan(0.5);
+    expect(mid.x).toBeLessThan(1);
+    expect(mid.zoom).toBeGreaterThan(1);
+    expect(mid.zoom).toBeLessThan(2);
+    expect(positionAt(s, 5.4, true)).toEqual({ x: 1, y: 0.5, zoom: 2 });
   });
 
   test("a cut is moved between its neighbours and removed into the one before; the first one stays", () => {
@@ -70,10 +82,24 @@ describe("cuts", () => {
 });
 
 describe("the window", () => {
-  test("a 16:9 picture in a 9:16 frame shows a third of its width", () => {
-    expect(visibleShare(1080, 1920, 1920, 1080)).toBeCloseTo(0.3164, 3);
-    expect(visibleShare(1080, 1920, 1080, 1920)).toBe(1);
-    expect(visibleShare(1080, 1920, 600, 1920)).toBe(1);
+  test("a 16:9 picture in a 9:16 frame shows a third of its width and all of its height", () => {
+    const w = windowShare(1080, 1920, 1920, 1080);
+    expect(w.w).toBeCloseTo(0.3164, 3);
+    expect(w.h).toBe(1);
+  });
+
+  test("a vertical picture fills the frame: nothing to slide, until it is zoomed", () => {
+    expect(windowShare(1080, 1920, 1080, 1920)).toEqual({ w: 1, h: 1 });
+    expect(windowShare(1080, 1920, 1080, 1920, 2)).toEqual({ w: 0.5, h: 0.5 });
+    const z = windowShare(1080, 1920, 1920, 1080, 2);
+    expect(z.w).toBeCloseTo(0.1582, 3);
+    expect(z.h).toBeCloseTo(0.5, 5);
+  });
+
+  test("a 4:5 picture is cut at the sides only", () => {
+    const w = windowShare(1080, 1920, 1080, 1350);
+    expect(w.h).toBe(1);
+    expect(w.w).toBeCloseTo(0.5625 / 0.8, 3);
   });
 
   test("names of the positions", () => {
