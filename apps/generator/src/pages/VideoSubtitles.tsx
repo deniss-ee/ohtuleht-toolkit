@@ -410,8 +410,22 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     remember();
     update(id, { x: (z.x + (z.w - b.w) / 2) / c.width, y: (z.y + (z.h + b.h) / 2) / c.height });
   };
+  // A text field keeps the focus when a block is clicked on the timeline (the press is not a click on anything focusable), and
+  // then Delete and Backspace would only edit its text: choosing a block takes the focus away first.
+  const leaveField = () => {
+    const a = document.activeElement as HTMLElement | null;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) a.blur();
+  };
   const update = (id: string, patch: Partial<Cue>) => setCues((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const remove = (id: string) => {
+    // A cut of the vertical reframe (not the first one): the cut before it goes on.
+    if (shotsRef.current.some((s) => s.id === id)) {
+      if (shotsRef.current[0]?.id === id) return;
+      remember();
+      setShots((ss) => removeCut(ss, id));
+      setSelected((s) => (s === id ? null : s));
+      return;
+    }
     remember();
     if (clipsRef.current.some((c) => c.id === id)) setClips((cs) => cs.filter((c) => c.id !== id));
     else setCues((cs) => cs.filter((c) => c.id !== id));
@@ -604,6 +618,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return;
     }
     e.preventDefault();
+    leaveField();
     pause();
     if (isCaption(hit.cue)) {
       setSelected(hit.cue.id);
@@ -700,7 +715,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
-                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -1285,7 +1300,8 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
                 key={s.id}
                 title={t.shotHint}
                 onDoubleClick={(e) => e.stopPropagation()}
-                className={`absolute flex h-[22px] items-center overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card ${i === shotIndexAt(shots, time) ? "bg-primary text-primary-foreground" : "bg-foreground/25 text-foreground hover:bg-foreground/30"}`}
+                onPointerDown={() => onSelect(s.id)}
+                className={`absolute flex h-[22px] items-center overflow-hidden rounded-md px-2 text-[11px] font-medium ${selected === s.id ? "ring-2 ring-foreground" : "ring-1 ring-card"} ${i === shotIndexAt(shots, time) ? "bg-primary text-primary-foreground" : "bg-foreground/25 text-foreground hover:bg-foreground/30"}`}
                 style={{ top: HEAD_H + LANE_H, left: s.at * pps, width: Math.max(8, len * pps - 1) }}
               >
                 <span className="pointer-events-none truncate">{t.partShort(i + 1)}</span>

@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - Phones: the pictures on the tool and banner tiles are the desktop pictures made smaller, so nothing is cut off or cramped.
 - Video subtitles: a card with only a name (or only a role) no longer blocks the MP4 download, and the timeline shows the name instead of "Empty card".
 - Video subtitles: a card or subtitle left blank is removed by itself and never blocks the download.
+- Video subtitles: **Delete** and **Backspace** remove the chosen subtitle, card, clip or cut right after clicking its block on the timeline (the text field no longer keeps the keys); while typing they still only edit the text. A cut of the vertical format can now be chosen on the timeline too.
 
 ## [0.5.0] - 2026-12-02
 
