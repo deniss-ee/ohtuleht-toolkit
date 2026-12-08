@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 - Video subtitles: **Remove the sound** switch (Export). The preview goes silent and the MP4 has no sound track.
 - Video subtitles: **vertical 9:16**. A horizontal video (for example 1920×1080) becomes a 1080×1920 video that fills the height and is cut at the sides. The video is divided into **cuts** (Cut here, or drag their edges on the new Framing row of the timeline), and each cut says which part of the width shows: drag the white window on the small picture, drag the video itself, or press Left, Centre, Right. Optional smooth moves between cuts.
+- Video subtitles: **Zoom** and an up-and-down position for every cut of the vertical format, so a video that is already 9:16 can be cut in on the part that matters. **Cut here** now sits next to the timeline's title (key **C**).
 - Docs: the README is rewritten, with screenshots, a guide for colleagues and a technical part for IT.
 
 ### Fixed

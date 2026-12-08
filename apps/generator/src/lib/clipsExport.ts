@@ -6,6 +6,7 @@
 // fills the frame (cut at the sides; `position` says for each moment which part of the width shows: the vertical reframe). 30 frames per second. Loaded with the page's other video code, only when a video is chosen.
 import { AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSink, CanvasSource, ConversionCanceledError, Input, MATROSKA, MP4, Mp4OutputFormat, Output, QTFF, Quality, WEBM, type WrappedCanvas } from "mediabunny";
 import { activeAt, drawCover, fadesOf, totalDuration, type Clip } from "@/lib/clips";
+import type { Pos } from "@/lib/reframe";
 import { drawSubs, outputSize, type Cue, type ExportQuality, type SubsLook } from "@/lib/subs";
 
 const FORMATS = [MP4, QTFF, WEBM, MATROSKA];
@@ -43,7 +44,7 @@ class FrameCursor {
   }
 }
 
-export async function exportClips(clips: Clip[], frame: { width: number; height: number }, cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }, mute = false, position?: (t: number) => number): Promise<Blob> {
+export async function exportClips(clips: Clip[], frame: { width: number; height: number }, cues: Cue[], look: SubsLook, quality: ExportQuality, onProgress: (p: number) => void, signal: { cancel?: () => Promise<void> }, mute = false, position?: (t: number) => Pos, maxZoom = 1): Promise<Blob> {
   const first = clips[0];
   if (!first) throw new Error("no-video");
   const size = outputSize(frame.width, frame.height);
@@ -138,13 +139,16 @@ export async function exportClips(clips: Clip[], frame: { width: number; height:
           const vw = await track.getDisplayWidth();
           const vh = await track.getDisplayHeight();
           const s = Math.max(size.width / vw, size.height / vh);
-          cur = new FrameCursor(new CanvasSink(track, { width: Math.round(vw * s), height: Math.round(vh * s), fit: "fill" }), a.clip.in, a.clip.out);
+          // Zoomed in, the frames are read larger (never beyond the video's own size), so the picture stays sharp.
+          const k = Math.min(maxZoom, Math.max(1, 1 / s));
+          cur = new FrameCursor(new CanvasSink(track, { width: Math.round(vw * s * k), height: Math.round(vh * s * k), fit: "fill" }), a.clip.in, a.clip.out);
           cursors.set(a.clip.id, cur);
         }
         const frame = await cur.at(a.src);
         if (!frame) continue;
         ctx.globalAlpha = a.mix;
-        drawCover(ctx, frame.canvas, frame.canvas.width, frame.canvas.height, size.width, size.height, position ? position(t) : 0.5);
+        const p = position ? position(t) : null;
+        drawCover(ctx, frame.canvas, frame.canvas.width, frame.canvas.height, size.width, size.height, p?.x ?? 0.5, p?.y ?? 0.5, p?.zoom ?? 1);
       }
       ctx.globalAlpha = 1;
       drawSubs(ctx, size.width, size.height, t, cues, look);
