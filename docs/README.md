@@ -39,7 +39,7 @@ Pick what you need. New to the project? Read the first group in order.
 | Movie banner | [MOVIE-BANNER.md](MOVIE-BANNER.md) |
 | Article scraper, Picture link converter, Tracking links | [MARKETING-TOOLS.md](MARKETING-TOOLS.md) |
 | Gift card (A4 PDF and e-mail picture, logos of all titles) | [GIFT-CARD.md](GIFT-CARD.md) |
-| Video subtitles (subtitles on a timeline, small MP4, made in the browser) | [VIDEO-SUBTITLES.md](VIDEO-SUBTITLES.md) |
+| Video editor (clips, vertical 9:16 with who speaks when, subtitles and cards, MP4 made in the browser) | [VIDEO-EDITOR.md](VIDEO-EDITOR.md) |
 | Plan for the video editor (several clips, captions, music, AI captions; open questions) | [VIDEO-EDITOR-PLAN.md](VIDEO-EDITOR-PLAN.md) |
 | Install the toolkit as an app (computer, Android, iPhone) | [INSTALL-APP.md](INSTALL-APP.md) |
 | Article bookmarks | [BOOKMARKLET.md](BOOKMARKLET.md) |

@@ -22,7 +22,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
-// Tool: subtitles on a short video (docs/VIDEO-SUBTITLES.md). The subtitle list on the left, the video with the live subtitles in the
+// Tool: subtitles on a short video (docs/VIDEO-EDITOR.md). The subtitle list on the left, the video with the live subtitles in the
 // middle, the look and the export on the right, the timeline across the bottom. Everything happens in the browser.
 export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // The clips of the project, in order (docs/VIDEO-EDITOR-PLAN.md): one video, or several put together one after another.
@@ -34,7 +34,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // clips together.
   const [baseFrame, setBaseFrame] = useState<{ width: number; height: number } | null>(null);
   // Vertical reframe: the picture is 1080x1920 whatever the video's shape; the video fills the height and is cut at the sides.
-  // The video is divided into cuts, each with its own position (which part of the width shows): docs/VIDEO-SUBTITLES.md.
+  // The video is divided into cuts, each with its own position (which part of the width shows): docs/VIDEO-EDITOR.md.
   const [vertical, setVertical] = useState(false);
   const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
   // "Who speaks when": the people (each with one of the five positions), the lines "time who", and the name-card switch
@@ -612,7 +612,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       const blob = one
         ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute)
         : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute, vertical ? (at) => positionAt(shown, at, glide) : undefined, Math.max(1, ...shown.map((q) => posOf(q).zoom)));
-      download(blob, `${baseName}_subtiitrid.mp4`);
+      download(blob, `${baseName}_video.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
       const name = e instanceof Error ? e.name : "";
@@ -768,6 +768,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       extra={info ? <Button variant="outline" size="sm" className="gap-2" title={t.addVideosHint} onClick={() => fileInput.current?.click()}><Plus className="size-4" /> {t.addVideos}</Button> : undefined}
       onDownload={() => void saveMp4()}
       onBack={onBack}
+      backLabel={ui.back}
       downloadLabel={
         <>
           {progress !== null ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {ui.downloadWord} {t.downloadMp4}

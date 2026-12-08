@@ -27,6 +27,7 @@ export function ToolShell({
   busy,
   onDownload,
   onBack,
+  backLabel,
   children,
 }: {
   title: string;
@@ -40,6 +41,7 @@ export function ToolShell({
   busy?: boolean;
   onDownload: () => void;
   onBack: () => void;
+  backLabel?: string; // what Back says to a screen reader (default: back to Tools)
   children: ReactNode;
 }) {
   const n = problems.length;
@@ -47,7 +49,7 @@ export function ToolShell({
   return (
     <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={ui.backToTools}>
+        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={backLabel ?? ui.backToTools}>
           <ArrowLeft className="size-4" />
           <span className="hidden sm:inline">{ui.back}</span>
         </Button>

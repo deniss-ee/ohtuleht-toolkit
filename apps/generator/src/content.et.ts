@@ -4,6 +4,7 @@ import type * as En from "./content.en";
 export const nav: En.NavItem[] = [
   { id: "home", label: "Avaleht", ready: true },
   { id: "content", label: "Sisuturundus", ready: true },
+  { id: "video", label: "Videoredaktor", ready: true },
   { id: "tools", label: "Tööriistad", ready: true },
   { id: "brand", label: "Brändiraamat", ready: true },
   { id: "guide", label: "Käsiraamat", ready: true, wip: true },
@@ -386,7 +387,6 @@ export const tools: typeof En.tools = {
     { id: "picture-converter", name: "Pildi lingi muundur", description: "Muuda CMS-i piltide linkide suuruse number bänneri suurusteks (54 ja 48).", tag: "54 ja 48", ready: true },
     { id: "email-signature", name: "E-posti allkiri", description: "Nimi, ametinimetus, telefon ja logo allkirjana Outlooki või mõne muu postiprogrammi jaoks.", tag: "Outlook", ready: true },
     { id: "utm-builder", name: "Jälgimislingid", description: "Lisa linkidele UTM-sildid, et statistika näitaks, kust iga külastus tuli.", tag: "UTM", ready: true },
-    { id: "video-subtitles", name: "Video subtiitrid", description: "Subtiitrid lühivideole ajateljel, alla laaditud väikese MP4-na, subtiitrid pildil.", tag: "MP4", ready: true },
     { id: "gift-card", name: "Kinkekaart", description: "A4 kinkekaart printimiseks ja 600x400 pilt e-kirja jaoks, mis tahes meie väljaande jaoks.", tag: "A4 + 600x400", ready: true },
   ],
 };
@@ -417,8 +417,8 @@ export const signature: typeof En.signature = {
 };
 
 export const videoSubs: typeof En.videoSubs = {
-  title: "Video subtiitrid",
-  subtitle: "Subtiitrid lühivideole, MP4-na",
+  title: "Videoredaktor",
+  subtitle: "Lõika, kadreeri ja lisa subtiitrid",
   intro: "Pane siia lühike video, lisa ajateljel subtiitrid ja laadi alla väike MP4, mille pildil on subtiitrid. Video jääb sinu arvutisse.",
   dropTitle: "Lohista üks või mitu videot siia",
   dropText: "või klõpsa ja vali (MP4, MOV või WebM). Mitu videot mängivad üksteise järel, pehme üleminekuga. Need jäävad sinu arvutisse, midagi ei laadita üles.",
@@ -1060,13 +1060,18 @@ export const home: typeof En.home = {
       ],
     },
     {
+      id: "video",
+      title: "Videoredaktor",
+      text: "",
+      items: [{ id: "video-editor", name: "Videoredaktor", text: "Lõika, kadreeri 9:16 jaoks ja lisa subtiitrid. Laadi alla MP4." }],
+    },
+    {
       id: "marketing",
       title: "Turunduse abilised",
       text: "Tekstide ja piltide linkide jaoks.",
       items: [
         { id: "article-scraper", name: "Artikli kopeerija", text: "Artikli pealkiri, juhttekst, link ja pildi link." },
         { id: "utm-builder", name: "Jälgimislingid", text: "UTM-sildid linkidele statistika jaoks." },
-        { id: "video-subtitles", name: "Video subtiitrid", text: "Subtiitrid lühivideole, väikese MP4-na." },
         { id: "gift-card", name: "Kinkekaart", text: "A4 kinkekaart ja e-kirja pilt mis tahes väljaande jaoks." },
         { id: "email-signature", name: "E-posti allkiri", text: "Sinu andmed ja logo allkirjana Outlooki jaoks." },
         { id: "picture-converter", name: "Pildi lingi muundur", text: "CMS-i piltide lingid bänneri suurusteks." },
