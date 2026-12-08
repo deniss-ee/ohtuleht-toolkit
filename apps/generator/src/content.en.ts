@@ -600,7 +600,6 @@ export const videoSubs = {
 export const giftCard = {
   title: "Gift card",
   subtitle: "A4 card for printing and a picture for e-mail",
-  intro: "Choose the title, write the header and the details. You get an A4 PDF for printing and a 600x400 picture for e-mail.",
   titleSection: "Title and header",
   titleHint: "The logo and the main colour come from the title.",
   titleLabel: "Title",
@@ -650,6 +649,7 @@ export const giftCard = {
   mailDone: (n: number, size: string) => (n === 1 ? `Picture downloaded (${size}).` : `${n} pictures downloaded as a zip (${size} together).`),
   failed: "Could not make the file. Try again.",
   note: "The PDF is A4 and in CMYK: black is pure black ink (0,0,0,100), greys are black ink only, white is no ink; the colours are converted from the screen colours with a simple formula, so exact brand colours should be checked with the print shop. The text is drawn as shapes: nothing to install, always the same letters, and it cannot be selected or searched.",
+  noteShort: "Check the exact colours with the print shop.",
 };
 
 export const utmTool = {
@@ -933,7 +933,6 @@ export const brandEye = {
 
 export const imageCropper = {
   title: "Image cropper",
-  intro: "Put a picture on a 1920x1080 canvas. Drag it to move it, then download.",
   dropTitle: "Drop a picture here",
   dropHint: "or click to choose one (JPG, PNG, WebP, GIF)",
   pasteHint: "You can also press Ctrl+V to paste a picture.",
@@ -968,7 +967,6 @@ export const imageCropper = {
 
 export const movieBanner = {
   title: "Movie banner",
-  intro: "A video on top of a background picture. You get two zips, one for each picture size the client sent.",
   previewTitle: "How it looks",
   previewEmpty: "Choose a background picture to see the banner.",
   previewScaled: (pct: number, size: string) => `Shown at ${pct}% to fit your screen. The real banner is ${size}.`,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronsUpDown, Download, FileText, Gift, Image, Loader2, Mail, Palette } from "lucide-react";
+import { ChevronsUpDown, Download, FileText, Gift, Image, Info, Loader2, Mail, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { layoutBack, layoutCard, type Drawing, type Fonts, type GiftCardSpec } from "@ohtuleht/templates";
 import { AutoColorField } from "@/components/editor/ColorField";
@@ -198,7 +198,6 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
       }
     >
       <div className="w-full space-y-4 px-3 pb-3 pt-3">
-        <p className="text-muted-foreground">{t.intro}</p>
         {/* v2: the card on the desk on the left, the form on the right, as in the editors; on a phone the form comes first */}
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="space-y-4 lg:col-start-2 lg:row-start-1">
@@ -260,7 +259,8 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
               <div className="space-y-3">
                 <SwitchRow id="gc-back" label={t.back} checked={form.back} onChange={(v) => set({ back: v })} />
                 <SwitchRow id="gc-sharp" label={t.sharp} checked={form.sharp} onChange={(v) => set({ sharp: v })} />
-                <p className="text-xs text-muted-foreground">{t.note}</p>
+                {/* the full print note (CMYK, text as shapes) is for the print shop: a tooltip, one short line on screen */}
+                <p className="flex cursor-help items-center gap-1.5 text-xs text-muted-foreground" title={t.note}><Info className="size-3.5 shrink-0" aria-hidden /> {t.noteShort}</p>
               </div>
             </Section>
           </div>
