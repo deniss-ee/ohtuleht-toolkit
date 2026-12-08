@@ -1,6 +1,6 @@
 # Design note: one draft model (refactor phase 2)
 
-Status: **order agreed (2026-12-08); questions 2 and 3 still open.** Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
+Status: **agreed (2026-12-08).** Pull requests 1 and 2 built. Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
 
 ## Today
 
@@ -29,7 +29,7 @@ interface FileEntry { name: string; bytes: Uint8Array; dataUrl: string; avg?: st
 interface Work<K extends Kind = Kind> {
   kind: K;
   config: Configs[K];                  // unchanged: exactly what goes into the zip
-  files: Record<string, FileEntry>;    // by file name; the config refers to the names
+  files: Record<string, FileEntry>;    // pictures, logos, videos (keys: see the mapping below)
   local?: { embedUrl?: string };       // settings that stay in the app and never go into the zip
 }
 ```
@@ -37,8 +37,8 @@ interface Work<K extends Kind = Kind> {
 - **`config` does not change.** It is what is written into `index.html`, so the banners stay byte-identical. The golden tests prove it.
 - **`local`** exists only for the header bar's `embedUrl`. Putting `embedUrl` into `config` would change the banners.
 - **How each kind maps:**
-  - `banner`: `headerFile`, `adFile`, `logoFile` and `articleFiles` all go into `files`, under the names the config already holds.
-  - `header`: `picture` and `logo` go into `files`; `embedUrl` goes into `local.embedUrl`.
+  - `banner`: the header picture, ad picture and logo go into `files` under `header`, `ad` and `logo`; article pictures under their file name (`pic-<id>.<ext>`). Role names, not file names, because a picture stays when its part is switched off (header back to colour, ad off), and switching back brings it back.
+  - `header`: `picture` and `logo` go into `files` under those names; `embedUrl` goes into `local.embedUrl`.
   - `slider`, `frames`, `responsive`: they already have this shape.
 
 ## 2. The format registry
@@ -94,5 +94,5 @@ Each pull request below is behaviour-preserving and passes `yarn verify`:
 ## Open questions
 
 1. ~~Is this order right?~~ **Yes** (2026-12-08): the registry first, the shape second.
-2. Saving in the browser: should videos stay a named exception ("videos are not kept", as today, through each format's `keep`)? The alternative is a general size rule ("files above 2 MB are not kept"). The size rule is simpler, but it could also drop a very large picture that is kept today.
-3. Step 2: should it be tested at `/v2/` first, before it is merged?
+2. ~~Saving in the browser~~ **Kept as today** (behaviour-preserving): videos stay a named exception ("videos are not kept", as today, through each format's `keep`)? The alternative is a general size rule ("files above 2 MB are not kept"). The size rule is simpler, but it could also drop a very large picture that is kept today.
+3. ~~Test step 2 at `/v2/` first?~~ **Yes** (2026-12-08).
