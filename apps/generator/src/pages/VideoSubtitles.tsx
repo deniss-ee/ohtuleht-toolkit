@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, UserPlus, Users, ChevronDown, Film, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, Keyboard, UserPlus, Users, ChevronDown, Film, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -844,7 +844,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               </div>
 
               {/* The subtitles */}
-              <Panel scroll className="order-3 xl:order-none xl:col-start-1 xl:row-start-1 xl:h-0 xl:min-h-full" title={t.listTitle} actions={
+              <Panel scroll className="order-3 xl:order-none xl:col-start-1 xl:row-start-1 xl:h-0 xl:min-h-full" step={vertical ? 3 : 2} title={t.listTitle} actions={
                 <>
                   <IconButton label={t.importSrt} onClick={() => srtInput.current?.click()}><FileUp className="size-4" /></IconButton>
                   <IconButton label={t.example} onClick={example}><FlaskConical className="size-4" /></IconButton>
@@ -912,12 +912,12 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <button type="button" aria-label={playing ? t.pause : t.play} title={playing ? t.pause : t.play} onClick={toggle} className="grid size-9 place-items-center rounded-full bg-foreground text-background transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                       {playing ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
                     </button>
-                    <span className="px-2 font-mono text-sm tabular-nums">{formatTime(time, true)} <span className="text-muted-foreground">/ {formatTime(duration, true)}</span></span>
+                    <span className="px-2 font-mono text-sm whitespace-nowrap tabular-nums">{formatTime(time, true)} <span className="text-muted-foreground">/ {formatTime(duration, true)}</span></span>
                     <span className="mx-1 h-5 w-px bg-foreground/10" aria-hidden />
-                    <IconButton label={t.splitHint} disabled={!under && !clipAt(clips, time)} onClick={split}><Scissors className="size-4" /></IconButton>
+                    <button type="button" title={!under && !clipAt(clips, time) ? t.splitWhy : t.splitHint} aria-disabled={!under && !clipAt(clips, time)} onClick={() => { if (under || clipAt(clips, time)) split(); }} className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent"><Scissors className="size-4" /><span className="hidden sm:inline">{t.split}</span></button>
                     <IconButton label={t.undo} onClick={undo}><Undo2 className="size-4" /></IconButton>
                     <IconButton label={t.redo} onClick={redo}><Redo2 className="size-4" /></IconButton>
-                    <IconButton label={t.centreHint} disabled={!selected || !!cues.find((q) => q.id === selected && isCaption(q))} onClick={() => selected && centre(selected)}><AlignHorizontalJustifyCenter className="size-4" /></IconButton>
+                    <IconButton label={t.centreHint} why={t.centreWhy} disabled={!selected || !!cues.find((q) => q.id === selected && isCaption(q))} onClick={() => selected && centre(selected)}><AlignHorizontalJustifyCenter className="size-4" /></IconButton>
                   </div>
                 </div>
               </div>
@@ -927,15 +927,16 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               <div className={`order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1 ${vertical ? "ol-scroll xl:h-0 xl:min-h-full xl:overflow-y-auto" : ""}`}>
                 {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
                     a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
-                <Panel title={t.formatTitle}>
+                <Panel step={1} title={t.formatTitle}>
                   <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
                   {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
                   {vertical && <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />}
                 </Panel>
                 {vertical && (
-                  <Panel title={t.whoTitle} actions={<IconButton label={t.exampleWho} onClick={exampleScript}><FlaskConical className="size-4" /></IconButton>}>
+                  <Panel step={2} title={t.whoTitle} actions={<IconButton label={t.exampleWho} onClick={exampleScript}><FlaskConical className="size-4" /></IconButton>}>
                     <p className="flex items-start gap-2 text-xs text-muted-foreground"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.whoIntro}</p>
                     <div className="space-y-1.5">
+                      {speakers.length === 0 && <p className="rounded-lg bg-foreground/[0.04] p-3 text-xs text-muted-foreground">{t.noPeople}</p>}
                       {speakers.map((sp) => (
                         <div key={sp.id} className={`space-y-1.5 rounded-lg p-2 ring-1 transition-colors ${nowWho?.id === sp.id ? "bg-foreground/[0.08] ring-foreground/60" : "bg-foreground/[0.04] ring-transparent"}`}>
                           <div className="flex items-center gap-1.5">
@@ -952,7 +953,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
                   </Panel>
                 )}
-                <Panel title={t.exportTitle}>
+                <Panel step={vertical ? 4 : 3} title={t.exportTitle}>
                   <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                   <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
@@ -1153,11 +1154,14 @@ function PosPicker({ label, value, onPick }: { label: string; value: number; onP
 // Studio parts: a panel without an outline (a soft shade tells it apart) and a small icon button with a tooltip.
 // `scroll`: the content scrolls inside the panel's padding (the panel keeps its round corners; the scrollbar's room is always
 // kept, so nothing moves when it appears).
-function Panel({ title, actions, className = "", scroll, children }: { title: string; actions?: React.ReactNode; className?: string; scroll?: boolean; children: React.ReactNode }) {
+function Panel({ step, title, actions, className = "", scroll, children }: { step?: number; title: string; actions?: React.ReactNode; className?: string; scroll?: boolean; children: React.ReactNode }) {
   return (
     <section className={`flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-4 ${className}`}>
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{title}</h2>
+        <h2 className="flex flex-1 items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          {step !== undefined && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground/10 text-[11px] font-semibold tracking-normal text-foreground">{step}</span>}
+          {title}
+        </h2>
         {actions}
       </div>
       <div className={scroll ? "ol-scroll -mx-2 -my-1.5 min-h-0 flex-1 space-y-3 overflow-y-auto py-1.5 pr-0.5 pl-2" : "space-y-3"}>{children}</div>
@@ -1165,11 +1169,33 @@ function Panel({ title, actions, className = "", scroll, children }: { title: st
   );
 }
 
-function IconButton({ label, onClick, disabled, className = "", children }: { label: string; onClick: () => void; disabled?: boolean; className?: string; children: React.ReactNode }) {
+// A disabled one stays hoverable (aria-disabled, not disabled), so its tooltip can say why it cannot be used now (`why`).
+function IconButton({ label, why, onClick, disabled, className = "", children }: { label: string; why?: string; onClick: () => void; disabled?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={`grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35 ${className}`}>
+    <button type="button" aria-label={label} title={disabled && why ? why : label} aria-disabled={disabled || undefined} onClick={() => { if (!disabled) onClick(); }} className={`grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent ${className}`}>
       {children}
     </button>
+  );
+}
+
+// The keyboard keys, as a short list behind one button (instead of a long line of small text).
+function KeysButton() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"><Keyboard className="size-4" /> {t.keys}</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-sm">
+          {t.keyList.map(([k, what]) => (
+            <div key={k} className="contents">
+              <dt><kbd className="rounded bg-foreground/10 px-1.5 py-0.5 font-mono text-xs">{k}</kbd></dt>
+              <dd className="text-muted-foreground">{what}</dd>
+            </div>
+          ))}
+        </dl>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -1479,13 +1505,13 @@ function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerson, onPa
       <div className="mb-1 flex items-center gap-1">
         <span className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
         {/* the keys, in the free space of the header, so they need no line of their own */}
-        <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
-        <span className="flex-1 lg:hidden" />
-        <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
+        <KeysButton />
+        <span className="flex-1" />
+        <IconButton label={t.zoomOut} why={t.zoomOutWhy} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
         <button type="button" title={t.zoomFit} onClick={fit} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
           {Math.round(zoom * 100)}%
         </button>
-        <IconButton label={t.zoomIn} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
+        <IconButton label={t.zoomIn} why={t.zoomInWhy} disabled={zoom >= 12} onClick={() => setZoom((z) => Math.min(12, z * 1.5))}><Plus className="size-4" /></IconButton>
       </div>
       <div ref={box} className="ol-scroll relative overflow-auto rounded-xl bg-foreground/[0.03]" style={{ height: HEAD_H + ROWS_SHOWN * LANE_H + 6 }}>
         <div className="relative select-none touch-none" style={{ width, height: Math.max(HEAD_H + ROWS_SHOWN * LANE_H + 6, HEAD_H + rows * LANE_H + 6) }} onPointerDown={(e) => { if (e.button === 0) scrub(e); }} onDoubleClick={(e) => onAdd(at(e.clientX))}>
