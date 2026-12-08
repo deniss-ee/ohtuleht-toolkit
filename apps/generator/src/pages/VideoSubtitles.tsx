@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { AlignHorizontalJustifyCenter, Clock, ListChecks, UserPlus, Users, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
+import { AlignHorizontalJustifyCenter, UserPlus, Users, ChevronDown, Crop, Film, Move, RectangleHorizontal, RectangleVertical, Captions, ZoomIn, ZoomOut, ChevronUp, Download, FileText, FileUp, FlaskConical, Loader2, Minus, Pause, Play, Plus, Redo2, Scissors, Trash2, Undo2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { cleanShot, clampZoom, cutAt, parseRows, type Row, POSITIONS, shotsFromScript, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
+import { cleanShot, clampZoom, cutAt, MIN_SHOT, POSITIONS, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, windowShare, type Pos, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -38,10 +38,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
   // "Who speaks when": the people (each with one of the five positions), the lines "time who", and the name-card switch
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
-  const [rows, setRows] = useState<Row[]>([]);
   const [nameCards, setNameCards] = useState(false);
-  const [scriptMsg, setScriptMsg] = useState<string[]>([]);
-  const [scriptRows, setScriptRows] = useState<Set<number>>(new Set());
   const [shots, setShots] = useState<Shot[]>(() => startShots(newId()));
   const shotsRef = useRef<Shot[]>(shots);
   shotsRef.current = shots;
@@ -174,10 +171,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       setVertical(r?.vertical ?? false);
       setGlide(r?.glide ?? false);
       setSpeakers(r?.speakers ?? []);
-      setRows(r?.rows ?? []);
       setNameCards(r?.nameCards ?? false);
-      setScriptMsg([]);
-      setScriptRows(new Set());
       setShots(r?.shots?.length ? r.shots.map(cleanShot) : startShots(newId()));
       setSelected(null);
       setTime(0);
@@ -324,8 +318,8 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
 
   // Keep the subtitles and the look of this video in the browser while working.
   useEffect(() => {
-    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, rows, nameCards } });
-  }, [file, cues, look, vertical, glide, shots, speakers, rows, nameCards]);
+    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, nameCards } });
+  }, [file, cues, look, vertical, glide, shots, speakers, nameCards]);
 
   // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
   const lastSelected = useRef<string | null>(null);
@@ -348,7 +342,12 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return f.length === s.length ? s : f;
     });
   }, [duration]);
-  const setPos = (patch: Partial<Pos>, at = timeRef.current) => setShots((s) => setPosition(s, at, patch));
+  // A move by hand: the cut no longer follows a person.
+  const setPos = (patch: Partial<Pos>, at = timeRef.current) =>
+    setShots((s) => {
+      const i = shotIndexAt(s, at);
+      return setPosition(s, at, patch).map((q, k) => (k === i && patch.x !== undefined ? { ...q, who: undefined } : q));
+    });
   const curPos = posOf(shots[shotI] ?? { id: "", at: 0, x: 0.5 });
   const cutHere = () => {
     const next = cutAt(shots, time, duration, newId);
@@ -359,46 +358,57 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     remember();
     setShots(next);
   };
-  // The list "time who" becomes the cuts (replacing the ones there), and, when asked, a name card where each person first speaks.
-  const applyScript = (list = rows, people = speakers, withCards = nameCards) => {
-    const res = parseRows(list, people, duration);
-    const e = t.scriptErrors;
-    setScriptRows(new Set(res.errors.map((er) => er.line)));
-    setScriptMsg(res.errors.map((er) => (er.code === "who" ? e.who(er.line, er.who ?? "") : e[er.code](er.line))));
-    if (!res.items.length) return;
+  // "Mari speaks now": from the playhead on, the picture shows where Mari stands (a new cut starts here unless this cut starts here).
+  const speakNow = (personId: string) => {
+    const sp = speakers.find((q) => q.id === personId);
+    const cur = shots[shotI];
+    if (!sp || !cur) return;
+    const cut = cutAt(shots, time, duration, newId);
+    const target = cut ? cut.find((q) => Math.abs(q.at - time) < 1e-6 && !shots.some((o) => o.id === q.id))?.id : time - cur.at < MIN_SHOT ? cur.id : undefined;
+    if (!target) {
+      toast(t.cutTooNear);
+      return;
+    }
     remember();
-    setShots(shotsFromScript(res.items, newId));
+    setShots((cut ?? shots).map((q) => (q.id === target ? { ...q, x: sp.x, who: sp.id } : q)));
+  };
+  const setPerson = (id: string, patch: Partial<Speaker>) => {
+    setSpeakers((ss) => ss.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+    if (patch.x !== undefined) setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
+  };
+  const removePerson = (id: string) => {
+    setSpeakers((ss) => ss.filter((q) => q.id !== id));
+    setShots((ss) => ss.map((q) => (q.who === id ? { ...q, who: undefined } : q)));
+  };
+  // Name cards follow the cuts: one where each person first speaks (3 s), when the switch is on. Cards made by hand stay.
+  useEffect(() => {
     setCues((cs) => {
       const rest = cs.filter((c) => !c.auto);
-      if (!withCards) return rest;
+      if (!nameCards) return rest.length === cs.length ? cs : rest;
       const seen = new Set<string>();
       const cards: Cue[] = [];
-      res.items.forEach((it, i) => {
-        if (!it.speaker || seen.has(it.speaker)) return;
-        seen.add(it.speaker);
-        const start = i === 0 ? 0 : it.at;
-        const end = Math.min(start + 3, res.items[i + 1]?.at ?? duration, duration);
-        cards.push({ ...newCue(start, Math.max(end, start + 0.5)), name: it.speaker, auto: true });
+      shots.forEach((q, i) => {
+        const name = q.who ? speakers.find((p) => p.id === q.who)?.name.trim() : "";
+        if (!q.who || !name || seen.has(q.who)) return;
+        seen.add(q.who);
+        const end = Math.min(q.at + 3, shots[i + 1]?.at ?? duration, duration);
+        cards.push({ ...newCue(q.at, Math.max(end, q.at + 0.5)), name, auto: true });
       });
       return [...rest, ...cards];
     });
-    toast.success(t.scriptDone(res.items.length));
-  };
-  // An example that shows how it works: two people, one on each side, talking in turn over the length of this video, with their
-  // name cards; the cuts are made at once (undo takes them back).
+  }, [shots, speakers, nameCards, duration]);
+  // An example that shows how it works: two people, one on each side, talking in turn over the length of this video.
   const exampleScript = () => {
     if (duration < 3) {
       toast(t.exampleShort);
       return;
     }
     const people: Speaker[] = [{ id: newId(), name: t.examplePeople[0]!, x: 0 }, { id: newId(), name: t.examplePeople[1]!, x: 1 }];
-    const at = [0, 0.3, 0.55, 0.8].map((f) => Math.round(duration * f)).filter((s, i, a) => i === 0 || s > a[i - 1]!);
-    const who = [`p:${people[0]!.id}`, `p:${people[1]!.id}`, `p:${people[0]!.id}`, "x:0.5"];
-    const list: Row[] = at.map((s, i) => ({ id: newId(), time: formatTime(s), who: who[i]! }));
+    const at = [0, 0.3, 0.55].map((f) => Math.round(duration * f)).filter((v, k, arr) => k === 0 || v > arr[k - 1]!);
+    remember();
     setSpeakers(people);
-    setRows(list);
     setNameCards(true);
-    applyScript(list, people, true);
+    setShots(at.map((v, k) => ({ id: newId(), at: v, x: people[k % 2]!.x, who: people[k % 2]!.id })));
   };
   const removeShot = () => {
     const s = shots[shotI];
@@ -795,7 +805,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
-                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} personName={(id) => speakers.find((q) => q.id === id)?.name.trim()} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -921,45 +931,26 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                         <div key={sp.id} className="space-y-1 rounded-lg bg-foreground/[0.04] p-2">
                           <div className="flex items-center gap-1">
                             <Label htmlFor={`who-${sp.id}`} className="sr-only">{t.personName}</Label>
-                            <Input id={`who-${sp.id}`} className="h-8" placeholder={t.personName} value={sp.name} onChange={(e) => setSpeakers((ss) => ss.map((q) => (q.id === sp.id ? { ...q, name: e.target.value } : q)))} />
-                            <IconButton label={t.removePerson} onClick={() => setSpeakers((ss) => ss.filter((q) => q.id !== sp.id))}><Trash2 className="size-4" /></IconButton>
+                            <Input id={`who-${sp.id}`} className="h-8" placeholder={t.personName} value={sp.name} onChange={(e) => setPerson(sp.id, { name: e.target.value })} />
+                            <IconButton label={t.removePerson} onClick={() => removePerson(sp.id)}><Trash2 className="size-4" /></IconButton>
                           </div>
-                          <PosPicker label={t.positionLabel} value={sp.x} onPick={(x) => setSpeakers((ss) => ss.map((q) => (q.id === sp.id ? { ...q, x } : q)))} />
+                          <PosPicker label={t.positionLabel} value={sp.x} onPick={(x) => setPerson(sp.id, { x })} />
                         </div>
                       ))}
                       <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setSpeakers((ss) => [...ss, { id: newId(), name: "", x: ss.length % 2 === 0 ? 0 : 1 }])}><UserPlus className="size-4" /> {t.addPerson}</Button>
                     </div>
-                    <div className="space-y-1.5">
-                      <p className="text-sm">{t.rowsLabel}</p>
-                      {rows.map((r, i) => (
-                        <div key={r.id} className="flex items-center gap-1">
-                          <Label htmlFor={`row-time-${r.id}`} className="sr-only">{t.rowTime}</Label>
-                          <Input id={`row-time-${r.id}`} className="h-8 w-[4.5rem] shrink-0 px-2 font-mono" placeholder="0:00" inputMode="text" aria-invalid={scriptRows.has(i + 1) ? true : undefined} value={r.time} onChange={(e) => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, time: e.target.value } : q)))} />
-                          <IconButton label={t.useNow} onClick={() => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, time: formatTime(time) } : q)))}><Clock className="size-4" /></IconButton>
-                          <Label htmlFor={`row-who-${r.id}`} className="sr-only">{t.rowWho}</Label>
-                          <select id={`row-who-${r.id}`} className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-sm aria-invalid:border-destructive" aria-invalid={scriptRows.has(i + 1) ? true : undefined} value={r.who} onChange={(e) => setRows((rs) => rs.map((q) => (q.id === r.id ? { ...q, who: e.target.value } : q)))}>
-                            <option value="">{t.chooseWho}</option>
-                            {speakers.some((s) => s.name.trim()) && (
-                              <optgroup label={t.peopleGroup}>
-                                {speakers.filter((s) => s.name.trim()).map((s) => (<option key={s.id} value={`p:${s.id}`}>{s.name.trim()}</option>))}
-                              </optgroup>
-                            )}
-                            <optgroup label={t.positionGroup}>
-                              {POSITIONS.map((p, k) => (<option key={p} value={`x:${p}`}>{t.positions[k]}</option>))}
-                            </optgroup>
-                          </select>
-                          <IconButton label={t.removeRow} onClick={() => setRows((rs) => rs.filter((q) => q.id !== r.id))}><Trash2 className="size-4" /></IconButton>
+                    {speakers.some((sp) => sp.name.trim()) && (
+                      <div className="space-y-1.5">
+                        <p className="text-sm">{t.speakLabel}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {speakers.filter((sp) => sp.name.trim()).map((sp) => (
+                            <Button key={sp.id} variant="outline" size="sm" aria-pressed={shots[shotI]?.who === sp.id} className={shots[shotI]?.who === sp.id ? "border-foreground bg-foreground/10" : ""} onClick={() => speakNow(sp.id)}>{sp.name.trim()}</Button>
+                          ))}
                         </div>
-                      ))}
-                      <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setRows((rs) => [...rs, { id: newId(), time: rs.length ? formatTime(time) : "0:00", who: "" }])}><Plus className="size-4" /> {t.addRow}</Button>
-                    </div>
-                    <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
-                    <Button variant="secondary" className="w-full gap-2" onClick={() => applyScript()}><ListChecks className="size-4" /> {t.makeCuts}</Button>
-                    {scriptMsg.length > 0 && (
-                      <ul className="space-y-0.5 text-xs text-destructive">
-                        {scriptMsg.map((m) => (<li key={m}>{m}</li>))}
-                      </ul>
+                        <p className="text-xs text-muted-foreground">{t.speakHint}</p>
+                      </div>
                     )}
+                    <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
                   </Panel>
                 )}
                 <Panel title={t.exportTitle}>
@@ -1175,7 +1166,7 @@ const ROWS_SHOWN = 7;
 
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
-function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; onCut: () => void; onRemoveCut: () => void; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, personName, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; onCut: () => void; onRemoveCut: () => void; personName: (id: string) => string | undefined; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
   // Row 0: the clips; row 1: the plain subtitles; then one row per card, in the order they were made.
   const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
   // With the vertical reframe there is a row for the cuts right under the clips.
@@ -1461,7 +1452,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration
                 className={`absolute flex h-[22px] items-center overflow-hidden rounded-md px-2 text-[11px] font-medium ${selected === s.id ? "ring-2 ring-foreground" : "ring-1 ring-card"} ${i === shotIndexAt(shots, time) ? "bg-primary text-primary-foreground" : "bg-foreground/25 text-foreground hover:bg-foreground/30"}`}
                 style={{ top: HEAD_H + LANE_H, left: s.at * pps, width: Math.max(8, len * pps - 1) }}
               >
-                <span className="pointer-events-none truncate">{t.partShort(i + 1)}</span>
+                <span className="pointer-events-none truncate">{(s.who && personName(s.who)) || t.partShort(i + 1)}</span>
                 {/* a tiny picture of the frame: the light box is the window that shows (no numbers: it is not a share of the timeline) */}
                 <span aria-hidden className="pointer-events-none relative ml-auto h-2.5 w-9 shrink-0 rounded-[3px] bg-black/35">
                   <span className="absolute rounded-[3px] bg-white" style={{ width: `${windowOf(s).w * 100}%`, height: `${windowOf(s).h * 100}%`, left: `${posOf(s).x * (1 - windowOf(s).w) * 100}%`, top: `${posOf(s).y * (1 - windowOf(s).h) * 100}%` }} />
@@ -1528,7 +1519,7 @@ type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[] };
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
-type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; rows?: Row[]; nameCards?: boolean };
+type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; nameCards?: boolean };
 const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
 function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
   try {
