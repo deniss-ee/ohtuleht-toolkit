@@ -137,7 +137,7 @@ export function parseTime(s: string): number | null {
 
 export interface ScriptError {
   line: number; // 1-based
-  code: "time" | "who" | "late" | "close";
+  code: "time" | "who" | "nowho" | "late" | "close";
   who?: string;
 }
 // One cut from the list: when it starts, where the picture is, and (when the line named a person) who.
@@ -186,4 +186,37 @@ export function parseScript(text: string, speakers: Speaker[], duration: number)
 // The cuts of a list: the first cut starts at 0 (what comes before the first line looks like the first line).
 export function shotsFromScript(items: ScriptItem[], newId: () => string): Shot[] {
   return items.map((it, i) => ({ id: newId(), at: i === 0 ? 0 : it.at, x: it.x }));
+}
+
+// ---- the same, from rows (a time field and a choice of who) ----
+export interface Row {
+  id: string;
+  time: string; // as typed: 0:12, 1:05 ...
+  who: string; // "p:<person id>", "x:<position 0..1>" or "" (not chosen yet)
+}
+const POSITION_WORD = ["left", "centre-left", "centre", "centre-right", "right"];
+
+// Rows become cuts. Empty rows are skipped, a row with a time but nobody chosen is reported (line = the row's number).
+export function parseRows(rows: Row[], speakers: Speaker[], duration: number): { items: ScriptItem[]; errors: ScriptError[] } {
+  const errors: ScriptError[] = [];
+  // People are told apart by their id, not their name (two people may share a name)
+  const people = speakers.filter((s) => s.name.trim() !== "").map((s) => ({ ...s, name: s.id }));
+  const lines = rows.map((r, i) => {
+    const time = r.time.trim();
+    if (!time && !r.who) return "";
+    let who = "";
+    if (r.who.startsWith("p:")) who = people.find((s) => s.id === r.who.slice(2))?.id ?? "";
+    else if (r.who.startsWith("x:")) who = POSITION_WORD[POSITIONS.findIndex((p) => Math.abs(p - Number(r.who.slice(2))) < 0.01)] ?? "";
+    if (!who) {
+      errors.push({ line: i + 1, code: "nowho" });
+      return "";
+    }
+    return `${time || "?"} ${who}`;
+  });
+  const res = parseScript(lines.join("\n"), people, duration);
+  const nameOf = new Map(speakers.map((s) => [s.id, s.name.trim()]));
+  return {
+    items: res.items.map((it) => ({ ...it, speaker: it.speaker ? nameOf.get(it.speaker) : undefined })),
+    errors: [...errors, ...res.errors].sort((a, b) => a.line - b.line),
+  };
 }
