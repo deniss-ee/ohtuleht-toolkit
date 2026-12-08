@@ -768,7 +768,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
       readyText={t.readyText}
       doneText={t.doneText}
       busy={progress !== null}
-      extra={info ? <Button variant="outline" size="sm" className="gap-2" title={t.addVideosHint} onClick={() => fileInput.current?.click()}><Plus className="size-4" /> {t.addVideos}</Button> : undefined}
+      actions={info ? <Button variant="outline" size="sm" className="gap-2" title={t.addVideosHint} onClick={() => fileInput.current?.click()}><Plus className="size-4" /> {t.addVideos}</Button> : undefined}
       onDownload={() => void saveMp4()}
       onBack={onBack}
       backLabel={ui.back}

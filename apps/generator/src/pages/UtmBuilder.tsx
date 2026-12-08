@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { utmTool as t } from "@/content";
 import { copyText } from "@/lib/clipboard";
 import { emptyUtm, MEDIUMS, tidy, utmMissing, withUtm, type Utm } from "@/lib/utm";
+import { Hint } from "@/components/editor/Hint";
 
 const KEY = "ol-utm";
 const load = (): Utm => {
@@ -81,9 +82,8 @@ export function UtmBuilder({ onBack }: { onBack: () => void }) {
           <div key={f.id} className="space-y-1">
             <Label htmlFor={`utm-${f.id}`}>
               {t.fields[f.id]} {f.id !== "content" && f.id !== "term" && <span className="text-muted-foreground">({t.required})</span>}
-            </Label>
+             <Hint text={t.hints[f.id]} /></Label>
             <Input id={`utm-${f.id}`} list={f.list ? "utm-mediums" : undefined} value={utm[f.id]} placeholder={t.placeholders[f.id]} onChange={(e) => set({ [f.id]: e.target.value })} />
-            <p className="text-xs text-muted-foreground">{t.hints[f.id]}</p>
           </div>
         ))}
         <datalist id="utm-mediums">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Clapperboard, Video, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, Clapperboard, Video, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
 import { ContinueCard } from "@/components/editor/ContinueCard";
 import { OpenZipCard } from "@/components/editor/OpenZipCard";
 import { BannerPicture, PictureTile } from "@/components/editor/BannerPicture";
@@ -138,11 +138,13 @@ export function Home({ saved, onContinue, onDiscard, onGo, onUpload }: { saved: 
         </div>
       )}
 
-      <section aria-labelledby="home-tips" className="rounded-xl bg-card p-5 shadow-panel ring-1 ring-foreground/[0.07]">
-        <h2 id="home-tips" className="mb-3 flex items-center gap-2 font-semibold">
+      {/* Folded: tips are for whoever looks for them, not on the way of everybody (docs/SIMPLIFY.md) */}
+      <details className="group rounded-xl bg-card p-5 shadow-panel ring-1 ring-foreground/[0.07]">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
           <Lightbulb className="size-4 text-muted-foreground" aria-hidden /> {t.tipsTitle}
-        </h2>
-        <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+        </summary>
+        <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {t.tips.map((tip) => (
             <li key={tip} className="flex gap-2">
               <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -150,7 +152,7 @@ export function Home({ saved, onContinue, onDiscard, onGo, onUpload }: { saved: 
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     </div>
   );
 }

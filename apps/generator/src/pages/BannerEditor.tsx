@@ -28,6 +28,7 @@ import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fi
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 100;
 
@@ -234,9 +235,9 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
         </HoverPill>
         
         <FullPreview build={(theme) => renderPreview(draft, theme, 0)} width={FORMATS[c.format].width} height={FORMATS[c.format].height} themes />
-        <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
+        <Button variant="ghost" size="sm" className="gap-2" disabled={working !== null} onClick={loadExample}>
           {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
-          <span className="hidden md:inline">{t.loadExample}</span>
+          <span>{t.loadExample}</span>
         </Button>
         <Toggles />
           </BarMore>
@@ -270,18 +271,15 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               <div data-quick-hidden={quick || undefined} data-tab-panel="campaign" className={quick ? "hidden" : `${tab === "campaign" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
               <Section title={t.campaignTitle} icon={Megaphone} tone="red">
                 <div className="space-y-1.5">
-                  <Label htmlFor="campaign">{t.campaignName}</Label>
+                  <Label htmlFor="campaign">{t.campaignName} <Hint text={t.campaignHint} /></Label>
                   <Input id="campaign" value={c.campaign} onChange={(e) => set({ campaign: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.campaignHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="badge">{t.badge}</Label>
+                  <Label htmlFor="badge">{t.badge} <Hint text={t.badgeHint} /></Label>
                   <Input id="badge" value={c.badge} onChange={(e) => set({ badge: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.badgeHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <ColorField label={t.mainColor} value={c.primary} onChange={(primary) => set({ primary })} />
-                  <p className="text-xs text-muted-foreground">{t.mainColorHint}</p>
+                  <ColorField label={t.mainColor} hint={t.mainColorHint} value={c.primary} onChange={(primary) => set({ primary })} />
                 </div>
               </Section>
               </div>
@@ -315,13 +313,12 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <div className="flex items-start gap-3">
                     <Checkbox id="header-text-in-picture" className="mt-0.5" checked={c.header.textInPicture} onCheckedChange={(v) => set({ header: { ...c.header, textInPicture: v === true } })} />
                     <div className="space-y-0.5">
-                      <Label htmlFor="header-text-in-picture">{t.headerTextInPicture}</Label>
-                      <p className="text-xs text-muted-foreground">{t.headerTextInPictureHint}</p>
+                      <Label htmlFor="header-text-in-picture">{t.headerTextInPicture} <Hint text={t.headerTextInPictureHint} /></Label>
                     </div>
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="header-logo-choose">{t.headerLogoTitle}</Label>
+                  <Label htmlFor="header-logo-choose">{t.headerLogoTitle} <Hint text={t.headerLogoHint} /></Label>
                   <input ref={logoInput} type="file" className="sr-only" aria-label={t.headerLogoTitle} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => { void onLogoFile(e.target.files?.[0]); e.target.value = ""; }} />
                   <div className="flex flex-wrap items-center gap-2">
                     {draft.logoFile && c.headerLogo && (
@@ -338,12 +335,10 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                       </Button>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.headerLogoHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="header-href">{t.headerLink}</Label>
+                  <Label htmlFor="header-href">{t.headerLink} <Hint text={t.headerLinkHint} /></Label>
                   <Input id="header-href" placeholder="https://" value={c.header.href} onChange={(e) => set({ header: { ...c.header, href: e.target.value } })} />
-                  <p className="text-xs text-muted-foreground">{t.headerLinkHint}</p>
                 </div>
               </Section>
               {c.format === "articles-1250x400" && (
@@ -364,9 +359,8 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                           </p>
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="ad-href">{t.adLink}</Label>
+                          <Label htmlFor="ad-href">{t.adLink} <Hint text={t.adLinkHint} /></Label>
                           <Input id="ad-href" placeholder="https://" value={c.ad.href} onChange={(e) => set({ ad: { ...c.ad!, href: e.target.value } })} />
-                          <p className="text-xs text-muted-foreground">{t.adLinkHint}</p>
                         </div>
                       </>
                     )}

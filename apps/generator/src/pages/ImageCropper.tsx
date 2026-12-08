@@ -11,6 +11,7 @@ import { imageCropper as t, ui } from "@/content";
 import { canMove, CANVAS_H, CANVAS_W, clampOffset, draw, makeBlur, MAX_WIDTH, MAX_ZOOM, MIN_WIDTH, newCropState, type CropState, type FitMode } from "@/lib/cropper";
 import { formatSize, stampedName } from "@/lib/format";
 import { download } from "@/lib/zip";
+import { Hint } from "@/components/editor/Hint";
 
 const JPG_QUALITY = 0.95;
 
@@ -228,9 +229,8 @@ export function ImageCropper({ onBack }: { onBack: () => void }) {
               </div>
               {state.mode === "cover" && (
                 <div className="mt-3 space-y-1.5">
-                  <Label htmlFor="crop-zoom">{t.zoom}: {Math.round(state.zoom * 100)}%</Label>
+                  <Label htmlFor="crop-zoom">{t.zoom}: {Math.round(state.zoom * 100)}% <Hint text={t.zoomHint} /></Label>
                   <input id="crop-zoom" type="range" min={100} max={MAX_ZOOM * 100} step={5} value={Math.round(state.zoom * 100)} onChange={(e) => update({ zoom: Number(e.target.value) / 100 })} className="w-full accent-primary" />
-                  <p className="text-xs text-muted-foreground">{t.zoomHint}</p>
                 </div>
               )}
               {state.mode === "custom" && (

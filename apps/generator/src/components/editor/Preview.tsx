@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Hint } from "@/components/editor/Hint";
 import { Bookmark, FlaskConical, Loader2, Pin, PinOff, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,7 +20,6 @@ function EmptyGuide({ onAddArticles, onTryExample, onOpenBookmark, working }: { 
     <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 p-4 text-center">
       <div>
         <h2 className="text-lg font-semibold">{t.emptyTitle}</h2>
-        <p className="text-sm text-muted-foreground">{t.emptyText}</p>
       </div>
       <ol className="space-y-2 text-left text-sm">
         {t.emptySteps.map((text, i) => (
@@ -92,14 +92,13 @@ export function Preview({
   return (
     <div className="space-y-2">
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-center gap-1">
           <span className="text-sm font-semibold">{t.previewTitle}</span>
-          {!empty && <span className="text-xs text-muted-foreground">{shownMobile ? t.previewMobile(shownW) : pct < 100 ? t.previewScaled(pct, FORMATS[draft.config.format].label) : t.previewFull(FORMATS[draft.config.format].label)}</span>}
+          {!empty && <Hint text={shownMobile ? t.previewMobile(shownW) : pct < 100 ? t.previewScaled(pct, FORMATS[draft.config.format].label) : t.previewFull(FORMATS[draft.config.format].label)} />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant={pinned ? "secondary" : "ghost"} size="sm" className="gap-1.5" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
+          <Button variant={pinned ? "secondary" : "ghost"} size="icon-sm" aria-pressed={pinned} aria-label={t.pin} title={t.pin} onClick={() => onPin(!pinned)}>
             {pinned ? <Pin className="size-4" /> : <PinOff className="size-4" />}
-            {t.pin}
           </Button>
           {mobile && (
             <Tabs value={String(phone)} onValueChange={(v) => setPhone(Number(v))}>

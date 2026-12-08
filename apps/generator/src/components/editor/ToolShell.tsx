@@ -22,6 +22,7 @@ export function ToolShell({
   readyText,
   doneText,
   extra,
+  actions,
   downloadLabel,
   moreDownloads,
   busy,
@@ -35,7 +36,8 @@ export function ToolShell({
   problems: ToolProblem[];
   readyText: string;
   doneText: string;
-  extra?: ReactNode; // more buttons, left of the theme switch
+  extra?: ReactNode; // extra tools, in the ⋯ menu
+  actions?: ReactNode; // a main action that stays in the bar (Add videos)
   downloadLabel: ReactNode;
   moreDownloads?: { key: string; label: ReactNode; onClick: () => void }[]; // other downloads of the same rank, shown right next to the main one
   busy?: boolean;
@@ -94,9 +96,10 @@ export function ToolShell({
               )
             }
           </HoverPill>
+          {actions}
           <BarMore>
             {extra}
-          <Toggles />
+            <Toggles />
           </BarMore>
           {/* Downloads of the same rank sit together and look the same */}
           <BarDownloads>

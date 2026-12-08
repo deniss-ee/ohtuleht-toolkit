@@ -19,6 +19,7 @@ import { DRAG_CLASSES, reorder, useDragSort } from "@/components/editor/useDragS
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { DESK_CLASS, DESK_STYLE, EDITOR_GRID, SettingsTabs, useSettingsTab } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 250; // a soft guide for what one viewer downloads
 const PREVIEW_WIDTHS = [320, 430, 540, 600, 700];
@@ -182,7 +183,7 @@ function VersionCard({ name, draft, dims, onChange, onDims, onTask }: { name: Ve
               <Button id={`rb-${name}-add`} variant="outline" className="gap-2" onClick={() => input.current?.click()}>
                 <Clapperboard className="size-4" /> {v.video ? t.changeVideo : t.chooseVideo}
               </Button>
-              <p className="text-xs text-muted-foreground">{t.videoNote}</p>
+              <Hint text={t.videoNote} />
             </div>
           ) : (
             <div className="space-y-2">
@@ -332,8 +333,8 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
             <Preview draft={draft} safe={safe} onSafe={setSafe} onTryExample={loadExample} working={working > 0} />
           </div>
           <div className="order-3 min-w-0 space-y-5 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1">
-            <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-              <ScanLine className="mt-0.5 size-4 shrink-0" aria-hidden /> {t.howItWorks}
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <ScanLine className="size-4 shrink-0" aria-hidden /> {t.howItWorksLabel} <Hint text={t.howItWorks} />
             </p>
             <Section title={t.nameTitle} description={t.nameHint} icon={Link2} tone="red">
               <div className="space-y-3">
@@ -342,9 +343,8 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
                   <Input id="campaign" value={c.campaign} placeholder={t.campaignPlaceholder} onChange={(ev) => set({ campaign: ev.target.value })} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="href">{t.link}</Label>
+                  <Label htmlFor="href">{t.link} <Hint text={t.linkHint} /></Label>
                   <Input id="href" type="url" placeholder="https://" value={c.href} onChange={(ev) => set({ href: ev.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.linkHint}</p>
                 </div>
               </div>
             </Section>
@@ -358,13 +358,12 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
               </div>
             ))}
             {multi && (
-              <Section title={t.timeTitle} description={t.timeHint} icon={Timer} tone="red">
+              <Section title={t.timeTitle} description={`${t.timeHint} ${t.fadeExplain}`} icon={Timer} tone="red">
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <Num id="hold" label={t.hold} value={seconds(c.holdMs)} min={0.3} step={0.1} onChange={(v) => set({ holdMs: toMs(v) })} />
-                    <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(v) })} hint={c.fadeMs > c.holdMs ? t.fadeTooLong : undefined} />
+                    <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(v) })} warn={c.fadeMs > c.holdMs ? t.fadeTooLong : undefined} />
                   </div>
-                  <p className="rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">{t.fadeExplain}</p>
                 </div>
               </Section>
             )}

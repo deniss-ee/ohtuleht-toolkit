@@ -2,18 +2,19 @@ import { useEffect, useId, useState } from "react";
 import { ColorPicker } from "@/components/editor/ColorPicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Hint } from "@/components/editor/Hint";
 import { editor as t } from "@/content";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // Colour picker plus a hex text box that stay in sync. Invalid hex is held back until fixed.
-export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
+export function ColorField({ label, value, onChange, hint }: { label: string; value: string; onChange: (hex: string) => void; hint?: string }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{label}{hint && <Hint text={hint} />}</Label>
       <div className="flex gap-2">
         <ColorPicker label={label} value={value} onChange={onChange} />
         <Input

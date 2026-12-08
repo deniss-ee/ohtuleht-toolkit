@@ -20,9 +20,9 @@ export function FullPreview({ build, width, height, themes }: { build: (theme: "
   const dark = theme === "dark";
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" title={ui.fullSize} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="sm" className="gap-2" title={ui.fullSize} onClick={() => setOpen(true)}>
         <Maximize2 className="size-4" />
-        <span className="hidden md:inline">{ui.fullSize}</span>
+        <span>{ui.fullSize}</span>
       </Button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label={ui.fullSize} className="fixed inset-0 z-[70] flex flex-col bg-black/85 backdrop-blur-sm animate-in fade-in-0 duration-150" onClick={() => setOpen(false)}>

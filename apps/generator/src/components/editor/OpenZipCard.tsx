@@ -29,10 +29,7 @@ export function OpenZipCard({ onUpload }: { onUpload: (file: File) => void }) {
       {/* Narrow place: stacked and centred like a drop area; wide: one row */}
       <div className="flex flex-col items-center gap-3 text-center @lg:flex-row @lg:text-left">
         <IconChip icon={FileUp} tone="yellow" />
-        <div className="min-w-0 flex-1">
-          <div className="font-medium">{t.uploadTitle}</div>
-          <div className="text-sm text-muted-foreground">{t.uploadText}</div>
-        </div>
+        <div className="min-w-0 flex-1 font-medium" title={t.uploadText}>{t.uploadTitle}</div>
         <Button variant="outline" onClick={() => input.current?.click()}>
           {t.uploadButton}
         </Button>
