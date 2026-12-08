@@ -1,6 +1,6 @@
 // Video editor: the vertical reframe (cuts with a crop position each).
 import { describe, expect, test } from "vitest";
-import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
+import { clampX, cutAt, fitShots, moveCut, parseScript, parseTime, positionAt, positionName, removeCut, setPosition, shotIndexAt, shotsFromScript, startShots, windowShare } from "@/lib/reframe";
 
 let n = 0;
 const id = () => `s${++n}`;
@@ -107,5 +107,53 @@ describe("the window", () => {
     expect(positionName(0.5, names)).toBe("Centre");
     expect(positionName(1, names)).toBe("Right");
     expect(positionName(0.35, names)).toBe("35 %");
+  });
+});
+
+describe("who speaks when", () => {
+  const people = [
+    { id: "a", name: "Mari", x: 0 },
+    { id: "b", name: "Jaan Tamm", x: 1 },
+  ];
+
+  test("times: minutes, hours, seconds, with a comma or a point", () => {
+    expect(parseTime("1:05")).toBe(65);
+    expect(parseTime("0:12.5")).toBe(12.5);
+    expect(parseTime("0:12,5")).toBe(12.5);
+    expect(parseTime("1:02:03")).toBe(3723);
+    expect(parseTime("75")).toBe(75);
+    expect(parseTime("1:75")).toBeNull();
+    expect(parseTime("abc")).toBeNull();
+  });
+
+  test("lines become cuts: a person of the list or a position word", () => {
+    const r = parseScript("0:00 Mari\n0:12 jaan  tamm\n0:30 centre-left\n0:40 5\n1:00 Keskel", people, 100);
+    expect(r.errors).toEqual([]);
+    expect(r.items.map((i) => [i.at, i.x, i.speaker])).toEqual([[0, 0, "Mari"], [12, 1, "Jaan Tamm"], [30, 0.25, undefined], [40, 1, undefined], [60, 0.5, undefined]]);
+  });
+
+  test("lines are put in time order; the first cut starts at 0 whatever the first time is", () => {
+    const r = parseScript("0:20 right\n0:05 left", [], 60);
+    expect(r.items.map((i) => i.at)).toEqual([5, 20]);
+    let n = 0;
+    const s = shotsFromScript(r.items, () => `s${++n}`);
+    expect(s.map((c) => [c.at, c.x])).toEqual([[0, 0], [20, 1]]);
+  });
+
+  test("blank lines and # comments are skipped; bad lines are reported with their number", () => {
+    const r = parseScript("# the interview\n\n0:00 Mari\nsoon Mari\n0:10 Peeter\n9:99 left\n0:50 right", people, 40);
+    expect(r.items.map((i) => i.at)).toEqual([0]);
+    expect(r.errors).toEqual([
+      { line: 4, code: "time" },
+      { line: 5, code: "who", who: "Peeter" },
+      { line: 6, code: "time" },
+      { line: 7, code: "late" },
+    ]);
+  });
+
+  test("a line too near the one before is dropped and reported", () => {
+    const r = parseScript("0:10 left\n0:10.1 right\n0:20 right", [], 60);
+    expect(r.items.map((i) => i.at)).toEqual([10, 20]);
+    expect(r.errors).toEqual([{ line: 2, code: "close" }]);
   });
 });

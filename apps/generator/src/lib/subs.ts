@@ -19,6 +19,8 @@ export interface Cue {
   width?: number; // its own width of the title bar and the text box, in design pixels (1080 px short side); not set: 640
   // "caption": a plain subtitle (what people say, white on a dark box at the bottom, only `text` is used); not set: a design card.
   kind?: "caption";
+  // Made by "Who speaks when" (a name card): made again, not duplicated, the next time the list is applied.
+  auto?: boolean;
 }
 
 export const isCaption = (c: Cue) => c.kind === "caption";

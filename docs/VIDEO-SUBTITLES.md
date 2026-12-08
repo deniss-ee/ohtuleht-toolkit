@@ -39,6 +39,18 @@ Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the 
 - The format is offered for every video. A video that is already 9:16 has nothing to cut off until it is zoomed (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
 - The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
+### Who speaks when (the cuts from a list)
+
+Most of the work is writing down who is in the picture when, not dragging windows. In the **Who speaks when** panel (vertical format):
+
+1. **Add person** for each speaker: a name and one of the **five positions** (left, centre-left, centre, centre-right, right; five small buttons, each showing where the window stands). The same five buttons set the position of the cut under the playhead in the Framing panel.
+2. Write the lines, one per change: the **time**, then **who**. Times are `1:05`, `0:12.5`, `1:02:03` or plain seconds. *Who* is a person of the list (any capitals), or a position word: `left`, `centre-left`, `centre`, `centre-right`, `right` (also `1` to `5`, and Estonian `vasak`, `keskelt vasakul`, `keskel`, `keskelt paremal`, `parem`). Lines starting with `#` are notes. Example: `0:00 Mari`, `0:12 Jaan`, `0:30 right`.
+3. **Make the cuts** replaces the cuts (zoom goes back to 100 %; Undo takes it back). The first cut starts at 0 whatever the first time is. A line that cannot be used is listed under the button with its number (unreadable time, unknown name, after the end of the video, less than 0.3 s after the line before); the other lines are used.
+4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, at the first line of each person. Cards made this way are replaced, not repeated, the next time the cuts are made; cards you made by hand are never touched.
+5. The flask button (**Try an example**) fills in two people, lines spread over the length of this video, the name cards, and makes the cuts at once.
+
+The people, the lines and the switch are kept in the browser with the cuts. The code is `parseScript` in `lib/reframe.ts`. Automatic transcription (speech to text) is not part of this: it needs a speech model in the browser (a 40 to 150 MB download) or a paid service.
+
 ## Subtitles and cards
 
 Two kinds of text, in two tabs of the list on the left:
