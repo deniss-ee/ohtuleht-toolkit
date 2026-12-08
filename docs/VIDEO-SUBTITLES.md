@@ -24,16 +24,19 @@ The preview draws the clips on one canvas with its own clock; every clip has a h
 
 ## Vertical 9:16 from a horizontal video
 
-Export panel, **Format**, **Vertical 9:16** (offered when the video is not already 9:16). The picture becomes 1080x1920: the video fills the height and is cut at the sides, so a 1920x1080 video shows about a third of its width. Subtitles, cards and the Õ mark are placed for the vertical frame (the safe zone, the usual place).
+Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the video fills the height and is cut at the sides, so a 1920x1080 video shows about a third of its width. Subtitles, cards and the Õ mark are placed for the vertical frame (the safe zone, the usual place).
 
 **Which part shows** is chosen per cut (code: `lib/reframe.ts`):
 
 - The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: 0 is the left edge of the picture, 0.5 the middle, 1 the right edge.
-- **Cut here** starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
+- **Cut here** (in the Framing panel and in the timeline header) starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
 - The position of the cut under the playhead is set in three ways: drag the white **window** on the small picture of the whole frame (Framing panel), **drag the video** itself sideways (a press without a drag still plays and pauses), or press **Left / Centre / Right**.
 - **Move smoothly between parts** (off by default): the first 0.4 s of a cut glide from the position before it. Off, the picture jumps at the cut, as when switching between two speakers.
 - The cuts, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
 - The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way.
+- The cuts on the **Framing** row are named Part 1, Part 2 ... with a tiny picture of the frame: the light box shows where the window is. No numbers: a percentage would be mistaken for a share of the timeline.
+- The format is offered for every video. A video that is already 9:16 has nothing to cut off (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
+- The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
 
 ## Subtitles and cards
 

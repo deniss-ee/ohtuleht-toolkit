@@ -492,6 +492,8 @@ export const videoSubs: typeof En.videoSubs = {
   removeCut: "Eemalda see lõige",
   cutTooNear: "Liiga lähedal teisele lõikele või lõpule.",
   partOf: (i: number, n: number) => `Osa ${i} / ${n}`,
+  partShort: (i: number) => `Osa ${i}`,
+  alreadyVertical: "See video on juba 9:16, seega külgedelt midagi ära ei lõigata.",
   glide: "Liigu osade vahel sujuvalt",
   framingRow: "Kadreerimine",
   shotHint: "Vajuta, et näha; lohista vasakut serva, et lõiget liigutada.",

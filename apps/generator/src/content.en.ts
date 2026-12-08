@@ -526,6 +526,8 @@ export const videoSubs = {
   removeCut: "Remove this cut",
   cutTooNear: "Too close to another cut or to the end.",
   partOf: (i: number, n: number) => `Part ${i} of ${n}`,
+  partShort: (i: number) => `Part ${i}`,
+  alreadyVertical: "This video is already 9:16, so nothing is cut off at the sides.",
   glide: "Move smoothly between parts",
   framingRow: "Framing",
   shotHint: "Press to show it, drag its left edge to move the cut.",

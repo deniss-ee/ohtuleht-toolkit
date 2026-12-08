@@ -17,7 +17,7 @@ import { caretAt, cardHasText, cueLabel, isCaption, lookFor, newCaption, newId, 
 const exporter = () => import("@/lib/subsExport");
 const clipsExporter = () => import("@/lib/clipsExport");
 import { activeAt, appendAt, fadesOf, clipAt, clipEnd, clipLen, drawCover, FADE, joinPeaks, MIN_CLIP, splitClip, totalDuration, type Clip } from "@/lib/clips";
-import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, visibleShare, type Shot } from "@/lib/reframe";
+import { clampX, cutAt, fitShots, moveCut, positionAt, removeCut, setPosition, shotEnd, shotIndexAt, startShots, VERTICAL, visibleShare, type Shot } from "@/lib/reframe";
 import { download } from "@/lib/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 
@@ -700,7 +700,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
             <div className="grid items-start gap-3 xl:grid-cols-[360px_minmax(0,1fr)_300px] 2xl:grid-cols-[400px_minmax(0,1fr)_340px]">
               {/* The timeline: right under the video; on wide screens under the video and the settings (the list runs down the left) */}
               <div className="order-2 min-w-0 xl:order-none xl:col-span-3 xl:col-start-1 xl:row-start-2">
-                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => setSelected(id)} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -783,17 +783,18 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
               </div>
 
               {/* Look and export */}
-              <div className="order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1">
-                {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows) */}
-                {baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) > 0.01 && (
-                  <Panel title={t.formatTitle}>
-                    <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id] }))} onChange={(v) => setVertical(v === "vertical")} />
-                  </Panel>
-                )}
+              {/* In the vertical format the panels are taller than the video: this column then scrolls inside the video's height, so the timeline never moves down. */}
+              <div className={`order-4 min-w-0 space-y-3 xl:order-none xl:col-start-3 xl:row-start-1 ${vertical ? "ol-scroll xl:h-0 xl:min-h-full xl:overflow-y-auto" : ""}`}>
+                {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
+                    a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
+                <Panel title={t.formatTitle}>
+                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id] }))} onChange={(v) => setVertical(v === "vertical")} />
+                  {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
+                </Panel>
                 {vertical && (
                   <Panel title={t.framingTitle}>
                     <p className="text-xs text-muted-foreground">{t.framingIntro}</p>
-                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block aspect-video w-full cursor-ew-resize touch-none rounded-lg bg-black" onPointerDown={pressPad} />
+                    <canvas ref={padRef} aria-label={t.padLabel} title={t.padLabel} className="block w-full cursor-ew-resize touch-none rounded-lg bg-black" style={{ aspectRatio: baseFrame ? `${baseFrame.width} / ${baseFrame.height}` : "16 / 9" }} onPointerDown={pressPad} />
                     <div className="grid grid-cols-3 gap-1.5">
                       {([["left", 0], ["centre", 0.5], ["right", 1]] as const).map(([id, x]) => (
                         <Button key={id} variant={Math.abs((shots[shotI]?.x ?? 0.5) - x) < 0.02 ? "secondary" : "outline"} size="sm" onClick={() => { remember(); setX(x); }}>{t.positions[id]}</Button>
@@ -803,7 +804,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                       <Button variant="secondary" className="flex-1 gap-2" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutHere}</Button>
                       <IconButton label={t.removeCut} disabled={shotI === 0} onClick={removeShot}><Trash2 className="size-4" /></IconButton>
                     </div>
-                    <p className="text-xs text-muted-foreground">{t.partOf(shotI + 1, shots.length)}: {positionName(shots[shotI]?.x ?? 0.5, t.positions)}. {t.cutHint}</p>
+                    <p className="text-xs text-muted-foreground">{t.partOf(shotI + 1, shots.length)}. {t.cutHint}</p>
                     <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />
                   </Panel>
                 )}
@@ -1004,11 +1005,13 @@ const ROWS_SHOWN = 7;
 
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
-function Timeline({ clips, onClips, shots, onShots, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; onCut: () => void; onRemoveCut: () => void; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
   // Row 0: the clips; row 1: the plain subtitles; then one row per card, in the order they were made.
   const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
   // With the vertical reframe there is a row for the cuts right under the clips.
   const extra = shots ? 1 : 0;
+  const share = clips[0] ? visibleShare(VERTICAL.width, VERTICAL.height, clips[0].info.width, clips[0].info.height) : 1; // how much of the width the window shows
+
   const rowOf = (c: Cue | Clip) => ("file" in c ? 0 : isCaption(c) ? 1 + extra : 2 + extra + cardIds.indexOf(c.id));
   const rows = 2 + extra + cardIds.length;
   const clipsLive = useRef(clips);
@@ -1240,6 +1243,14 @@ function Timeline({ clips, onClips, shots, onShots, duration, time, cues, select
         {/* the keys, in the free space of the header, so they need no line of their own */}
         <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
         <span className="flex-1 lg:hidden" />
+        {/* The vertical reframe: cut here, right on the timeline */}
+        {shots && (
+          <>
+            <Button variant="secondary" size="sm" className="h-7 gap-1.5 text-xs" title={t.cutHint} onClick={onCut}><Scissors className="size-3.5" /> {t.cutHere}</Button>
+            <IconButton label={t.removeCut} disabled={shotIndexAt(shots, time) === 0} onClick={onRemoveCut}><Trash2 className="size-4" /></IconButton>
+            <span className="mx-1 h-5 w-px bg-foreground/10" aria-hidden />
+          </>
+        )}
         <IconButton label={t.zoomOut} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z / 1.5))}><Minus className="size-4" /></IconButton>
         <button type="button" title={t.zoomFit} onClick={fit} className="min-w-12 rounded-full px-2 py-1 text-center font-mono text-xs text-muted-foreground tabular-nums hover:bg-foreground/10 hover:text-foreground">
           {Math.round(zoom * 100)}%
@@ -1277,7 +1288,11 @@ function Timeline({ clips, onClips, shots, onShots, duration, time, cues, select
                 className={`absolute flex h-[22px] items-center overflow-hidden rounded-md px-2 text-[11px] font-medium ring-1 ring-card ${i === shotIndexAt(shots, time) ? "bg-primary text-primary-foreground" : "bg-foreground/25 text-foreground hover:bg-foreground/30"}`}
                 style={{ top: HEAD_H + LANE_H, left: s.at * pps, width: Math.max(8, len * pps - 1) }}
               >
-                <span className="pointer-events-none truncate">{positionName(s.x, t.positions)}</span>
+                <span className="pointer-events-none truncate">{t.partShort(i + 1)}</span>
+                {/* a tiny picture of the frame: the light box is the window that shows (no numbers: it is not a share of the timeline) */}
+                <span aria-hidden className="pointer-events-none relative ml-auto h-2.5 w-9 shrink-0 rounded-[3px] bg-black/35">
+                  <span className="absolute inset-y-0 rounded-[3px] bg-white" style={{ width: `${share * 100}%`, left: `${s.x * (1 - share) * 100}%` }} />
+                </span>
                 {i > 0 && <span onPointerDown={(e) => dragShot(e, s.id)} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-white/0 hover:bg-white/40" />}
               </div>
             );
