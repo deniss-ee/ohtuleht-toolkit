@@ -18,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Changed
 
+- Video editor: **less text to read**. The intro under People is gone, hints for format and quality are tooltips, the Export panel says only the size and whether there is sound (for example "1080 × 1920, with sound"), and empty lists say the next step in one line. Plain words: SRT is now **subtitle file (.srt)**, and the "cannot export" messages no longer name codecs.
+
 - Video subtitles: the **Look** panel is gone (the subtitle animation is always Rise; the watermark switch moved to Export), and the export quality starts on **Better quality** (Small file is still one click away).
 
 ### Changed

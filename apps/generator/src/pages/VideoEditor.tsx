@@ -790,12 +790,12 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
             onClick={() => fileInput.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); void openFiles(e.dataTransfer.files); }}
+            title={t.browserNote}
             className="mx-auto mt-6 grid w-full max-w-2xl place-items-center gap-3 rounded-2xl border-2 border-dashed border-foreground/15 bg-card/60 px-6 py-16 text-center shadow-panel transition-colors hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Video className="size-7" /></span>
             <span className="text-lg font-semibold">{t.dropTitle}</span>
             <span className="max-w-md text-sm text-muted-foreground">{t.dropText}</span>
-            <span className="text-xs text-muted-foreground">{t.browserNote}</span>
           </button>
         ) : (
           <>
@@ -808,10 +808,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       {speakers.length === 0 ? (
-                        <>
-                          <AddPersonButton first onAdd={(name) => addPerson(name, true)} />
-                          <span className="text-xs text-muted-foreground">{t.noPeopleHint}</span>
-                        </>
+                        <AddPersonButton first onAdd={(name) => addPerson(name, true)} />
                       ) : (
                         <>
                           <span className="text-xs text-muted-foreground">{t.atTime}</span>
@@ -932,13 +929,12 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                 {/* The shape: as the video is, or vertical 9:16 (then the next panel says which part of the width shows). Always offered:
                     a video that is not exactly 9:16 (a square or 4:5 one) is cut at the sides too. */}
                 <Panel step={1} title={t.formatTitle}>
-                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], hint: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
+                  <Choice label={t.format} value={vertical ? "vertical" : "same"} options={(["same", "vertical"] as const).map((id) => ({ id, label: t.formats[id], tip: t.formatHint[id], icon: id === "same" ? <RectangleHorizontal /> : <RectangleVertical /> }))} onChange={(v) => setVertical(v === "vertical")} />
                   {vertical && baseFrame && Math.abs(baseFrame.width / baseFrame.height - 9 / 16) < 0.01 && <p className="text-xs text-muted-foreground">{t.alreadyVertical}</p>}
                   {vertical && <SwitchRow id="subs-glide" label={t.glide} checked={glide} onChange={setGlide} />}
                 </Panel>
                 {vertical && (
                   <Panel step={2} title={t.whoTitle} actions={<IconButton label={t.exampleWho} onClick={exampleScript}><FlaskConical className="size-4" /></IconButton>}>
-                    <p className="flex items-start gap-2 text-xs text-muted-foreground"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.whoIntro}</p>
                     <div className="space-y-1.5">
                       {speakers.length === 0 && <p className="rounded-lg bg-foreground/[0.04] p-3 text-xs text-muted-foreground">{t.noPeople}</p>}
                       {speakers.map((sp) => (
@@ -958,10 +954,10 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
                   </Panel>
                 )}
                 <Panel step={vertical ? 4 : 3} title={t.exportTitle}>
-                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], hint: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
+                  <Choice label={t.quality} value={quality.id} options={QUALITIES.map((q) => ({ id: q.id, label: t.qualities[q.id], tip: t.qualityHint[q.id] }))} onChange={(id) => setQuality(QUALITIES.find((q) => q.id === id)!)} />
                   <SwitchRow id="subs-mark" label={t.watermark} checked={look.watermark} onChange={(watermark) => setLook({ ...look, watermark })} />
                   <SwitchRow id="subs-mute" label={t.mute} checked={mute} onChange={setMute} />
-                  {out && baseFrame && <p className="text-xs text-muted-foreground">{vertical ? t.verticalNote(baseFrame.width, baseFrame.height) : t.sizeNote(info.width, info.height, out.width, out.height)} {mute ? t.soundOff : t.soundNote(info.audio)}</p>}
+                  {out && <p className="text-xs text-muted-foreground">{vertical ? t.outNote(1080, 1920, !mute && info.audio !== null) : t.outNote(out.width, out.height, !mute && info.audio !== null)}</p>}
                 </Panel>
               </div>
             </div>
