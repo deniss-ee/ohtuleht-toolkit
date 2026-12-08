@@ -1,0 +1,96 @@
+// Video editor, who speaks when: the typed time, the five places, the person colours and the forms that add a person.
+import { useState } from "react";
+import { UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { videoSubs as t } from "@/content";
+import { POSITIONS } from "@/lib/reframe";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+// A time typed by hand (0:12, 1:05 or plain seconds). It shows `value` (it follows the playhead) until it is typed in; the typed
+// time is taken at Enter or when the field is left, and Esc gives it up. Fixed width, so nothing beside it moves.
+export function TimeInput({ label, value, onCommit }: { label: string; value: string; onCommit: (text: string) => boolean }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const done = () => {
+    if (draft !== null && draft.trim() && draft.trim() !== value) onCommit(draft);
+    setDraft(null);
+  };
+  return (
+    <Input
+      aria-label={label}
+      title={label}
+      inputMode="decimal"
+      className="h-8 w-[4.75rem] px-2 text-center font-mono text-sm tabular-nums"
+      value={draft ?? value}
+      onFocus={(e) => { setDraft(value); e.currentTarget.select(); }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+        else if (e.key === "Escape") { setDraft(null); e.currentTarget.blur(); }
+      }}
+    />
+  );
+}
+
+// The colours of the people (on the timeline and the buttons): five brand tones that tell apart, never the red of the buttons.
+// Light tones carry black text, dark ones white (steps 50-500 black, 600 and up white).
+const PERSON_COLOURS = ["bg-yellow-300 text-black", "bg-ink-400 text-black", "bg-red-300 text-black", "bg-yellow-600 text-white", "bg-ink-600 text-white"] as const;
+const PERSON_DOTS = ["bg-yellow-300", "bg-ink-400", "bg-red-300", "bg-yellow-600", "bg-ink-600"] as const;
+export const personColour = (c?: number) => PERSON_COLOURS[(c ?? 0) % PERSON_COLOURS.length];
+export const personDot = (c?: number) => PERSON_DOTS[(c ?? 0) % PERSON_DOTS.length];
+
+// A name and an Add button: a person is added only when the name is confirmed (Enter or Add).
+export function NewPersonForm({ onAdd, autoFocus }: { onAdd: (name: string) => void; autoFocus?: boolean }) {
+  const [name, setName] = useState("");
+  const add = () => {
+    if (!name.trim()) return;
+    onAdd(name);
+    setName("");
+  };
+  return (
+    <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <Label htmlFor={autoFocus ? "who-new-bar" : "who-new"} className="sr-only">{t.personName}</Label>
+      <Input id={autoFocus ? "who-new-bar" : "who-new"} autoFocus={autoFocus} className="h-8" placeholder={t.personName} value={name} onChange={(e) => setName(e.target.value)} />
+      <Button type="submit" size="sm" variant="outline" className="gap-1" disabled={!name.trim()}><UserPlus className="size-4" /> {t.personAdd}</Button>
+    </form>
+  );
+}
+
+// + Person in the bar: a small window with the name; the new person starts speaking at the playhead.
+export function AddPersonButton({ first, onAdd }: { first?: boolean; onAdd: (name: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant={first ? "default" : "outline"} size="sm" className="gap-1.5 rounded-full"><UserPlus className="size-4" /> {first ? t.addFirstPerson : t.personShort}</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <NewPersonForm autoFocus onAdd={(name) => { onAdd(name); setOpen(false); }} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// The five ready-made positions as five small buttons; each shows where the window of the picture stands (left, between left and
+// centre, centre, ...). The nearest one lights up.
+export function PosPicker({ label, value, onPick }: { label: string; value: number; onPick: (x: number) => void }) {
+  const near = Math.round(Math.min(1, Math.max(0, value)) * 4);
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-5 gap-1">
+      {POSITIONS.map((x, i) => {
+        // the nearest of the five lights up, so a place set by dragging still shows in the buttons
+        const on = i === near;
+        return (
+          <button key={x} type="button" role="radio" aria-checked={on} aria-label={t.positions[i]} title={t.positions[i]} onClick={() => onPick(x)} className={`grid h-8 place-items-center rounded-lg px-1.5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground/15 ring-1 ring-foreground/30" : "bg-foreground/[0.06] hover:bg-foreground/10"}`}>
+            <span aria-hidden className="relative block h-3 w-full rounded-[3px] bg-foreground/20">
+              <span className={`absolute inset-y-0 rounded-[3px] ${on ? "bg-foreground" : "bg-foreground/60"}`} style={{ width: "32%", left: `${x * 68}%` }} />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+

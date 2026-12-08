@@ -1,6 +1,6 @@
 # Video editor
 
-A tool for journalists: put a short video (Instagram reel, story, a clip for the site) in, place the subtitles on a timeline, and download a small MP4 with the subtitles in the picture. Its own item in the main menu, **Video editor** (`?section=video`; the old link `?section=tools&tool=video-subtitles` still opens it). Until December 2026 it was called Video subtitles and lived in Tools. Code: `apps/generator/src/pages/VideoSubtitles.tsx`, `lib/subs.ts` (the cards, timing, animation, SRT), `lib/subsExport.ts` (the export).
+A tool for journalists: put a short video (Instagram reel, story, a clip for the site) in, place the subtitles on a timeline, and download a small MP4 with the subtitles in the picture. Its own item in the main menu, **Video editor** (`?section=video`; the old link `?section=tools&tool=video-subtitles` still opens it). Until December 2026 it was called Video subtitles and lived in Tools. Code: `apps/generator/src/pages/VideoEditor.tsx` (state and actions) with its parts in `src/components/video/` (`Timeline`, `TextList`, `People`, `OnVideoEditor`, `Parts`), `lib/subs.ts` (the cards, timing, animation, SRT), `lib/subsExport.ts` (the export).
 
 ## Website or app?
 
