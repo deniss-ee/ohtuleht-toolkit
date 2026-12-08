@@ -23,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Fixed
 
+- Video subtitles: dragging the video while it plays no longer leaves the sound going with a frozen picture (a pause now stops the play loop and every video at once), and pressing Play again continues from where it stopped.
+- Video subtitles (who speaks when): the selected person, the preview, the bar and the person's five buttons now move together. Pressing a person's card shows them on the preview; dragging the video moves the selected person (not another one) and lights up the nearest of their five places. Undo and Redo include the people's places.
+
 - Video subtitles: choosing a person's position now shows it on the preview at once, and moving the picture by hand while a person's part is shown saves that place with the person.
 
 - Video subtitles: the MP4 no longer needs a subtitle: a video can be reframed, trimmed or joined without any text.

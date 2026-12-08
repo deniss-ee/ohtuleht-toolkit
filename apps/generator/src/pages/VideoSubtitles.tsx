@@ -38,6 +38,9 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const [glide, setGlide] = useState(false); // move smoothly from one cut's position to the next
   // "Who speaks when": the people (each with one of the five positions), the lines "time who", and the name-card switch
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const speakersRef = useRef<Speaker[]>(speakers);
+  speakersRef.current = speakers;
   const [nameCards, setNameCards] = useState(false);
   const [shots, setShots] = useState<Shot[]>(() => startShots(newId()));
   const shotsRef = useRef<Shot[]>(shots);
@@ -60,7 +63,14 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const [time, setTime] = useState(0);
   const timeRef = useRef(0);
   timeRef.current = time;
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlayingState] = useState(false);
+  // The truth about playing, updated at once (the state follows a moment later): a pause must stop the play loop and the videos
+  // right now, not after the next render, or the loop starts a video once more and its sound goes on with a frozen picture.
+  const playingRef = useRef(false);
+  const setPlaying = (v: boolean) => {
+    playingRef.current = v;
+    setPlayingState(v);
+  };
   const [progress, setProgress] = useState<number | null>(null); // export running: 0..1
   const [filePeaks, setFilePeaks] = useState<Record<string, Float32Array>>({});
   const peaks = useMemo(() => joinPeaks(clips, (c) => filePeaks[fileKey(c.file)]), [clips, filePeaks]);
@@ -103,25 +113,27 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   // Remember the subtitles as they are, before a change (a drag remembers once, when it starts).
   const remember = useCallback(() => {
     const h = history.current;
-    h.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
+    h.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current, speakers: speakersRef.current });
     if (h.past.length > 100) h.past.shift();
     h.future = [];
   }, []);
   const undo = () => {
     const prev = history.current.past.pop();
     if (!prev) return;
-    history.current.future.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
+    history.current.future.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current, speakers: speakersRef.current });
     setCues(prev.cues);
     setClips(prev.clips);
     setShots(prev.shots);
+    setSpeakers(prev.speakers);
   };
   const redo = () => {
     const next = history.current.future.pop();
     if (!next) return;
-    history.current.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current });
+    history.current.past.push({ cues: cuesRef.current, clips: clipsRef.current, shots: shotsRef.current, speakers: speakersRef.current });
     setCues(next.cues);
     setClips(next.clips);
     setShots(next.shots);
+    setSpeakers(next.speakers);
   };
   const [hover, setHover] = useState<"" | "move" | "resize">(""); // over a card on the video (move it), or over its right edge (make it narrower or wider)
   // A part of a card being edited right on the video (double-click): which subtitle, which field, and where (video pixels).
@@ -258,6 +270,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     if (!playing) return;
     let raf = 0;
     const loop = () => {
+      if (!playingRef.current) return;
       const t = clock.current.t0 + (performance.now() - clock.current.p0) / 1000;
       const end = totalDuration(clipsRef.current);
       if (t >= end) {
@@ -273,6 +286,11 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [playing, syncVideos]);
+  // Whatever happens, nothing plays when the editor is paused.
+  useEffect(() => {
+    if (playing) return;
+    for (const el of videos.current.values()) if (!el.paused) el.pause();
+  }, [playing, time]);
   // Clips changed (trimmed, moved, split) while paused: show the right frames.
   useEffect(() => {
     if (!playing) syncVideos(time, false);
@@ -323,25 +341,42 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     remember();
     setShots(next);
   };
-  // The part under the playhead belongs to a person: it shows where that person stands (pressing the same person again lets go).
-  const assignPart = (personId: string, atX?: number) => {
-    const sp = speakers.find((q) => q.id === personId);
+  // The part under the playhead shows this person, where that person stands. From then on the preview, the bar and the person's
+  // card are one thing: dragging the video or pressing a place moves this person (and all their parts).
+  const showPerson = (id: string, newX?: number) => {
     const cur = shots[shotI];
-    if (!sp || !cur) return;
-    const free = cur.who === personId;
+    const x = newX ?? speakers.find((q) => q.id === id)?.x;
+    if (!vertical || !cur || cur.who === id || x === undefined) return;
     remember();
-    setShots((ss) => ss.map((q) => (q.id === cur.id ? (atX === undefined && free ? { ...q, who: undefined } : { ...q, x: atX ?? sp.x, who: sp.id }) : q.who === sp.id && atX !== undefined ? { ...q, x: atX } : q)));
+    setShots((ss) => ss.map((q) => (q.id === cur.id ? { ...q, x, who: id } : q)));
+  };
+  // The bar's name buttons: the same, and pressing the marked name again lets the part go.
+  const assignPart = (id: string) => {
+    const cur = shots[shotI];
+    if (cur?.who === id) {
+      remember();
+      setShots((ss) => ss.map((q) => (q.id === cur.id ? { ...q, who: undefined } : q)));
+    } else showPerson(id);
   };
   const setPerson = (id: string, patch: Partial<Speaker>) => {
     setSpeakers((ss) => ss.map((q) => (q.id === id ? { ...q, ...patch } : q)));
-    if (patch.x !== undefined) {
-      setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
-      // Choosing a place shows it: the part under the playhead goes there, unless it belongs to someone else
-      const cur = shots[shotI];
-      if (vertical && cur && !cur.who) assignPart(id, patch.x);
-    }
+    if (patch.x !== undefined) setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
   };
+  const addPerson = () => {
+    const id = newId();
+    const x = speakers.length % 2 === 0 ? 0 : 1;
+    setSpeakers((ss) => [...ss, { id, name: "", x }]);
+    showPerson(id, x);
+    // the new card is the one being edited: its name field takes the focus, which shows the person on the preview
+    setFocusId(id);
+  };
+  useEffect(() => {
+    if (!focusId) return;
+    document.getElementById(`who-${focusId}`)?.focus();
+    setFocusId(null);
+  }, [focusId]);
   const removePerson = (id: string) => {
+    remember();
     setSpeakers((ss) => ss.filter((q) => q.id !== id));
     setShots((ss) => ss.map((q) => (q.who === id ? { ...q, who: undefined } : q)));
   };
@@ -383,19 +418,20 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   };
   const seek =(s: number) => {
     const to = Math.min(Math.max(0, s), duration);
-    if (playing) clock.current = { t0: to, p0: performance.now() };
+    const on = playingRef.current;
+    if (on) clock.current = { t0: to, p0: performance.now() };
     setTime(to);
-    syncVideos(to, playing);
+    syncVideos(to, on);
   };
   const pause = () => {
-    if (!playing) return;
+    if (!playingRef.current) return;
     const t = Math.min(duration, clock.current.t0 + (performance.now() - clock.current.p0) / 1000);
     setPlaying(false);
     setTime(t);
     syncVideos(t, false);
   };
   const toggle = () => {
-    if (playing) return pause();
+    if (playingRef.current) return pause();
     const from = time >= duration - 0.05 ? 0 : time;
     clock.current = { t0: from, p0: performance.now() };
     setTime(from);
@@ -885,16 +921,16 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <p className="flex items-start gap-2 text-xs text-muted-foreground"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t.whoIntro}</p>
                     <div className="space-y-1.5">
                       {speakers.map((sp) => (
-                        <div key={sp.id} className="space-y-1 rounded-lg bg-foreground/[0.04] p-2">
+                        <div key={sp.id} onFocusCapture={() => showPerson(sp.id)} onPointerDownCapture={() => showPerson(sp.id)} className={`space-y-1 rounded-lg p-2 ring-1 transition-colors ${shots[shotI]?.who === sp.id ? "bg-foreground/[0.08] ring-foreground/60" : "bg-foreground/[0.04] ring-transparent"}`}>
                           <div className="flex items-center gap-1">
                             <Label htmlFor={`who-${sp.id}`} className="sr-only">{t.personName}</Label>
                             <Input id={`who-${sp.id}`} className="h-8" placeholder={t.personName} value={sp.name} onChange={(e) => setPerson(sp.id, { name: e.target.value })} />
                             <IconButton label={t.removePerson} onClick={() => removePerson(sp.id)}><Trash2 className="size-4" /></IconButton>
                           </div>
-                          <PosPicker label={t.positionLabel} value={sp.x} onPick={(x) => setPerson(sp.id, { x })} />
+                          <PosPicker label={t.positionLabel} value={sp.x} onPick={(x) => { remember(); setPerson(sp.id, { x }); }} />
                         </div>
                       ))}
-                      <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setSpeakers((ss) => [...ss, { id: newId(), name: "", x: ss.length % 2 === 0 ? 0 : 1 }])}><UserPlus className="size-4" /> {t.addPerson}</Button>
+                      <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={addPerson}><UserPlus className="size-4" /> {t.addPerson}</Button>
                     </div>
                     <SwitchRow id="who-cards" label={t.nameCards} checked={nameCards} onChange={setNameCards} />
                   </Panel>
@@ -1014,10 +1050,12 @@ function CueCard({ cue, index, open, active, duration, onOpen, onChange, onEditS
 // The five ready-made positions as five small buttons; each shows where the window of the picture stands (left, between left and
 // centre, centre, ...). The chosen one is filled.
 function PosPicker({ label, value, onPick }: { label: string; value: number; onPick: (x: number) => void }) {
+  const near = Math.round(Math.min(1, Math.max(0, value)) * 4);
   return (
     <div role="radiogroup" aria-label={label} className="grid grid-cols-5 gap-1">
       {POSITIONS.map((x, i) => {
-        const on = Math.abs(value - x) < 0.02;
+        // the nearest of the five lights up, so a place set by dragging still shows in the buttons
+        const on = i === near;
         return (
           <button key={x} type="button" role="radio" aria-checked={on} aria-label={t.positions[i]} title={t.positions[i]} onClick={() => onPick(x)} className={`grid h-8 place-items-center rounded-lg px-1.5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground/15 ring-1 ring-foreground/30" : "bg-foreground/[0.06] hover:bg-foreground/10"}`}>
             <span aria-hidden className="relative block h-3 w-full rounded-[3px] bg-foreground/20">
@@ -1460,7 +1498,7 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, personNa
 }
 
 // One step of undo: the subtitles and the clips as they were.
-type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[] };
+type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[]; speakers: Speaker[] };
 // A video file's key (for its sound wave, shared by every clip cut from it).
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
