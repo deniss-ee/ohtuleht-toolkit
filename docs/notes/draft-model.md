@@ -1,6 +1,6 @@
 # Design note: one draft model (refactor phase 2)
 
-Status: **proposal, waiting for an answer.** Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
+Status: **order agreed (2026-12-08); questions 2 and 3 still open.** Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
 
 ## Today
 
@@ -93,6 +93,6 @@ Each pull request below is behaviour-preserving and passes `yarn verify`:
 
 ## Open questions
 
-1. Is this order right? In particular: do the registry first and change the shape second, rather than the other way round.
+1. ~~Is this order right?~~ **Yes** (2026-12-08): the registry first, the shape second.
 2. Saving in the browser: should videos stay a named exception ("videos are not kept", as today, through each format's `keep`)? The alternative is a general size rule ("files above 2 MB are not kept"). The size rule is simpler, but it could also drop a very large picture that is kept today.
 3. Step 2: should it be tested at `/v2/` first, before it is merged?
