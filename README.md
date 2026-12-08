@@ -32,7 +32,7 @@ No installing and no account. Open the link, pick what you want to make, downloa
 | 🔁 Replace a heavy GIF | [Picture loop](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=frame-banner) | A much lighter banner |
 | 📐 Make a 200 px high banner | [Responsive banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=responsive-banner) | Small and large version |
 | 🎯 Head a theme page | [Header bar](https://deniss-ee.github.io/ohtuleht-toolkit/?section=content&make=header-bar) | The bar for the page |
-| 💬 Subtitle a short video | [Video subtitles](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=video-subtitles) | MP4 with the text in the picture, or SRT |
+| 💬 Subtitle a short video | [Video editor](https://deniss-ee.github.io/ohtuleht-toolkit/?section=video) | MP4 with the text in the picture, or SRT |
 | 🎬 Put a video on a picture | [Movie banner](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=movie-banner) | Two zips |
 | ✂️ Fit a picture to 1920×1080 | [Image cropper](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=image-cropper) | A JPG |
 | 🎁 Sell a subscription as a gift | [Gift card](https://deniss-ee.github.io/ohtuleht-toolkit/?section=tools&tool=gift-card) | A4 PDF and an e-mail picture |
@@ -56,7 +56,7 @@ No installing and no account. Open the link, pick what you want to make, downloa
 4. Check it in the preview. Drag a card to move it.
 5. Press **Download MP4**.
 
-The video never leaves your computer. Use Chrome or Edge on a computer. [More about video subtitles](docs/VIDEO-SUBTITLES.md).
+The video never leaves your computer. Use Chrome or Edge on a computer. [More about the video editor](docs/VIDEO-EDITOR.md).
 
 ### Good to know
 
@@ -164,7 +164,8 @@ docs/                      documentation
 | Add to the site address | Opens |
 |---|---|
 | `?section=content&make=header-bar` | A new banner (`articles-1250x400`, `articles-mobile`, `image-slider-1250x400`, `image-slider-600x500`, `frame-banner`, `responsive-banner`, `header-bar`) |
-| `?section=tools&tool=image-cropper` | A tool (`image-cropper`, `movie-banner`, `video-subtitles`, `gift-card`, `email-signature`, `utm-builder`, `article-scraper`, `picture-converter`) |
+| `?section=video` | The video editor (old links `?section=tools&tool=video-subtitles` still work) |
+| `?section=tools&tool=image-cropper` | A tool (`image-cropper`, `movie-banner`, `gift-card`, `email-signature`, `utm-builder`, `article-scraper`, `picture-converter`) |
 | `?section=brand&tab=colours` | Brand manual (`colours`, `logos`, `fonts`, `eye`) |
 | `?section=guide&topic=esimene-paev&step=3` | A step in the guide |
 | `&lang=et` or `&lang=en` | The language |

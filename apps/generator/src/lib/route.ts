@@ -1,5 +1,5 @@
 // Direct links. The address after the "?" says where the app is, so a link can be sent to a colleague:
-//   ?section=home | content | tools | brand   (no section = home)
+//   ?section=home | content | video | tools | brand   (no section = home; video is the video editor)
 //   &tool=image-cropper | movie-banner | article-scraper | picture-converter | email-signature | utm-builder | gift-card   (with section=tools)
 //   &tab=colours | logos | fonts | eye                     (with section=brand)
 //   &make=header-bar | articles-1250x400 | articles-mobile | image-slider-1250x400 | image-slider-600x500   (with section=content: opens a new banner of that type)
@@ -11,7 +11,7 @@ import { nav, type Lang, type PageId, type ToolInfo } from "@/content";
 export type BrandTab = "colours" | "logos" | "fonts" | "eye";
 // Only pages that are switched on (see nav in content) can be opened by a link.
 export const PAGES: PageId[] = nav.filter((n) => n.ready).map((n) => n.id);
-export const TOOL_IDS: ToolInfo["id"][] = ["image-cropper", "movie-banner", "article-scraper", "picture-converter", "email-signature", "utm-builder", "video-subtitles", "gift-card"];
+export const TOOL_IDS: ToolInfo["id"][] = ["image-cropper", "movie-banner", "article-scraper", "picture-converter", "email-signature", "utm-builder", "gift-card"];
 export const MAKE_IDS = ["header-bar", "articles-1250x400", "articles-mobile", "image-slider-1250x400", "image-slider-600x500", "frame-banner", "responsive-banner"];
 
 export interface Route {
@@ -31,6 +31,8 @@ export function parseRoute(search: string): Route {
   const tool = pick(q.get("tool"), TOOL_IDS);
   const tab = pick(q.get("tab"), ["colours", "logos", "fonts", "eye"] as const);
   const make = pick(q.get("make"), MAKE_IDS);
+  // The video editor was a tool before it had its own section: those old links open it.
+  if (q.get("tool") === "video-subtitles" && PAGES.includes("video")) q.set("section", "video");
   // A link with only a tool, a tab or a type also says which section it means.
   const page = pick(q.get("section"), PAGES) ?? (tool ? "tools" : tab ? "brand" : make ? "content" : null);
   return { page, tool: page === "tools" ? tool : null, tab: tab ?? "colours", make: page === "content" ? make : null, topic: page === "guide" && /^[a-z0-9-]{1,60}$/.test(q.get("topic") ?? "") ? q.get("topic") : null, step: page === "guide" && Number.isInteger(Number(q.get("step"))) && Number(q.get("step")) > 0 ? Number(q.get("step")) : null, lang: pick(q.get("lang"), ["en", "et"] as const) };

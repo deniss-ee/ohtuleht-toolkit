@@ -164,7 +164,7 @@ function drawing(id: string): ReactNode {
           </span>
         </div>
       );
-    case "video-subtitles":
+    case "video-editor":
       // A phone video with the subtitle card of the design: red title bar, white text box, dark name chip; a timeline under it.
       return (
         <div className="grid grid-cols-[auto_1fr] items-end gap-3">

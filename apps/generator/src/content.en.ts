@@ -1,5 +1,5 @@
 // English interface text (the base: content.et.ts must have the same names and shapes).
-export type PageId = "home" | "content" | "tools" | "brand" | "guide";
+export type PageId = "home" | "content" | "video" | "tools" | "brand" | "guide";
 
 export interface NavItem {
   id: PageId;
@@ -11,6 +11,7 @@ export interface NavItem {
 export const nav: NavItem[] = [
   { id: "home", label: "Home", ready: true },
   { id: "content", label: "Content marketing", ready: true },
+  { id: "video", label: "Video editor", ready: true },
   { id: "tools", label: "Tools", ready: true },
   { id: "brand", label: "Brand manual", ready: true },
   { id: "guide", label: "Guide", ready: true, wip: true },
@@ -401,7 +402,7 @@ export const brandManual = {
 
 // Tools section: small stand-alone helpers (not banners made from articles).
 export interface ToolInfo {
-  id: "image-cropper" | "movie-banner" | "article-scraper" | "picture-converter" | "email-signature" | "utm-builder" | "gift-card" | "video-subtitles";
+  id: "image-cropper" | "movie-banner" | "article-scraper" | "picture-converter" | "email-signature" | "utm-builder" | "gift-card";
   name: string;
   description: string;
   tag: string;
@@ -420,7 +421,6 @@ export const tools = {
     { id: "picture-converter", name: "Picture link converter", description: "Change the size number of CMS picture links to the banner sizes (54 and 48).", tag: "54 and 48", ready: true },
     { id: "email-signature", name: "Email signature", description: "Name, job title, phone and logo as a signature for Outlook or any mail program.", tag: "Outlook", ready: true },
     { id: "utm-builder", name: "Tracking links", description: "Add UTM labels to links, so the statistics show where each visit came from.", tag: "UTM", ready: true },
-    { id: "video-subtitles", name: "Video subtitles", description: "Subtitles on a short video on a timeline, downloaded as a small MP4 with the subtitles in the picture.", tag: "MP4", ready: true },
     { id: "gift-card", name: "Gift card", description: "A4 gift card for printing and a 600x400 picture for e-mail, for any of our titles.", tag: "A4 + 600x400", ready: true },
   ] satisfies ToolInfo[],
 };
@@ -451,8 +451,8 @@ export const signature = {
 };
 
 export const videoSubs = {
-  title: "Video subtitles",
-  subtitle: "Subtitles on a short video, as an MP4",
+  title: "Video editor",
+  subtitle: "Cut, frame and add subtitles",
   intro: "Put a short video here, add the subtitles on the timeline and download a small MP4 with the subtitles in the picture. The video stays on your computer.",
   dropTitle: "Drop one or more videos here",
   dropText: "or click to choose (MP4, MOV or WebM). Several videos play one after another, with a soft fade between them. They stay on your computer; nothing is uploaded.",
@@ -1096,13 +1096,18 @@ export const home = {
       ],
     },
     {
+      id: "video",
+      title: "Video editor",
+      text: "",
+      items: [{ id: "video-editor", name: "Video editor", text: "Cut, frame for 9:16 and add subtitles. Download an MP4." }],
+    },
+    {
       id: "marketing",
       title: "Marketing helpers",
       text: "For texts and picture links.",
       items: [
         { id: "article-scraper", name: "Article scraper", text: "Title, lead, link and picture link of an article." },
         { id: "utm-builder", name: "Tracking links", text: "UTM labels on links, for the statistics." },
-        { id: "video-subtitles", name: "Video subtitles", text: "Subtitles on a short video, as a small MP4." },
         { id: "gift-card", name: "Gift card", text: "A4 gift card and an e-mail picture for any title." },
         { id: "email-signature", name: "Email signature", text: "Your details and the logo as a signature for Outlook." },
         { id: "picture-converter", name: "Picture link converter", text: "CMS picture links to the banner sizes." },
