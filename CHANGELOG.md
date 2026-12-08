@@ -27,6 +27,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Fixed
 
+- Video subtitles (vertical): one **Cut here** only (in the bar above the timeline; the one in the timeline's header is gone). A person remembers the place their last part was given (drag or the five positions), so pressing their name again goes there, and other parts are not moved. Add person takes the chosen part, or starts a new part at the playhead when that part already has someone.
+
 - Video subtitles: dragging the video while it plays no longer leaves the sound going with a frozen picture (a pause now stops the play loop and every video at once), and pressing Play again continues from where it stopped.
 - Video subtitles (who speaks when): the selected person, the preview, the bar and the person's five buttons now move together. Pressing a person's card shows them on the preview; dragging the video moves the selected person (not another one) and lights up the nearest of their five places. Undo and Redo include the people's places.
 

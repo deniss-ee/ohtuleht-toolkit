@@ -322,7 +322,13 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return f.length === s.length ? s : f;
     });
   }, [duration]);
-  const setPos = (patch: Partial<Pos>, at = timeRef.current) => setShots((s) => setPosition(s, at, patch));
+  // A move by hand changes this part only. When the part has a person, that person remembers the place (the next time their name
+  // is pressed the part goes there); parts already set are not touched.
+  const setPos = (patch: Partial<Pos>, at = timeRef.current) => {
+    const who = patch.x !== undefined ? shotsRef.current[shotIndexAt(shotsRef.current, at)]?.who : undefined;
+    if (who) setSpeakers((ss) => ss.map((q) => (q.id === who ? { ...q, x: patch.x! } : q)));
+    setShots((s) => setPosition(s, at, patch));
+  };
   const curPos = posOf(shots[shotI] ?? { id: "", at: 0, x: 0.5 });
   const cutHere = () => {
     const next = cutAt(shots, time, duration, newId);
@@ -362,13 +368,14 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     return true;
   };
   // A person is a name with a usual place. Pressing the name in the bar gives the chosen part that name and that place (pressing the
-  // marked name again lets go). The place of a part is the part's own: moving it never moves another part.
+  // marked name again puts the part back on that place). The place of a part is the part's own: moving it never moves another part.
   const assignPart = (id: string) => {
     const cur = shots[shotI];
     const sp = speakers.find((q) => q.id === id);
     if (!cur || !sp) return;
+    if (cur.who === id && Math.abs(cur.x - sp.x) < 1e-6) return;
     remember();
-    setShots((ss) => ss.map((q) => (q.id === cur.id ? (cur.who === id ? { ...q, who: undefined } : { ...q, x: sp.x, who: id }) : q)));
+    setShots((ss) => ss.map((q) => (q.id === cur.id ? { ...q, x: sp.x, who: id } : q)));
   };
   const setPerson = (id: string, patch: Partial<Speaker>) => {
     setSpeakers((ss) => ss.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -379,6 +386,19 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
   const addPerson = () => {
     const id = newId();
     setSpeakers((ss) => [...ss, { id, name: "", x: curPos.x }]); // a new person stands where the picture is now
+    // The new person takes the chosen part when it has nobody; when it already has someone, a new part starts here for the new person
+    // (the picture stays where it is), so the first person is never changed behind their back.
+    const cur = shots[shotI];
+    if (vertical && cur && !cur.who) {
+      remember();
+      setShots((ss) => ss.map((q) => (q.id === cur.id ? { ...q, who: id } : q)));
+    } else if (vertical && cur) {
+      const next = cutAt(shots, time, duration, newId);
+      if (next) {
+        remember();
+        setShots(next.map((q) => (!shots.some((o) => o.id === q.id) ? { ...q, who: id } : q)));
+      } else toast(t.cutTooNear);
+    }
     setFocusId(id);
   };
   useEffect(() => {
@@ -814,7 +834,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     <div className="w-44"><PosPicker label={t.positionLabel} value={curPos.x} onPick={(x) => { remember(); setPos({ x }); }} /></div>
                     <IconButton label={t.removeCut} disabled={shotI === 0} onClick={removeShot}><Trash2 className="size-4" /></IconButton>
                     <div className="flex basis-full flex-wrap items-center gap-2 border-t pt-2">
-                      <Button variant="secondary" size="sm" className="gap-1.5" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutAtPlayhead(formatTime(time))}</Button>
+                      <Button variant="secondary" size="sm" className="gap-1.5" title={t.cutHint} onClick={cutHere}><Scissors className="size-4" /> {t.cutAtPlayhead(formatTime(time))} <kbd className="rounded bg-foreground/10 px-1.5 font-mono text-[11px] text-muted-foreground">C</kbd></Button>
                       <span className="text-xs text-muted-foreground">{t.orAtTime}</span>
                       <TimeField label={t.orAtTime} value="" placeholder="0:00" onCommit={cutAtTime} clear />
                       <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
@@ -827,7 +847,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
                     </div>
                   </div>
                 )}
-                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} onCut={cutHere} onRemoveCut={removeShot} personName={(id) => speakers.find((q) => q.id === id)?.name.trim()} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
+                <Timeline clips={clips} onClips={setClips} shots={vertical ? shots : null} onShots={setShots} personName={(id) => speakers.find((q) => q.id === id)?.name.trim()} duration={duration} time={time} cues={cues} selected={selected} peaks={peaks} onSeek={seek} onSelect={(id) => { leaveField(); setSelected(id); }} onChange={update} onDragStart={remember} onAdd={add} />
               </div>
 
               {/* The subtitles */}
@@ -1169,7 +1189,7 @@ const ROWS_SHOWN = 7;
 
 // The timeline: time marks, the sound wave (where people speak), the subtitles as blocks and the playhead.
 // Click to jump, double-click an empty place to add a subtitle there, drag a block to move it, drag its ends to make it longer or shorter.
-function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, personName, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; onCut: () => void; onRemoveCut: () => void; personName: (id: string) => string | undefined; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
+function Timeline({ clips, onClips, shots, onShots, personName, duration, time, cues, selected, peaks, onSeek, onSelect, onChange, onDragStart, onAdd }: { clips: Clip[]; onClips: (cs: Clip[]) => void; shots: Shot[] | null; onShots: (s: Shot[]) => void; personName: (id: string) => string | undefined; duration: number; time: number; cues: Cue[]; selected: string | null; peaks: Float32Array | null; onSeek: (s: number) => void; onSelect: (id: string) => void; onChange: (id: string, p: Partial<Cue>) => void; onDragStart: () => void; onAdd: (at: number) => void }) {
   // Row 0: the clips; row 1: the plain subtitles; then one row per card, in the order they were made.
   const cardIds = cues.filter((c) => !isCaption(c)).map((c) => c.id);
   // With the vertical reframe there is a row for the cuts right under the clips.
@@ -1404,16 +1424,6 @@ function Timeline({ clips, onClips, shots, onShots, onCut, onRemoveCut, personNa
     <div className="rounded-2xl bg-card px-3 pt-1.5 pb-3">
       <div className="mb-1 flex items-center gap-1">
         <span className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t.timeline}</span>
-        {/* The vertical reframe: cut here, right on the timeline, next to its title (key: C) */}
-        {shots && (
-          <>
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 border-primary/60 text-sm" title={t.cutHint} onClick={onCut}>
-              <Scissors className="size-4" /> {t.cutHere}
-              <kbd className="rounded bg-foreground/10 px-1.5 font-mono text-[11px] text-muted-foreground">C</kbd>
-            </Button>
-            <IconButton label={t.removeCut} disabled={shotIndexAt(shots, time) === 0} onClick={onRemoveCut}><Trash2 className="size-4" /></IconButton>
-          </>
-        )}
         {/* the keys, in the free space of the header, so they need no line of their own */}
         <span className="hidden min-w-0 flex-1 truncate px-2 text-[11px] text-muted-foreground/80 lg:block" title={t.shortcuts}>{t.shortcuts}</span>
         <span className="flex-1 lg:hidden" />
