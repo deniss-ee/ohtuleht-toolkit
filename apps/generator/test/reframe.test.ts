@@ -1,6 +1,6 @@
 // Video editor: the vertical reframe (cuts with a crop position each).
 import { describe, expect, test } from "vitest";
-import { clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
+import { parseTime, clampX, cutAt, fitShots, moveCut, positionAt, positionName, removeCut, setPosition, shotIndexAt, startShots, windowShare } from "@/lib/reframe";
 
 let n = 0;
 const id = () => `s${++n}`;
@@ -114,5 +114,17 @@ describe("who speaks when", () => {
   test("a cut keeps the person it belongs to when it is split, and the place when set by hand is separate", () => {
     const s = cutAt([{ id: "a", at: 0, x: 0, who: "p" }], 4, 10, id)!;
     expect(s.map((c) => c.who)).toEqual(["p", "p"]);
+  });
+});
+
+describe("typed times", () => {
+  test("minutes, hours, seconds, with a comma or a point", () => {
+    expect(parseTime("1:05")).toBe(65);
+    expect(parseTime("0:12.5")).toBe(12.5);
+    expect(parseTime("0:12,5")).toBe(12.5);
+    expect(parseTime("1:02:03")).toBe(3723);
+    expect(parseTime("75")).toBe(75);
+    expect(parseTime("1:75")).toBeNull();
+    expect(parseTime("abc")).toBeNull();
   });
 });
