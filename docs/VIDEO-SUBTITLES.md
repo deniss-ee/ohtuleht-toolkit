@@ -22,6 +22,22 @@ Drop one or more videos on the page (or choose several at once); **Add videos** 
 
 The preview draws the clips on one canvas with its own clock; every clip has a hidden video that follows it. Editing text on the video types into an invisible box: what you see is the drawing itself, with a caret drawn on it, so the look never changes while typing.
 
+## Vertical 9:16 from a horizontal video
+
+Export panel, **Format**, **Vertical 9:16**. The picture becomes 1080x1920: the video fills the height and is cut at the sides, so a 1920x1080 video shows about a third of its width. Subtitles, cards and the Õ mark are placed for the vertical frame (the safe zone, the usual place).
+
+**Which part shows** is chosen per cut (code: `lib/reframe.ts`):
+
+- The video is divided into **cuts**. The first starts at 0; each lasts until the next starts and keeps its own **position**: 0 is the left edge of the picture, 0.5 the middle, 1 the right edge.
+- **Cut here** (in the Framing panel and in the timeline header) starts a new cut at the playhead (it keeps the position of the cut it splits; a cut is at least 0.3 s). Drag the **left edge** of a cut on the **Framing** row of the timeline to move it (it snaps to the playhead and to the edges of subtitles and cards, so it can start exactly where a speaker starts). The trash button removes the cut under the playhead (the one before it goes on); the first cut stays.
+- The position of the cut under the playhead is set in three ways: drag the white **window** on the small picture of the whole frame (Framing panel), **drag the video** itself sideways (a press without a drag still plays and pauses), or press **Left / Centre / Right**.
+- **Move smoothly between parts** (off by default): the first 0.4 s of a cut glide from the position before it. Off, the picture jumps at the cut, as when switching between two speakers.
+- The cuts, the format and the smooth switch are kept in the browser with the subtitles, and Undo covers them.
+- The vertical reframe is always made frame by frame (`exportClips`, the same as for several clips); only "as the video" with one whole video uses the quick way.
+- The cuts on the **Framing** row are named Part 1, Part 2 ... with a tiny picture of the frame: the light box shows where the window is. No numbers: a percentage would be mistaken for a share of the timeline.
+- The format is offered for every video. A video that is already 9:16 has nothing to cut off (the panel says so); a square or 4:5 video is cut at the sides like a horizontal one.
+- The cuts only change which part of the picture shows; they never touch the sound. The sound of the clips is mixed on its own, so it goes on without a gap at a cut (checked with a test tone: the level is the same on both sides of a cut). In the vertical format the right column scrolls inside the height of the video, so the timeline stays in view on large screens.
+
 ## Subtitles and cards
 
 Two kinds of text, in two tabs of the list on the left:
@@ -86,5 +102,5 @@ A hardware encoder at the same bitrate gives a slightly softer picture than x264
 ## Limits and ideas for later
 
 - The whole result is made in memory: fine for clips of a few minutes, not for hour-long videos.
-- One style (the design card). Ideas: a plain one-line subtitle style, word-by-word highlighting, square and landscape crops for other platforms, a picture strip on the timeline.
+- One style (the design card). Ideas: a plain one-line subtitle style, word-by-word highlighting, square and landscape crops for other platforms (the vertical one is done), following a speaker automatically, a picture strip on the timeline.
 - No automatic speech-to-text. It would need a speech model (in the browser it is a download of 40 to 150 MB, or a paid service with the video sent to it); worth a test when the tool is in use.
