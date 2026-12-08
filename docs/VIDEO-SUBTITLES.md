@@ -68,7 +68,7 @@ The page fits one screen on a laptop: the video takes the height that is left ab
 
 **Timeline rows:** every subtitle has its own thin row, in the order the subtitles were made, so blocks never cover each other. The timeline keeps one height (three rows show); with more subtitles the rows scroll inside it, and the chosen subtitle's row scrolls into view. The video above never gets smaller.
 
-Keys: Space play or pause, N new subtitle, S split, Delete remove the chosen one, arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving, dragging, placing and resizing; typing in a field has the field's own undo. The keys work with any keyboard layout (a Russian layout too), and a click that only chooses a subtitle is not a step to undo.
+Keys: Space play or pause, N new subtitle, S split, Delete or Backspace remove the chosen one (a subtitle, card, clip or cut: click its block first; in a text field they only edit the text), arrows one second (Shift: a tenth), Ctrl+Z undo, Ctrl+Shift+Z (or Ctrl+Y) redo. Undo covers adding, removing, splitting, moving, dragging, placing and resizing; typing in a field has the field's own undo. The keys work with any keyboard layout (a Russian layout too), and a click that only chooses a subtitle is not a step to undo.
 
 The subtitles and the look are **kept in the browser for each video** (by file name and size): opening the same video again brings them back. The video itself is never stored.
 
