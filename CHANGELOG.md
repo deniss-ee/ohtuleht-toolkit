@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Fixed
 
+- Video subtitles: choosing a person's position now shows it on the preview at once, and moving the picture by hand while a person's part is shown saves that place with the person.
+
 - Video subtitles: the MP4 no longer needs a subtitle: a video can be reframed, trimmed or joined without any text.
 - Video subtitles: the shortcuts (C, Delete, Backspace, Space, S, N) work after clicking a radio button, a switch or the zoom slider, and pressing the timeline, the video or the empty space takes the focus out of a text field at once.
 - Phones: the pictures on the tool and banner tiles are the desktop pictures made smaller, so nothing is cut off or cramped.

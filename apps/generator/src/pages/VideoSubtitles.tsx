@@ -342,12 +342,15 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return f.length === s.length ? s : f;
     });
   }, [duration]);
-  // A move by hand: the cut no longer follows a person.
-  const setPos = (patch: Partial<Pos>, at = timeRef.current) =>
+  // A move by hand (drag, or the five positions): when the part belongs to a person, the place is saved with that person, so all their parts follow.
+  const setPos = (patch: Partial<Pos>, at = timeRef.current) => {
+    const who = patch.x !== undefined ? shots[shotIndexAt(shots, at)]?.who : undefined;
+    if (who) setSpeakers((ss) => ss.map((q) => (q.id === who ? { ...q, x: patch.x! } : q)));
     setShots((s) => {
-      const i = shotIndexAt(s, at);
-      return setPosition(s, at, patch).map((q, k) => (k === i && patch.x !== undefined ? { ...q, who: undefined } : q));
+      const out = setPosition(s, at, patch);
+      return who ? out.map((q) => (q.who === who ? { ...q, x: patch.x! } : q)) : out;
     });
+  };
   const curPos = posOf(shots[shotI] ?? { id: "", at: 0, x: 0.5 });
   const cutHere = () => {
     const next = cutAt(shots, time, duration, newId);
@@ -359,7 +362,7 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
     setShots(next);
   };
   // "Mari speaks now": from the playhead on, the picture shows where Mari stands (a new cut starts here unless this cut starts here).
-  const speakNow = (personId: string) => {
+  const speakNow = (personId: string, atX?: number) => {
     const sp = speakers.find((q) => q.id === personId);
     const cur = shots[shotI];
     if (!sp || !cur) return;
@@ -370,11 +373,15 @@ export function VideoSubtitles({ onBack }: { onBack: () => void }) {
       return;
     }
     remember();
-    setShots((cut ?? shots).map((q) => (q.id === target ? { ...q, x: sp.x, who: sp.id } : q)));
+    setShots((cut ?? shots).map((q) => (q.id === target ? { ...q, x: atX ?? sp.x, who: sp.id } : q.who === sp.id && atX !== undefined ? { ...q, x: atX } : q)));
   };
   const setPerson = (id: string, patch: Partial<Speaker>) => {
     setSpeakers((ss) => ss.map((q) => (q.id === id ? { ...q, ...patch } : q)));
-    if (patch.x !== undefined) setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
+    if (patch.x !== undefined) {
+      setShots((ss) => ss.map((q) => (q.who === id ? { ...q, x: patch.x! } : q)));
+      // Choosing a place shows it: the picture goes there at the playhead (a part of another person gets a new cut here)
+      if (vertical && shots[shotI]?.who !== id) speakNow(id, patch.x);
+    }
   };
   const removePerson = (id: string) => {
     setSpeakers((ss) => ss.filter((q) => q.id !== id));

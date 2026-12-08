@@ -45,7 +45,7 @@ In the **Who speaks when** panel (vertical format) nothing is typed in a special
 
 1. **Add person** for each speaker: a name and one of the **five positions** (five small buttons, each showing where the window stands).
 2. Play (or step with the arrow keys) to the moment someone starts talking and press **their name** under **Speaking now**. A new cut starts at the playhead and the picture moves to that person at once. Press the next name at the next change. The button of the person in the current part is marked.
-3. **Moving a person's position moves all their parts.** Moving the picture by hand in a part (drag, or the five positions in Framing) makes that part independent of the person.
+3. **The position belongs to the person.** Press one of a person's five position buttons and the picture goes there at the playhead (a part of another person gets a new cut). Move the picture by hand (drag, or the five positions in Framing) while a part of a person is shown, and the place is saved with that person: all their parts follow, and their own buttons show it.
 4. **Add a name card when a person first speaks** (off by default): a card with the person's name, 3 s long, where each person first speaks. Cards made this way follow the cuts (they are replaced, not repeated); cards you made by hand are never touched.
 5. The timeline's Framing row shows the person's name on their parts. The flask button (**Try an example**) fills in two people and a few parts.
 
