@@ -15,12 +15,13 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 1, steps 1.1 and 1.2: pages, banner code and the chosen language load on demand | First download **318 to about 120 KB gzip** (script 71, app 34, one language 15) |
 | Phase 1, steps 1.5 and 1.6 (part): the 10 MB podcast bundle removed from `tools/legacy` (tag `legacy-podcast`), `shadcn` is a dev dependency only | Repository 10 MB lighter. Closes #7 |
 | Phase 0, step 3: zip round trip for every banner kind (articles desktop and mobile, header bar, slider desktop and mobile, picture loop, responsive): build the zip, open it through `openZip`, expect the same kind and settings | `apps/generator/test/`, 9 tests |
-
 | Phase 0, step 5: all checks in one local command, `yarn verify` (types of all workspaces, tests, build, banner script size, first-load script budget 90 KB gzip, docs links). A GitHub Actions version was tried and removed: it needs GitHub billing in order, and the project runs on the free plan | `package.json`, `tools/check-bundle.mjs` |
 | Phase 1, step 1.3 (part): the `.woff` fallbacks are taken out of the font CSS at build (`woff2Only` in `vite.config.ts`); the 8 `.woff` files the gift card's PDF writer reads stay. Fira still loads with the app: it is used on Home tiles, in previews and in the video canvas | 31 font files and about 0.9 MB out of `dist/` (19 to 18 MB) |
 | Weight meters never block a download; above the guide value the pill and the bar turn yellow | |
+| Phase 5, step 5.1: the picture sizes (54 desktop, 48 phone), the size rewriting and the uploaded-picture name live in one file, `packages/templates/src/pictures.ts`; the app imports them from there | Banners byte-identical; 2 more rule tests |
+| Phase 1, step 1.6 (rest): decided to **keep** the `cn` package (`clsx` + `tailwind-merge`). The shadcn components pass their own classes and yours through it and rely on `tailwind-merge` to let the later class win; a small local helper would lose that | Nothing to do |
 
-**Next:** phase 0 steps 3, 4 and 6 (zip round-trip tests, lint, publish on merge), then phase 1 steps 1.3, 1.4 and the `cn` helper of 1.6.
+**Next:** phase 2 (the draft model: design note `docs/notes/draft-model.md` first), phase 1 step 1.4 (font zips, needs an OK because the downloads change), phase 0 steps 4 and 6 (lint, publish on merge).
 
 ## Where we are (measured)
 

@@ -14,10 +14,8 @@ const GAP = 8;
 // Mobile fonts: titles Fira Sans Condensed, labels Inter (Figma).
 export const MOBILE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@700&family=Inter:wght@700&display=swap";
 
-// ohtuleht.ee picture sizes: /webp/54/ suits the desktop cards, /webp/48/ is the cropped, higher-resolution version for phones.
-// Applied when the banner is written, so the form keeps the address the person pasted.
-const MOBILE_IMAGE = "/webp/48/";
-const forMobile = (url: string) => url.replace(/\/webp\/\d+\//, MOBILE_IMAGE);
+// The phone size of the pictures (pictures.ts).
+import { forMobile } from "./pictures.ts";
 
 // Dots are black on a light background and white on a dark one.
 const dotColor = (bg: string) => (contrast(bg, "#000000") >= contrast(bg, "#ffffff") ? "#000000" : "#ffffff");
