@@ -1,6 +1,6 @@
 # Refactoring plan
 
-The toolkit grew feature by feature in three weeks. Everything works, but the same idea is now written several times and the site ships more than it needs. This is the plan to make it **lighter, simpler and safer to change** without changing what people see. Measured on `develop` on **2026-11-16**.
+The toolkit grew feature by feature in three weeks. Everything works, but the same idea is now written several times and the site ships more than it needs. This is the plan to make it **lighter, simpler and safer to change** without changing what people see. First measured on `develop` on **2026-11-16**, updated on **2026-12-09**.
 
 Each phase is one or more small pull requests; a ready prompt for the AI assistant is at the end of each phase.
 
@@ -21,27 +21,34 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 5, step 5.1: the picture sizes (54 desktop, 48 phone), the size rewriting and the uploaded-picture name live in one file, `packages/templates/src/pictures.ts`; the app imports them from there | Banners byte-identical; 2 more rule tests |
 | Phase 1, step 1.6 (rest): decided to **keep** the `cn` package (`clsx` + `tailwind-merge`). The shadcn components pass their own classes and yours through it and rely on `tailwind-merge` to let the later class win; a small local helper would lose that | Nothing to do |
 | Phase 2, pull request 1 of 5 (order agreed, `docs/notes/draft-model.md`): one list of the five banner kinds, `apps/generator/src/formats/` (light half: kinds, editors; heavy half `io.ts`: new draft, zip reader, "is it empty"). `App.tsx` has no `kind ===` chain, `work.ts` and the empty test in `storage.ts` read the list | Behaviour unchanged; first load 68.6 KB gzip |
-| Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first | 8 tests for saved work, old and new |
+| Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first; merged 2026-12-09 | 8 tests for saved work, old and new |
 
-**Next:** phase 2 (the draft model: design note `docs/notes/draft-model.md` first), phase 1 step 1.4 (font zips, needs an OK because the downloads change), phase 0 steps 4 and 6 (lint, publish on merge).
+**Next** (in this order):
+
+1. **Phase 2, pull requests 3 to 5** (Sonnet): one `importZip` that dispatches on `kind` with the old readers behind one lazy import; one folder per kind under `formats/<kind>/`, one kind per pull request; `route.ts`, `Home`, `ContentMarketingHome` and `ContinueCard` read the registry. Plan: [notes/draft-model.md](notes/draft-model.md).
+2. **Phase 3** one editor frame, then **phase 4** routing.
+3. **Phase 1, step 1.4** (font zips, 12 MB): needs an OK because the downloads change.
+4. **Phase 0, steps 4 and 6** (lint, publish on merge).
+5. Hosting: the same build can also run on the company web server next to GitHub Pages ([COMPANY-SERVER.md](COMPANY-SERVER.md)); phase 6 is the longer plan with login.
 
 ## Where we are (measured)
 
-| What | Today | Why it matters |
-|---|---|---|
-| App script | **1 file, 1052 KB (318 KB gzip)** | Every visitor downloads all 20 pages, both languages and every editor to open Home |
-| App styles | 109 KB (18 KB gzip) | Fine |
-| Fonts in the build | 73 files, 1.6 MB; 33 of them are old `.woff` copies (635 KB) | Every current browser reads `.woff2`; the `.woff` files are dead weight |
-| Font zips in `public/fonts` | **12 MB** of the 16 MB `dist/` | Three download zips for the brand manual, uploaded with every publish and kept in git |
-| Picture optimiser (WebAssembly) | 1.0 MB | Already loaded only when a picture is chosen. Leave it |
-| Source | 14 900 lines of TypeScript; `content.en.ts` and `content.et.ts` about 1030 lines each | Both languages are in the first download |
-| Banner kinds | 5 draft shapes, 5 zip importers tried one after another, 2 ways to keep files | A new banner type touches about 8 files (`App.tsx`, `storage.ts`, `route.ts`, `ContinueCard`, `Home`, `ContentMarketingHome`, both content files) |
-| Picture size rules (`/webp/48/`, `/webp/54/`) | In 5 places: both article templates, `lib/image.ts`, `PictureConverter`, the bookmark | The cause of the 48-on-desktop bug in November |
-| Tests, lint, CI | **None** | Every change is checked by hand; three fixes in a row were needed for one picture rule |
-| Publishing | By hand (9 shell lines) | Easy to forget; needs a personal token |
-| Repository | `tools/legacy/podcast-story-generate` is 10 MB of built files without source (issue #7); `.git` is 28 MB | Slow clone for no value |
-| Dependencies | `shadcn` (a command-line tool) is listed as a runtime dependency; the `cn` helper comes from a tiny outside package | Small, but wrong |
-| Banner runtime | 1.7 KB gzip of a 3 KB budget | Good. Do not touch |
+Measured on `develop` on **2026-12-09**. The "Was" column is the first measurement, from 2026-11-16.
+
+| What | Was | Now | Why it matters |
+|---|---|---|---|
+| First download (script, gzip) | 318 KB, one file with all 20 pages and both languages | **70 KB** for the app; the editors, the tools and one language load when needed (`yarn verify` budget: 90 KB) | Home opens fast |
+| `dist/` | 16 MB | **18 MB** (grew with features); 12 MB of it is the three font zips | Step 1.4 would bring it under 6 MB |
+| Fonts | 73 files, 33 old `.woff` copies | 40 `.woff2` and the 8 `.woff` files the gift card reads | Done in step 1.3 |
+| Picture optimiser (WebAssembly) | 1.0 MB | Same, loaded only when a picture is chosen | Leave it |
+| Source | 14 900 lines of TypeScript | **16 400** lines (the video editor was added) | Growing: the structure work matters |
+| Banner kinds | 5 draft shapes, 5 readers, 2 ways to keep files | **One shape, one save path, one list** of kinds; 5 readers still tried one after another (pull request 3) | A new banner type touches fewer files |
+| Picture size rules | In 5 places | **One file**, `packages/templates/src/pictures.ts` | Closes the 48-on-desktop bug class |
+| Tests | None | **132** (templates 76, app 56) and `yarn verify` | Changes are checked before a merge |
+| CI, lint | None | Still none (GitHub Actions needs billing; lint is phase 0 step 4) | Every merge relies on `yarn verify` run by hand |
+| Publishing | By hand | By hand: `bash tools/publish.sh` | Phase 0 step 6 |
+| Repository | 10 MB of legacy podcast files | Gone (tag `legacy-podcast`) | |
+| Banner runtime | 1.7 KB gzip of a 3 KB budget | Same | Good. Do not touch |
 
 ## Rules for the whole refactor
 
