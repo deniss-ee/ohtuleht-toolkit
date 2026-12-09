@@ -48,6 +48,8 @@ When the address of the site changes, change these (search the repository for th
 
 ## C. A web server in a sub-folder
 
+The hand-over for IT, with a check list, is [COMPANY-SERVER.md](COMPANY-SERVER.md). In short:
+
 1. `yarn build`.
 2. Create the folder (for example `ohtuleht-toolkit`) in the web root, over SFTP or the hosting file manager.
 3. Upload the **contents** of `apps/generator/dist/` into it.

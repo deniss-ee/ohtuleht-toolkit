@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - Video subtitles: **Zoom** and an up-and-down position for every cut of the vertical format, so a video that is already 9:16 can be cut in on the part that matters. **Cut here** now sits next to the timeline's title (key **C**).
 - Video subtitles: small icons that explain the vertical format: the shape choice, the two how-to lines, Left, Centre and Right, the ends of the zoom slider and the names of the timeline rows.
 - Docs: the README is now short and friendly; the technical part moved to `docs/FOR-IT.md`, and the other READMEs were brought up to date.
+- Docs: `docs/COMPANY-SERVER.md`, the hand-over for putting the same build on the company web server next to GitHub Pages.
 - Docs: the README is rewritten, with screenshots, a guide for colleagues and a technical part for IT.
 
 ### Changed
