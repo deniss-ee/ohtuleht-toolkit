@@ -34,10 +34,18 @@ export function TimeInput({ label, value, onCommit }: { label: string; value: st
   );
 }
 
-// The colours of the people (on the timeline and the buttons): five brand tones that tell apart, never the red of the buttons.
-// Light tones carry black text, dark ones white (steps 50-500 black, 600 and up white).
-const PERSON_COLOURS = ["bg-yellow-300 text-black", "bg-ink-400 text-black", "bg-red-300 text-black", "bg-yellow-600 text-white", "bg-ink-600 text-white"] as const;
-const PERSON_DOTS = ["bg-yellow-300", "bg-ink-400", "bg-red-300", "bg-yellow-600", "bg-ink-600"] as const;
+// The colours of the people (on the timeline and the buttons): one palette of five soft tones (one per person, MAX_PEOPLE). They have the same lightness
+// and strength (OKLCH 0.82 / 0.10) and only the hue changes, so none is louder or muddier than another, and all carry black
+// text. Not brand colours on purpose: the brand has only red, yellow and grey, too few to tell five people apart, and red is
+// for the buttons. Neighbours in the list are far apart on the colour wheel, so the first people always look different.
+const PERSON_COLOURS = [
+  "bg-[oklch(0.82_0.1_250)] text-black", // blue
+  "bg-[oklch(0.82_0.1_80)] text-black", // sand
+  "bg-[oklch(0.82_0.1_185)] text-black", // teal
+  "bg-[oklch(0.82_0.1_345)] text-black", // pink
+  "bg-[oklch(0.82_0.1_135)] text-black", // green
+] as const;
+const PERSON_DOTS = ["bg-[oklch(0.82_0.1_250)]", "bg-[oklch(0.82_0.1_80)]", "bg-[oklch(0.82_0.1_185)]", "bg-[oklch(0.82_0.1_345)]", "bg-[oklch(0.82_0.1_135)]"] as const;
 export const personColour = (c?: number) => PERSON_COLOURS[(c ?? 0) % PERSON_COLOURS.length];
 export const personDot = (c?: number) => PERSON_DOTS[(c ?? 0) % PERSON_DOTS.length];
 
