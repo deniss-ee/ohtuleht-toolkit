@@ -75,12 +75,12 @@ The video never leaves your computer. Use Chrome or Edge on a computer. [More ab
 
 ## What's new
 
-**Latest fixes**
+**Version 0.6.0** (December 2026)
 
-- Video subtitles: a card with only a name can be downloaded, and the timeline shows the name.
-- Video subtitles: cards left blank disappear by themselves.
-- Phones: the pictures on the tool tiles look like on a computer.
-- Video subtitles: **Remove the sound** switch.
+- 🎬 The **video editor** has its own place in the menu. It can turn a wide video into a vertical 9:16 one and move the picture to whoever is speaking, with one soft colour per person.
+- ✨ **Lighter screens:** fewer buttons and less text at once. Explanations are a small **?** away, and the rarely used settings sit in one **⋯** menu.
+- 🔇 A **Remove the sound** switch, and subtitles are no longer needed to download a video.
+- 🛠️ Tidied inside, so new banner types are easier to add. Your old banners and saved work open as before.
 
 **Version 0.5.0** (December 2026)
 
