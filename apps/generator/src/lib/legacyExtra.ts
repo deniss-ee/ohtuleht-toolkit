@@ -133,7 +133,7 @@ export async function importLegacyStatic(zip: JSZip, doc: Document, zipName: str
     const dataUrl = toDataUrl(opt.bytes, name);
     const avg = await averageColor(dataUrl);
     const file: HeaderFile = { name, bytes: opt.bytes, dataUrl, avg };
-    draft.headerFile = file;
+    draft.files.header = file;
     c.header = { type: "image", src: name, href, avg, textInPicture: true };
     notes.push(t.legacyHeaderText);
   } else if (ref) {
