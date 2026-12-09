@@ -9,7 +9,7 @@ For the Õhtuleht newsroom, ad sales and marketing. Runs in the browser, in Engl
 
 ### [**Open the toolkit →**](https://deniss-ee.github.io/ohtuleht-toolkit/)
 
-[For colleagues](#for-colleagues) · [What's new](#whats-new) · [For IT](#for-it) · [All documents](docs/README.md)
+[For colleagues](#for-colleagues) · [What's new](#whats-new) · [For IT](docs/FOR-IT.md) · [All documents](docs/README.md)
 
 <br>
 
@@ -22,6 +22,10 @@ For the Õhtuleht newsroom, ad sales and marketing. Runs in the browser, in Engl
 ## For colleagues
 
 No installing and no account. Open the link, pick what you want to make, download the file.
+
+- **Fast:** a banner is ready in a few minutes, and it is light enough for the ad server.
+- **Private:** your pictures and videos stay on your computer. Nothing is uploaded.
+- **Friendly:** plain words, a preview of every banner, and a checklist that tells you what is still missing.
 
 ### What do you want to do?
 
@@ -89,89 +93,8 @@ Every change: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## For IT
+## For IT and contributors
 
-**Taking over this repository?** Start with [docs/TRANSFER.md](docs/TRANSFER.md).
+Taking over, running it locally, publishing, how the parts fit together: **[docs/FOR-IT.md](docs/FOR-IT.md)**. Putting it on the company web server: [docs/COMPANY-SERVER.md](docs/COMPANY-SERVER.md). Every document: [docs/README.md](docs/README.md).
 
-### How it fits together
-
-```mermaid
-flowchart LR
-  user([Browser]) --> app["Web app (static files)<br/>React + Vite"]
-  app --> pages[("GitHub Pages<br/>branch gh-pages")]
-  app -. guide values .-> api["Cloudflare Worker<br/>+ D1 database"]
-  app --> banners["Banner zips<br/>no dependencies"]
-  banners --> ads([Ad server])
-```
-
-| Part | Technology | Notes |
-|---|---|---|
-| Web app, `apps/generator` | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui | Banners, video (WebCodecs with Mediabunny) and pictures are all made in the browser |
-| API, `apps/api` | Cloudflare Worker + D1 | **Test mode, no login.** Keeps the guide's values; the briefs and clients routes are no longer used |
-| Slider script, `packages/banner-runtime` | Plain JavaScript | Inside the banners, budget 3 KB gzip |
-| Templates, `packages/templates` | TypeScript | Banner HTML and CSS, colour rules, validation, gift card PDF writer |
-| Brand, `packages/brand` | `brand.json` and SVG | One source for colours, logos and fonts |
-
-### Status and limits
-
-- In daily use. A behaviour-preserving clean-up is under way: [docs/REFACTOR.md](docs/REFACTOR.md). Longer view: [docs/ROADMAP.md](docs/ROADMAP.md).
-- The site and this repository are **public**. Never commit secrets, customer material or personal data: [SECURITY.md](SECURITY.md).
-- **Not built:** Microsoft login and sending mail ([plan](docs/AUTH-MICROSOFT.md)), CI and lint, a final home for the site.
-
-### Run it locally
-
-You need Node.js 20 or newer and Yarn 1. Use Yarn only, never `npm` or `npx`. On Windows, Yarn installs with `winget install Yarn.Yarn`.
-
-```bash
-yarn install
-yarn dev        # http://localhost:5173
-```
-
-| Command | What it does |
-|---|---|
-| `yarn verify` | Everything to run before a merge: types, tests, build, size limits, doc links. On a fresh clone run `yarn workspace @ohtuleht/banner-runtime build` first |
-| `yarn test` | Golden banner files, rule tests, zip round trips |
-| `yarn build` | Builds the app into `apps/generator/dist/` |
-| `yarn workspace @ohtuleht/banner-runtime dev` | Slider test page, port 5174 |
-| `yarn guide:docs` | Regenerates the guide's screenshot and value lists in `docs/` |
-| `cd apps/api && yarn wrangler dev` | The API locally (no account needed) |
-
-### Publish
-
-The site is published by hand from `develop` to the `gh-pages` branch:
-
-```bash
-bash tools/publish.sh        # the live site
-bash tools/publish.sh v2     # a test copy at /v2/, next to the live site
-```
-
-Details, other hosts and the custom domain: [docs/DEPLOY.md](docs/DEPLOY.md). The API: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
-
-### Repository layout
-
-```
-apps/generator/            the web app
-apps/api/                  Cloudflare Worker and database migrations
-packages/banner-runtime/   the script inside the banners
-packages/templates/        banner templates and rules
-packages/brand/            colours, logos, fonts
-tools/                     publishing, doc scripts, bookmarks, archived old tools
-docs/                      documentation
-```
-
-### Links that open a place directly
-
-| Add to the site address | Opens |
-|---|---|
-| `?section=content&make=header-bar` | A new banner (`articles-1250x400`, `articles-mobile`, `image-slider-1250x400`, `image-slider-600x500`, `frame-banner`, `responsive-banner`, `header-bar`) |
-| `?section=video` | The video editor (old links `?section=tools&tool=video-subtitles` still work) |
-| `?section=tools&tool=image-cropper` | A tool (`image-cropper`, `movie-banner`, `gift-card`, `email-signature`, `utm-builder`, `article-scraper`, `picture-converter`) |
-| `?section=brand&tab=colours` | Brand manual (`colours`, `logos`, `fonts`, `eye`) |
-| `?section=guide&topic=esimene-paev&step=3` | A step in the guide |
-| `&lang=et` or `&lang=en` | The language |
-
-### How we work
-
-Issue, branch from `develop`, pull request into `develop`, squash merge. `main` is for releases. See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/WORKFLOW.md](docs/WORKFLOW.md) and the [index of all documents](docs/README.md).
-
-Built with an AI assistant (Claude Code); its rules are in [CLAUDE.md](CLAUDE.md). You do not need it to work on the code ([docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md)).
+The repository and the site are **public**: never commit secrets or customer material ([SECURITY.md](SECURITY.md)). Built with an AI assistant (Claude Code), but you do not need it to work on the code.
