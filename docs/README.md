@@ -11,6 +11,7 @@ Pick what you need. New to the project? Read the first group in order.
 | [REDESIGN.md](REDESIGN.md) | The redesign: audit, three directions, steps |
 | [ONE-ARTICLES-BANNER.md](ONE-ARTICLES-BANNER.md) | Proposal: one articles banner for desktop and mobile; interface review of the five editors |
 | [DEPLOY.md](DEPLOY.md) | Publish the site (GitHub Pages today, Cloudflare as the target) |
+| [COMPANY-SERVER.md](COMPANY-SERVER.md) | Put the same build on the company web server next to GitHub Pages: steps, settings, check list |
 | [RELEASES.md](RELEASES.md) | Make a release: version number, changelog, GitHub release notes (`yarn release:notes`) |
 | [CLOUDFLARE.md](CLOUDFLARE.md) | Run the API and the database (Worker + D1) |
 | [AUTH-MICROSOFT.md](AUTH-MICROSOFT.md) | Add Microsoft login, send mail from the person's own mailbox, show different content to signed-in people |
