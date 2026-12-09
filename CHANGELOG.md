@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+### Highlights
+
+The **video editor** is now its own part of the toolkit: it can make a vertical 9:16 video from a wide one and move the picture to whoever is speaking, with one soft colour per person. Every screen was made **lighter**: fewer buttons and less text at once, with the explanations a tap away. The README is written for colleagues, and there is a hand-over for putting the toolkit on the company web server. Under the hood the banner code was tidied (one list of banner kinds, one saved-work format) without changing a single generated banner.
+
 ### Added
 
 - **Video editor** in the main menu (between Content marketing and Tools) and on Home: the tool formerly called Video subtitles, renamed and moved out of Tools. Back returns to the page it was opened from; old links (`?section=tools&tool=video-subtitles`) still open it. The MP4 is now named `…_video.mp4`. On a phone the menu row shows a fade where more sections follow, and the open section scrolls into view. Docs: `docs/VIDEO-SUBTITLES.md` is now `docs/VIDEO-EDITOR.md`.
@@ -30,26 +36,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - **Lighter tool pages**: Gift card, Image cropper and Movie banner no longer repeat their subtitle in an intro paragraph; the gift card's long print note is one line, with the details in a tooltip. The plan for the other pages: `docs/SIMPLIFY.md`.
 - Video editor: **less text to read**. The intro under People is gone, hints for format and quality are tooltips, the Export panel says only the size and whether there is sound (for example "1080 × 1920, with sound"), and empty lists say the next step in one line. Plain words: SRT is now **subtitle file (.srt)**, and the "cannot export" messages no longer name codecs.
 - Video editor: a person's **coloured dot stays** on their name button when they are chosen (the chosen button turns dark instead of taking the person's colour), so switching between names keeps each person recognisable.
-
 - Video subtitles: the **Look** panel is gone (the subtitle animation is always Rise; the watermark switch moved to Export), and the export quality starts on **Better quality** (Small file is still one click away).
-
-### Changed
-
 - Video subtitles (vertical): the small duplicate picture with the white window is gone (drag the video in the big preview). A bar right above the timeline works on the chosen part: press a person's name, or one of the five positions, and the preview moves at once.
-
-### Changed
-
 - Video subtitles (vertical): one place for everything about a part, the bar above the timeline: Cut here at the playhead or at a typed time, the part's start time (editable), who speaks, the five positions, zoom and remove. The Framing panel is gone (the smooth-move switch moved to Format), and the right panel is now **People** (a name and a usual place each; a new person stands where the picture is). The position of a part belongs to that part alone: dragging or choosing a position no longer moves the other parts of the same person.
+
+- Under the hood (no change in what people see; the generated banners stay byte-identical): one list of the five banner kinds, one draft shape and one save and load path for saved work (older saves are read once and converted), one module for the picture sizes (54 and 48), page fonts as `.woff2` only, and the video editor split into files. Plan and numbers: `docs/REFACTOR.md`.
 
 ### Fixed
 
 - Video subtitles (vertical): one **Cut here** only (in the bar above the timeline; the one in the timeline's header is gone). A person remembers the place their last part was given (drag or the five positions), so pressing their name again goes there, and other parts are not moved. Add person takes the chosen part, or starts a new part at the playhead when that part already has someone.
-
 - Video subtitles: dragging the video while it plays no longer leaves the sound going with a frozen picture (a pause now stops the play loop and every video at once), and pressing Play again continues from where it stopped.
 - Video subtitles (who speaks when): the selected person, the preview, the bar and the person's five buttons now move together. Pressing a person's card shows them on the preview; dragging the video moves the selected person (not another one) and lights up the nearest of their five places. Undo and Redo include the people's places.
-
 - Video subtitles: choosing a person's position now shows it on the preview at once, and moving the picture by hand while a person's part is shown saves that place with the person.
-
 - Video subtitles: the MP4 no longer needs a subtitle: a video can be reframed, trimmed or joined without any text.
 - Video subtitles: the shortcuts (C, Delete, Backspace, Space, S, N) work after clicking a radio button, a switch or the zoom slider, and pressing the timeline, the video or the empty space takes the focus out of a text field at once.
 - Phones: the pictures on the tool and banner tiles are the desktop pictures made smaller, so nothing is cut off or cramped.
