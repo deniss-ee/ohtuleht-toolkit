@@ -3,6 +3,7 @@ import type { ArticleItem, ArticlesBannerConfig, ArticlesFormat, Problem, ThemeC
 import runtimeJs from "../../../../packages/banner-runtime/dist/runtime.js?raw";
 import { getLang } from "@/content";
 import { stampedName } from "@/lib/format";
+import { fileIn, type Files } from "@/lib/files";
 import { readySignal } from "@/components/editor/SwapFrame";
 import sliderCssRaw from "../../../../packages/banner-runtime/src/slider.css?raw";
 
@@ -16,20 +17,27 @@ export interface HeaderFile {
   avg?: string; // average colour of the picture, kept so switching header type does not lose it
 }
 
+// files: the header picture under "header", the ad picture (desktop) under "ad", the logo on the right of the header under "logo";
+// pictures uploaded for single articles under their file name (pic-<id>.<ext>), which the article's image / imageMobile holds.
+// A file stays when its part is switched off, so switching it on again brings it back.
 export interface Draft {
   config: ArticlesBannerConfig;
-  headerFile: HeaderFile | null;
-  adFile?: HeaderFile | null; // picture of the static ad (desktop); same shape as the header picture
-  logoFile?: HeaderFile | null; // logo on the right of the header
-  articleFiles?: Record<string, HeaderFile>; // pictures uploaded for single articles, by file name (pic-<id>.<ext>); the article's image / imageMobile holds the name
+  files: Files;
 }
+
+export type BannerRole = "header" | "ad" | "logo";
+const ROLES: string[] = ["header", "ad", "logo"] satisfies BannerRole[];
+export const roleFile = (draft: Draft, role: BannerRole): HeaderFile | null => fileIn(draft.files, role);
+
+// The pictures uploaded for single articles, by file name.
+export const articleFilesIn = (draft: Draft): Files => Object.fromEntries(Object.entries(draft.files).filter(([k]) => !ROLES.includes(k)));
 
 // The picture of an article for one version: the phone one is its own address or the desktop address.
 export const pictureOf = (a: ArticleItem, mobile: boolean): string => (mobile ? a.imageMobile?.trim() || a.image : a.image);
 
 // Uploaded files the exported banner really uses (only the shown version's pictures go into the zip).
 export function articleFilesOf(draft: Draft): HeaderFile[] {
-  const files = draft.articleFiles ?? {};
+  const files = articleFilesIn(draft);
   const mobile = draft.config.format === "articles-mobile";
   const names = new Set(draft.config.articles.map((a) => pictureOf(a, mobile).trim()));
   return Object.values(files).filter((f) => names.has(f.name));
@@ -60,14 +68,14 @@ export function switchFormat(draft: Draft, format: ArticlesFormat): Draft {
 const render = (c: ArticlesBannerConfig, assets: Parameters<typeof renderArticles1250x400>[1]) => (c.format === "articles-mobile" ? renderArticlesMobile({ ...c, ad: undefined }, assets) : renderArticles1250x400(c, assets));
 
 // The logo is part of the banner when one is chosen.
-export const logoFileOf = (draft: Draft): HeaderFile | null => (draft.config.headerLogo ? (draft.logoFile ?? null) : null);
+export const logoFileOf = (draft: Draft): HeaderFile | null => (draft.config.headerLogo ? roleFile(draft, "logo") : null);
 
 // The ad picture is part of the banner only on the desktop size and only when a picture is chosen.
-export const adFileOf = (draft: Draft): HeaderFile | null => (draft.config.format === "articles-1250x400" && draft.config.ad ? (draft.adFile ?? null) : null);
+export const adFileOf = (draft: Draft): HeaderFile | null => (draft.config.format === "articles-1250x400" && draft.config.ad ? roleFile(draft, "ad") : null);
 
 export function newDraft(format: ArticlesFormat = "articles-1250x400"): Draft {
   return {
-    headerFile: null,
+    files: {},
     config: {
       v: 1,
       format,
@@ -113,11 +121,13 @@ export function problems(draft: Draft): Problem[] {
 // Shuffle is off here so the order does not jump with every edit; the real banner shuffles as set.
 export function renderPreview(draft: Draft, theme: "light" | "dark", id: number): string {
   const c = draft.config;
-  const header = draft.headerFile && c.header.type === "image" ? { ...c.header, src: draft.headerFile.dataUrl } : c.header;
-  const ad = c.ad && draft.adFile ? { ...c.ad, src: draft.adFile.dataUrl } : c.ad;
-  const headerLogo = c.headerLogo && draft.logoFile ? draft.logoFile.dataUrl : undefined;
+  const [headerFile, adFile, logoFile] = [roleFile(draft, "header"), roleFile(draft, "ad"), roleFile(draft, "logo")];
+  const header = headerFile && c.header.type === "image" ? { ...c.header, src: headerFile.dataUrl } : c.header;
+  const ad = c.ad && adFile ? { ...c.ad, src: adFile.dataUrl } : c.ad;
+  const headerLogo = c.headerLogo && logoFile ? logoFile.dataUrl : undefined;
   // Uploaded article pictures show from the browser's copy.
-  const own = (s?: string) => (s && draft.articleFiles?.[s.trim()] ? draft.articleFiles[s.trim()]!.dataUrl : s);
+  const articleFiles = articleFilesIn(draft);
+  const own = (s?: string) => (s && articleFiles[s.trim()] ? articleFiles[s.trim()]!.dataUrl : s);
   const articles = c.articles.map((a) => ({ ...a, image: own(a.image) ?? a.image, ...(a.imageMobile ? { imageMobile: own(a.imageMobile) } : {}) }));
   // The phone banner's label is a block: its colour does not change in dark mode, so the dark tab keeps the light one.
   const colors = { ...(theme === "dark" ? c.theme.dark : c.theme.light), ...(c.format === "articles-mobile" ? { badge: c.theme.light.badge } : {}) };
@@ -128,9 +138,10 @@ export function renderPreview(draft: Draft, theme: "light" | "dark", id: number)
 // The settings as written into the zip: the header, ad and logo refer to the files inside the zip.
 function exportConfig(draft: Draft): ArticlesBannerConfig {
   const c = draft.config;
-  const header = c.header.type === "image" && draft.headerFile ? { ...c.header, src: draft.headerFile.name } : c.header;
-  const ad = c.ad && draft.adFile ? { ...c.ad, src: draft.adFile.name } : c.ad;
-  const headerLogo = c.headerLogo && draft.logoFile ? draft.logoFile.name : undefined;
+  const [headerFile, adFile, logoFile] = [roleFile(draft, "header"), roleFile(draft, "ad"), roleFile(draft, "logo")];
+  const header = c.header.type === "image" && headerFile ? { ...c.header, src: headerFile.name } : c.header;
+  const ad = c.ad && adFile ? { ...c.ad, src: adFile.name } : c.ad;
+  const headerLogo = c.headerLogo && logoFile ? logoFile.name : undefined;
   return { ...c, header, ad, headerLogo };
 }
 

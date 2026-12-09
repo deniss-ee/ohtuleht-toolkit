@@ -21,6 +21,7 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 5, step 5.1: the picture sizes (54 desktop, 48 phone), the size rewriting and the uploaded-picture name live in one file, `packages/templates/src/pictures.ts`; the app imports them from there | Banners byte-identical; 2 more rule tests |
 | Phase 1, step 1.6 (rest): decided to **keep** the `cn` package (`clsx` + `tailwind-merge`). The shadcn components pass their own classes and yours through it and rely on `tailwind-merge` to let the later class win; a small local helper would lose that | Nothing to do |
 | Phase 2, pull request 1 of 5 (order agreed, `docs/notes/draft-model.md`): one list of the five banner kinds, `apps/generator/src/formats/` (light half: kinds, editors; heavy half `io.ts`: new draft, zip reader, "is it empty"). `App.tsx` has no `kind ===` chain, `work.ts` and the empty test in `storage.ts` read the list | Behaviour unchanged; first load 68.6 KB gzip |
+| Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first | 8 tests for saved work, old and new |
 
 **Next:** phase 2 (the draft model: design note `docs/notes/draft-model.md` first), phase 1 step 1.4 (font zips, needs an OK because the downloads change), phase 0 steps 4 and 6 (lint, publish on merge).
 
