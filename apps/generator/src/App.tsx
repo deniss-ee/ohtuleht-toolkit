@@ -10,16 +10,11 @@ import { AppShell } from "@/layout/AppShell";
 import { DropZip } from "@/components/editor/DropZip";
 import { buildSearch, parseRoute, type BrandTab } from "@/lib/route";
 import { clearWork, savedInfo, type SavedInfo } from "@/lib/saved";
-import type { Work } from "@/lib/storage";
+import { formats, WorkEditor, type Work } from "@/formats";
 import { Home, type Destination } from "@/pages/Home";
 
 // Everything but the Home page is loaded when it is opened, so the first visit downloads little.
 const page = <T extends Record<string, unknown>, K extends keyof T>(load: () => Promise<T>, name: K) => lazy(async () => ({ default: (await load())[name] as ComponentType<any> })) as unknown as T[K];
-const BannerEditor = page(() => import("@/pages/BannerEditor"), "BannerEditor");
-const SliderEditor = page(() => import("@/pages/SliderEditor"), "SliderEditor");
-const FrameBannerEditor = page(() => import("@/pages/FrameBannerEditor"), "FrameBannerEditor");
-const ResponsiveBannerEditor = page(() => import("@/pages/ResponsiveBannerEditor"), "ResponsiveBannerEditor");
-const HeaderBarEditor = page(() => import("@/pages/HeaderBarEditor"), "HeaderBarEditor");
 const ContentMarketingHome = page(() => import("@/pages/ContentMarketingHome"), "ContentMarketingHome");
 const ToolsHome = page(() => import("@/pages/ToolsHome"), "ToolsHome");
 const ImageCropper = page(() => import("@/pages/ImageCropper"), "ImageCropper");
@@ -42,7 +37,7 @@ function prefetchCommon() {
   const run = () => {
     void import("@/pages/ContentMarketingHome");
     void import("@/pages/ToolsHome");
-    void import("@/pages/BannerEditor");
+    void formats.banner.load();
     void workLib();
   };
   if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4000 });
@@ -58,7 +53,7 @@ export function App() {
   const [tab, setTab] = useState<BrandTab>(link.tab);
   const [topic, setTopic] = useState<string | null>(link.topic); // open topic of the guide
   const [step, setStep] = useState<number | null>(link.step); // the step of that topic to scroll to
-  const [work, setWork] = useState<Work>(null); // what is being edited: nothing (start screen), an articles banner or a header bar
+  const [work, setWork] = useState<Work>(null); // what is being edited: nothing (start screen) or one banner of one kind (formats/)
   const [saved, setSaved] = useState<SavedInfo | null>(savedInfo); // unfinished work from an earlier visit
   const edited = useRef(false); // changed since it was opened and not downloaded yet
   const workRef = useRef<Work>(null);
@@ -215,16 +210,8 @@ export function App() {
           <Suspense fallback={null}>
           {page === "home" && <Home saved={saved} onContinue={resume} onDiscard={discard} onGo={go} onUpload={open} />}
           {page === "content" &&
-            (work?.kind === "banner" ? (
-              <BannerEditor draft={work.draft} onChange={(draft) => change({ kind: "banner", draft })} onBack={close} quick={quick} onFull={() => setQuick(false)} />
-            ) : work?.kind === "responsive" ? (
-              <ResponsiveBannerEditor draft={work.draft} onChange={(draft) => change({ kind: "responsive", draft })} onBack={close} />
-            ) : work?.kind === "frames" ? (
-              <FrameBannerEditor draft={work.draft} onChange={(draft) => change({ kind: "frames", draft })} onBack={close} />
-            ) : work?.kind === "slider" ? (
-              <SliderEditor draft={work.draft} onChange={(draft) => change({ kind: "slider", draft })} onBack={close} quick={quick} onFull={() => setQuick(false)} />
-            ) : work?.kind === "header" ? (
-              <HeaderBarEditor draft={work.draft} onChange={(draft) => change({ kind: "header", draft })} onBack={close} />
+            (work ? (
+              <WorkEditor work={work} onChange={change} onBack={close} quick={quick} onFull={() => setQuick(false)} />
             ) : (
               <ContentMarketingHome onCreate={create} onUpload={open} saved={saved} onContinue={resume} onDiscard={discard} />
             ))}

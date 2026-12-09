@@ -12,7 +12,7 @@ import { openZip } from "@/lib/openzip";
 export async function buildZip(draft: Draft): Promise<Blob> {
   const zip = new JSZip();
   zip.file("index.html", renderExport(draft));
-  if (draft.config.header.type === "image" && draft.headerFile) zip.file(draft.headerFile.name, draft.headerFile.bytes);
+  if (draft.config.header.type === "image" && draft.files.header) zip.file(draft.files.header.name, draft.files.header.bytes);
   const ad = adFileOf(draft);
   if (ad) zip.file(ad.name, ad.bytes);
   const logo = logoFileOf(draft);
@@ -25,7 +25,7 @@ export async function buildZip(draft: Draft): Promise<Blob> {
 export async function buildBothZip(draft: Draft): Promise<Blob> {
   const zip = new JSZip();
   zip.file("index.html", renderBothExport(draft));
-  if (draft.config.header.type === "image" && draft.headerFile) zip.file(draft.headerFile.name, draft.headerFile.bytes);
+  if (draft.config.header.type === "image" && draft.files.header) zip.file(draft.files.header.name, draft.files.header.bytes);
   const ad = adFileOf(desktopOf(draft));
   if (ad) zip.file(ad.name, ad.bytes);
   const logo = logoFileOf(draft);
@@ -146,5 +146,5 @@ export async function importZip(file: File): Promise<{ draft: Draft; notes: stri
     if (own === undefined) delete a.imageMobile;
     else a.imageMobile = own;
   }
-  return { draft: { config, headerFile, adFile, logoFile, articleFiles }, notes: [] };
+  return { draft: { config, files: { ...articleFiles, ...(headerFile ? { header: headerFile } : {}), ...(adFile ? { ad: adFile } : {}), ...(logoFile ? { logo: logoFile } : {}) } }, notes: [] };
 }

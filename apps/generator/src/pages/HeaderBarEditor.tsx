@@ -16,6 +16,7 @@ import { Toggles } from "@/layout/AppShell";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { copyText } from "@/lib/clipboard";
 import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/lib/header";
+import { setFile } from "@/lib/files";
 import { FullPreview } from "@/components/editor/FullPreview";
 import { Hint } from "@/components/editor/Hint";
 
@@ -35,25 +36,25 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
   const set = (patch: Partial<HeaderDraft["config"]>) => onChange({ ...draft, config: { ...c, ...patch } });
   const issues = headerProblems(draft);
   const embed = headerEmbedCode(draft);
-  const autoText = headerTextColor({ ...c, textColor: undefined, picture: draft.picture ? { src: draft.picture.name, avg: draft.picture.avg } : undefined });
+  const autoText = headerTextColor({ ...c, textColor: undefined, picture: draft.files.picture ? { src: draft.files.picture.name, avg: draft.files.picture.avg } : undefined });
 
   const onPicture = async (file: File | undefined) => {
     if (!file) return;
     const picture = await fileToPicture(file);
-    onChange({ ...draft, picture, config: { ...c, picture: { src: picture.name, avg: picture.avg } } });
+    onChange({ ...setFile(draft, "picture", picture), config: { ...c, picture: { src: picture.name, avg: picture.avg } } });
   };
   const onLogo = async (file: File | undefined) => {
     if (!file) return;
     const logo = await fileToLogo(file);
-    onChange({ ...draft, logo, config: { ...c, logo: { src: logo.name, height: c.logo?.height } } });
+    onChange({ ...setFile(draft, "logo", logo), config: { ...c, logo: { src: logo.name, height: c.logo?.height } } });
   };
-  const removeLogo = () => onChange({ ...draft, logo: null, config: { ...c, logo: undefined } });
+  const removeLogo = () => onChange({ ...setFile(draft, "logo", null), config: { ...c, logo: undefined } });
   // Empty = the usual height; otherwise a whole number of pixels, kept between the minimum and the height of the bar.
   const setLogoHeight = (text: string) => {
     const n = Math.round(Number(text));
-    set({ logo: { src: draft.logo?.name ?? "", height: text.trim() === "" || !Number.isFinite(n) ? undefined : Math.min(BAR_HEIGHT, Math.max(LOGO_MIN, n)) } });
+    set({ logo: { src: draft.files.logo?.name ?? "", height: text.trim() === "" || !Number.isFinite(n) ? undefined : Math.min(BAR_HEIGHT, Math.max(LOGO_MIN, n)) } });
   };
-  const removePicture = () => onChange({ ...draft, picture: null, config: { ...c, picture: undefined } });
+  const removePicture = () => onChange({ ...setFile(draft, "picture", null), config: { ...c, picture: undefined } });
 
   const download = async () => {
     setBusy(true);
@@ -175,9 +176,9 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                   <input ref={fileInput} type="file" className="sr-only" aria-label={t.picture} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onPicture(e.target.files?.[0])} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" className="gap-2" onClick={() => fileInput.current?.click()}>
-                      <ImagePlus className="size-4" /> {draft.picture ? t.pictureChange : t.pictureChoose}
+                      <ImagePlus className="size-4" /> {draft.files.picture ? t.pictureChange : t.pictureChoose}
                     </Button>
-                    {draft.picture && (
+                    {draft.files.picture && (
                       <Button variant="ghost" size="sm" className="gap-2" onClick={removePicture}>
                         <Trash2 className="size-4" /> {t.pictureRemove}
                       </Button>
@@ -189,15 +190,15 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                   <input ref={logoInput} type="file" className="sr-only" aria-label={t.logo} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onLogo(e.target.files?.[0])} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" className="gap-2" onClick={() => logoInput.current?.click()}>
-                      <ImagePlus className="size-4" /> {draft.logo ? t.logoChange : t.logoChoose}
+                      <ImagePlus className="size-4" /> {draft.files.logo ? t.logoChange : t.logoChoose}
                     </Button>
-                    {draft.logo && (
+                    {draft.files.logo && (
                       <Button variant="ghost" size="sm" className="gap-2" onClick={removeLogo}>
                         <Trash2 className="size-4" /> {t.logoRemove}
                       </Button>
                     )}
                   </div>
-                  {draft.logo && (
+                  {draft.files.logo && (
                     <div className="space-y-1.5">
                       <Label htmlFor="hb-logo-height">{t.logoHeight} <Hint text={t.logoHeightHint(LOGO_HEIGHT, BAR_HEIGHT)} /></Label>
                       <div className="flex items-center gap-2">
@@ -224,7 +225,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                 </ol>
                 <div className="space-y-1.5">
                   <Label htmlFor="hb-embed">{t.embedUrl}</Label>
-                  <Input id="hb-embed" placeholder={t.embedPlaceholder} value={draft.embedUrl} onChange={(e) => onChange({ ...draft, embedUrl: e.target.value })} />
+                  <Input id="hb-embed" placeholder={t.embedPlaceholder} value={draft.local.embedUrl} onChange={(e) => onChange({ ...draft, local: { ...draft.local, embedUrl: e.target.value } })} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="hb-code">{t.embedCode}</Label>

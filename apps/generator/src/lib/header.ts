@@ -8,35 +8,40 @@ import { stampedName } from "@/lib/format";
 import { download } from "@/lib/zip";
 import { averageColor, toDataUrl } from "@/lib/image";
 import { slug, type HeaderFile } from "@/lib/banner";
+import { fileIn, type Files } from "@/lib/files";
 
+// files: the picture under "picture", the logo on the right under "logo".
+// local: settings that stay in the app and never go into the zip (embedUrl: where the files will be hosted, for the iframe code).
 export interface HeaderDraft {
   config: HeaderBarConfig;
-  picture: HeaderFile | null; // bytes for the zip, data URL for the preview
-  logo: HeaderFile | null; // the logo on the right: same
-  embedUrl: string; // where the files will be hosted, used only for the iframe code
+  files: Files;
+  local: { embedUrl: string };
 }
 
+export const headerPicture = (d: HeaderDraft): HeaderFile | null => fileIn(d.files, "picture");
+export const headerLogo = (d: HeaderDraft): HeaderFile | null => fileIn(d.files, "logo");
+
 export function newHeaderDraft(): HeaderDraft {
-  return { config: { v: 1, format: "header-bar", label: "", href: "", primary: "#f50000" }, picture: null, logo: null, embedUrl: "" };
+  return { config: { v: 1, format: "header-bar", label: "", href: "", primary: "#f50000" }, files: {}, local: { embedUrl: "" } };
 }
 
 // Real values of a live header (b.ohtuleht.ee/html5/Ohtuleht/paised_uus/vallatud_joulud/), for trying the tool.
 export function exampleHeaderDraft(): HeaderDraft {
   return {
     config: { v: 1, format: "header-bar", label: "Näidiskampaania", href: "https://example.com/campaign", primary: "#99e300" },
-    picture: null,
-    logo: null,
-    embedUrl: "https://b.ohtuleht.ee/html5/Ohtuleht/paised_uus/vallatud_joulud/",
+    files: {},
+    local: { embedUrl: "https://b.ohtuleht.ee/html5/Ohtuleht/paised_uus/vallatud_joulud/" },
   };
 }
 
 export const headerProblems = (d: HeaderDraft): Problem[] => validateHeaderBar(d.config, getLang());
-export const headerEmbedCode = (d: HeaderDraft) => iframeCode(d.embedUrl);
+export const headerEmbedCode = (d: HeaderDraft) => iframeCode(d.local.embedUrl);
 export const headerZipName = (d: HeaderDraft) => stampedName(`header_${slug(d.config.label)}`, "zip");
 
 // What goes into the zip: the picture is the file next to the page.
 function exportConfig(d: HeaderDraft): HeaderBarConfig {
-  return { ...d.config, picture: d.picture ? { src: d.picture.name, avg: d.picture.avg } : undefined, logo: d.logo ? { src: d.logo.name, height: d.config.logo?.height } : undefined };
+  const [picture, logo] = [headerPicture(d), headerLogo(d)];
+  return { ...d.config, picture: picture ? { src: picture.name, avg: picture.avg } : undefined, logo: logo ? { src: logo.name, height: d.config.logo?.height } : undefined };
 }
 
 export function renderHeaderFiles(d: HeaderDraft) {
@@ -45,7 +50,8 @@ export function renderHeaderFiles(d: HeaderDraft) {
 
 // One page for the preview frame: the stylesheet is inlined and the picture becomes a data URL.
 export function renderHeaderPreview(d: HeaderDraft, id: number): string {
-  const config: HeaderBarConfig = { ...d.config, picture: d.picture ? { src: d.picture.dataUrl, avg: d.picture.avg } : undefined, logo: d.logo ? { src: d.logo.dataUrl, height: d.config.logo?.height } : undefined };
+  const [picture, logo] = [headerPicture(d), headerLogo(d)];
+  const config: HeaderBarConfig = { ...d.config, picture: picture ? { src: picture.dataUrl, avg: picture.avg } : undefined, logo: logo ? { src: logo.dataUrl, height: d.config.logo?.height } : undefined };
   const { html, css } = renderHeaderBar(config);
   // In the editor the page behind the bar is transparent, so no grey shows around the rounded corners.
   return html.replace('<link href="style.css" rel="stylesheet" />', `<style>${css}html,body{background:transparent!important}</style>`).replace("</body>", readySignal(id) + "</body>");
@@ -72,8 +78,9 @@ export async function buildHeaderZip(d: HeaderDraft): Promise<Blob> {
   const zip = new JSZip();
   zip.file("index.html", html);
   zip.file("style.css", css);
-  if (d.picture) zip.file(d.picture.name, d.picture.bytes);
-  if (d.logo) zip.file(d.logo.name, d.logo.bytes);
+  const [picture, logo] = [headerPicture(d), headerLogo(d)];
+  if (picture) zip.file(picture.name, picture.bytes);
+  if (logo) zip.file(logo.name, logo.bytes);
   return zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 } });
 }
 
@@ -104,5 +111,5 @@ export async function importHeaderZip(file: File): Promise<HeaderDraft | null> {
       logo = { name: config.logo.src, bytes, dataUrl: toDataUrl(bytes, config.logo.src) };
     }
   }
-  return { config, picture, logo, embedUrl: "" };
+  return { config, files: { ...(picture ? { picture } : {}), ...(logo ? { logo } : {}) }, local: { embedUrl: "" } };
 }
