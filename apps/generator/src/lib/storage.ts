@@ -1,17 +1,17 @@
 // The unfinished banner kept in this browser: saving and loading it. This half knows every draft shape, so it is loaded
 // together with the editors; the start pages use the light half (saved.ts).
 import type { Draft, HeaderFile } from "@/lib/banner";
-import { newDraft } from "@/lib/banner";
-import { newHeaderDraft, type HeaderDraft } from "@/lib/header";
-import { newFrameDraft, tidy as tidyFrames, type FrameDraft } from "@/lib/frames";
-import { isVideoName, newResponsiveDraft, tidy as tidyResponsive, type ResponsiveDraft } from "@/lib/responsive";
-import { newSliderDraft, tidy, type SliderDraft } from "@/lib/slider";
+import type { HeaderDraft } from "@/lib/header";
+import { tidy as tidyFrames, type FrameDraft } from "@/lib/frames";
+import { isVideoName, tidy as tidyResponsive, type ResponsiveDraft } from "@/lib/responsive";
+import { tidy, type SliderDraft } from "@/lib/slider";
+import type { Drafts, Kind, Work } from "@/formats";
+import { io } from "@/formats/io";
 import { read, usable, WORK_KEY, write } from "@/lib/saved";
 
 // ---- Unfinished work (one slot) ----
 
-export type Work = { kind: "banner"; draft: Draft } | { kind: "header"; draft: HeaderDraft } | { kind: "slider"; draft: SliderDraft } | { kind: "frames"; draft: FrameDraft } | { kind: "responsive"; draft: ResponsiveDraft } | null;
-
+export type { Work };
 
 // Picture bytes are kept as the data URL only (the bytes are rebuilt from it).
 interface StoredFile {
@@ -42,11 +42,8 @@ function unpack(f: StoredFile | null): HeaderFile | null {
 
 // A draft that still equals a brand-new one is not worth keeping.
 function isPristine(work: NonNullable<Work>): boolean {
-  if (work.kind === "responsive") return JSON.stringify(work.draft.config) === JSON.stringify(newResponsiveDraft().config) && Object.keys(work.draft.files).length === 0;
-  if (work.kind === "frames") return JSON.stringify(work.draft.config) === JSON.stringify(newFrameDraft().config) && Object.keys(work.draft.files).length === 0;
-  if (work.kind === "slider") return JSON.stringify(work.draft.config) === JSON.stringify(newSliderDraft(work.draft.config.format).config) && Object.keys(work.draft.files).length === 0;
-  const fresh = work.kind === "banner" ? newDraft(work.draft.config.format) : newHeaderDraft();
-  return JSON.stringify(work.draft.config) === JSON.stringify(fresh.config) && !(work.kind === "banner" ? work.draft.headerFile || work.draft.adFile || work.draft.logoFile : work.draft.picture || ("logo" in work.draft && work.draft.logo));
+  const f = io[work.kind] as unknown as { fresh: (d: Drafts[Kind]) => Drafts[Kind]; hasFiles: (d: Drafts[Kind]) => boolean };
+  return JSON.stringify(work.draft.config) === JSON.stringify(f.fresh(work.draft).config) && !f.hasFiles(work.draft);
 }
 
 export function saveWork(work: Work) {
