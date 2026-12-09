@@ -1,6 +1,6 @@
 # Banner templates
 
-Turns a banner config into one self-contained `index.html` (CSS, ClickTag helper and runtime inlined).
+Turns a banner config into one self-contained `index.html` (CSS, ClickTag helper and runtime inlined). Every format is pinned by a golden file: `yarn test` at the repository root. Part of the [Õhtuleht Toolkit](../../README.md).
 
 ## Formats
 
@@ -13,7 +13,7 @@ Turns a banner config into one self-contained `index.html` (CSS, ClickTag helper
 | `movie-banner` | Built. A video on a background picture (two zips) |
 | `giftcard` + `pdf` | Built. The gift card (A4 print and 600x400 e-mail picture) drawn once as shapes; a small PDF writer. See [docs/GIFT-CARD.md](../../docs/GIFT-CARD.md) |
 
-Also here: `arrows.ts` (the one definition of the slider arrows), `colors.ts` (text-colour rules, readable label colours), `validate.ts` (plain-language problems), `messages.ts` (the problems in English and Estonian), `clicktag.ts`, `escape.ts`, `types.ts`.
+Also here: `pictures.ts` (the one place for the picture sizes, 54 on desktop and 48 on phones), `arrows.ts` (the one definition of the slider arrows), `colors.ts` (text-colour rules, readable label colours), `validate.ts` (plain-language problems), `messages.ts` (the problems in English and Estonian), `clicktag.ts`, `escape.ts`, `types.ts`.
 
 ## Run locally
 

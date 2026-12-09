@@ -1,12 +1,12 @@
-import { useSyncExternalStore, type ReactNode } from "react";
-import { BookOpen, House, Languages, LayoutTemplate, Moon, Palette, Sun, Wrench } from "lucide-react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { BookOpen, House, Languages, LayoutTemplate, Moon, Palette, Sun, Video, Wrench } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import wordmark from "../../../../packages/brand/logos/wordmark-red.svg?url";
 import { getLang, LANGS, nav, setLang, subscribeLang, ui, type NavItem, type PageId } from "@/content";
 
-const icons = { home: House, content: LayoutTemplate, tools: Wrench, brand: Palette, guide: BookOpen } satisfies Record<PageId, unknown>;
+const icons = { home: House, content: LayoutTemplate, video: Video, tools: Wrench, brand: Palette, guide: BookOpen } satisfies Record<PageId, unknown>;
 
 // One section in the top bar's pill switch (v2): the open one is a raised white pill, the others quiet text.
 function NavButton({ item, active, onSelect }: { item: NavItem; active: boolean; onSelect: (id: PageId) => void }) {
@@ -77,6 +77,11 @@ export function Toggles() {
 // Page frame (v2): a slim top bar with the logo, the sections as a pill switch and the switches; the page below on the grey ground.
 // On a phone the sections move to their own row and scroll sideways.
 export function AppShell({ page, onNavigate, children }: { page: PageId; onNavigate: (id: PageId) => void; children: ReactNode }) {
+  // On a phone the row of sections scrolls: the open one is brought into view, and the right edge fades while more sections follow.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [page]);
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background">
@@ -85,7 +90,7 @@ export function AppShell({ page, onNavigate, children }: { page: PageId; onNavig
           <button type="button" onClick={() => onNavigate("home")} aria-label={ui.logoHome} title={ui.logoHome} className="-mx-1 rounded-md px-1 py-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <img src={wordmark} alt="" width={105} height={20} className="block h-5 w-auto" />
           </button>
-          <nav aria-label={ui.mainNav} className="no-scrollbar order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:px-0">
+          <nav ref={navRef} aria-label={ui.mainNav} className="no-scrollbar order-last [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] md:[mask-image:none] -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:px-0">
             <div className="inline-flex w-max gap-0.5 rounded-full bg-foreground/[0.06] p-1">
               {nav.map((item) => (
                 <NavButton key={item.id} item={item} active={item.id === page} onSelect={onNavigate} />

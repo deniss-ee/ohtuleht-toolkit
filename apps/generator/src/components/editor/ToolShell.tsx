@@ -22,11 +22,13 @@ export function ToolShell({
   readyText,
   doneText,
   extra,
+  actions,
   downloadLabel,
   moreDownloads,
   busy,
   onDownload,
   onBack,
+  backLabel,
   children,
 }: {
   title: string;
@@ -34,12 +36,14 @@ export function ToolShell({
   problems: ToolProblem[];
   readyText: string;
   doneText: string;
-  extra?: ReactNode; // more buttons, left of the theme switch
+  extra?: ReactNode; // extra tools, in the ⋯ menu
+  actions?: ReactNode; // a main action that stays in the bar (Add videos)
   downloadLabel: ReactNode;
   moreDownloads?: { key: string; label: ReactNode; onClick: () => void }[]; // other downloads of the same rank, shown right next to the main one
   busy?: boolean;
   onDownload: () => void;
   onBack: () => void;
+  backLabel?: string; // what Back says to a screen reader (default: back to Tools)
   children: ReactNode;
 }) {
   const n = problems.length;
@@ -47,7 +51,7 @@ export function ToolShell({
   return (
     <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={ui.backToTools}>
+        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} aria-label={backLabel ?? ui.backToTools}>
           <ArrowLeft className="size-4" />
           <span className="hidden sm:inline">{ui.back}</span>
         </Button>
@@ -92,9 +96,10 @@ export function ToolShell({
               )
             }
           </HoverPill>
+          {actions}
           <BarMore>
             {extra}
-          <Toggles />
+            <Toggles />
           </BarMore>
           {/* Downloads of the same rank sit together and look the same */}
           <BarDownloads>

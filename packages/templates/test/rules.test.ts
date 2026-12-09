@@ -1,6 +1,6 @@
 // The rules that have already broken once, pinned.
 import { describe, expect, test } from "vitest";
-import { BAR_HEIGHT, brandTextColor, contrast, forDesktop, frameTimeline, LOGO_HEIGHT, LOGO_MIN, renderArticlesBoth, scopeCss, logoHeight, OWN_PICTURE, pictureFits, readableOn, renderArticles1250x400, renderHeaderBar, renderArticlesMobile, validate } from "../src/index.ts";
+import { BAR_HEIGHT, brandTextColor, contrast, forDesktop, frameTimeline, LOGO_HEIGHT, LOGO_MIN, renderArticlesBoth, scopeCss, logoHeight, OWN_PICTURE, forMobile, withPictureSize, DESKTOP_SIZE, MOBILE_SIZE, pictureFits, readableOn, renderArticles1250x400, renderHeaderBar, renderArticlesMobile, validate } from "../src/index.ts";
 import { fadeRamp, frameStops } from "../src/frame-banner.ts";
 import * as f from "./fixtures.ts";
 
@@ -19,6 +19,19 @@ describe("article pictures", () => {
     expect(forDesktop(`${P}/59/i/x.jpg`)).toBe(`${P}/59/i/x.jpg`);
     expect(forDesktop("pic-abc123.jpg")).toBe("pic-abc123.jpg");
     expect(forDesktop(`${P}/48/i/x.jpg`)).toBe(`${P}/54/i/x.jpg`);
+  });
+
+  test("the sizes are 54 for desktop and 48 for phones, in one place", () => {
+    expect([DESKTOP_SIZE, MOBILE_SIZE]).toEqual([54, 48]);
+    expect(forMobile(`${P}/54/i/x.jpg`)).toBe(`${P}/48/i/x.jpg`);
+    expect(forMobile("pic-abc123.jpg")).toBe("pic-abc123.jpg");
+  });
+
+  test("withPictureSize reads the site, CMS and bare forms, and nothing else", () => {
+    expect(withPictureSize(`${P}/53/i/2026/x.jpg`, 54)).toBe(`${P}/54/i/2026/x.jpg`);
+    expect(withPictureSize("https://p.ohtuleht.ee/53/i/2026/x.jpg", 48)).toBe(`${P}/48/i/2026/x.jpg`);
+    expect(withPictureSize(" https://p.ohtuleht.ee/i/2026/x.jpg ", 54)).toBe(`${P}/54/i/2026/x.jpg`);
+    expect(withPictureSize("https://example.com/x.jpg", 54)).toBeNull();
   });
 
   test("mobile uses 48 unless the article has its own phone picture", () => {

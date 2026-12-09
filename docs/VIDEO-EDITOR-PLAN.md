@@ -1,6 +1,6 @@
 # Video editor: plan
 
-Status (2026-12-02): **step 1 (plain subtitles) and step 2 (several clips) built**, with the defaults below; steps 3 to 5 waiting. The tool today is Video subtitles ([VIDEO-SUBTITLES.md](VIDEO-SUBTITLES.md)): one video, design cards on a timeline, MP4 made in the browser. The owner wants it to grow into a **simple video editor** for journalists: shoot a few clips on a phone, put them in, cut and arrange them, add subtitles and music, download one MP4.
+Status (2026-12-02): **step 1 (plain subtitles) and step 2 (several clips) built**, with the defaults below; steps 3 to 5 waiting. The tool today is the Video editor ([VIDEO-EDITOR.md](VIDEO-EDITOR.md)): one video, design cards on a timeline, MP4 made in the browser. The owner wants it to grow into a **simple video editor** for journalists: shoot a few clips on a phone, put them in, cut and arrange them, add subtitles and music, download one MP4.
 
 ## What it should do (owner, 2026-12-02)
 

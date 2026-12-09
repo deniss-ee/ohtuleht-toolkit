@@ -58,4 +58,4 @@ Optional pagination (used by the mobile banner, which has no arrows): `<div clas
 ## Open items
 
 - Fade transition.
-- Automated tests (needs the test setup from the CI issue, #5 and #6).
+- Tests of the script itself. The banners it ends up in are covered by golden files (`yarn test` at the repository root).

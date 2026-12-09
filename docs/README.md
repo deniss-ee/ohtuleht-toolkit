@@ -7,15 +7,19 @@ Pick what you need. New to the project? Read the first group in order.
 | Document | Read it to... |
 |---|---|
 | [TRANSFER.md](TRANSFER.md) | Take over: what exists, who owns what, secrets and accounts, first-week plan |
+| [FOR-IT.md](FOR-IT.md) | The technical front page: how it fits together, run it, publish it, direct links |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Understand the layout, the banner zip format and how to add a module |
 | [REDESIGN.md](REDESIGN.md) | The redesign: audit, three directions, steps |
 | [ONE-ARTICLES-BANNER.md](ONE-ARTICLES-BANNER.md) | Proposal: one articles banner for desktop and mobile; interface review of the five editors |
 | [DEPLOY.md](DEPLOY.md) | Publish the site (GitHub Pages today, Cloudflare as the target) |
+| [COMPANY-SERVER.md](COMPANY-SERVER.md) | Put the same build on the company web server next to GitHub Pages: steps, settings, check list |
 | [RELEASES.md](RELEASES.md) | Make a release: version number, changelog, GitHub release notes (`yarn release:notes`) |
 | [CLOUDFLARE.md](CLOUDFLARE.md) | Run the API and the database (Worker + D1) |
 | [AUTH-MICROSOFT.md](AUTH-MICROSOFT.md) | Add Microsoft login, send mail from the person's own mailbox, show different content to signed-in people |
 | [ROADMAP.md](ROADMAP.md) | See what is done and what is planned |
 | [REFACTOR.md](REFACTOR.md) | The current main work: measured weight, what repeats, the phased plan with ready prompts |
+| [notes/draft-model.md](notes/draft-model.md) | Refactor phase 2 design note: one draft shape for all banner kinds (proposal) |
+| [SIMPLIFY.md](SIMPLIFY.md) | Lighter screens: what weighs most on each page and the small PRs that fix it |
 
 ## Working on the code
 
@@ -39,7 +43,7 @@ Pick what you need. New to the project? Read the first group in order.
 | Movie banner | [MOVIE-BANNER.md](MOVIE-BANNER.md) |
 | Article scraper, Picture link converter, Tracking links | [MARKETING-TOOLS.md](MARKETING-TOOLS.md) |
 | Gift card (A4 PDF and e-mail picture, logos of all titles) | [GIFT-CARD.md](GIFT-CARD.md) |
-| Video subtitles (subtitles on a timeline, small MP4, made in the browser) | [VIDEO-SUBTITLES.md](VIDEO-SUBTITLES.md) |
+| Video editor (clips, vertical 9:16 with who speaks when, subtitles and cards, MP4 made in the browser) | [VIDEO-EDITOR.md](VIDEO-EDITOR.md) |
 | Plan for the video editor (several clips, captions, music, AI captions; open questions) | [VIDEO-EDITOR-PLAN.md](VIDEO-EDITOR-PLAN.md) |
 | Install the toolkit as an app (computer, Android, iPhone) | [INSTALL-APP.md](INSTALL-APP.md) |
 | Article bookmarks | [BOOKMARKLET.md](BOOKMARKLET.md) |

@@ -10,8 +10,8 @@ const VISIBLE_WITH_AD = 3;
 const GAP = 16;
 export const AD_HEIGHT = 338; // 400 minus the 46 px header and the 16 px gap
 
-// The desktop banner never shows the phone crop: an Õhtuleht picture link with the phone size (/webp/48/) becomes the desktop size (/webp/54/).
-export const forDesktop = (url: string) => url.replace(/\/webp\/48\//, "/webp/54/");
+import { forDesktop } from "./pictures.ts";
+export { forDesktop };
 
 export const FONTS_URL = "https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@700&family=Roboto:wght@700&display=swap";
 

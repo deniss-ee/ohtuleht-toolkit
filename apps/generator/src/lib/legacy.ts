@@ -161,5 +161,5 @@ export async function importLegacy(zip: JSZip, doc: Document, zipName: string): 
     behavior: { shuffle: false, autoplay, delayMs: delay ?? 3000, speedMs: speed ?? 250, loop },
     articles,
   };
-  return { draft: { config: cfg, headerFile, adFile }, notes };
+  return { draft: { config: cfg, files: { ...(headerFile ? { header: headerFile } : {}), ...(adFile ? { ad: adFile } : {}) } }, notes };
 }

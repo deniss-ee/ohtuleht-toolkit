@@ -24,6 +24,7 @@ import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 100;
 const PHONES = [375, 390, 430];
@@ -309,9 +310,9 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
           </HoverPill>
           
           <FullPreview build={() => renderSliderPreview(draft, 0)} width={mobile ? 375 : 1250} height={mobile ? 313 : 400} />
-          <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
+          <Button variant="ghost" size="sm" className="gap-2" disabled={working !== null} onClick={loadExample}>
             {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
-            <span className="hidden md:inline">{e.loadExample}</span>
+            <span>{e.loadExample}</span>
           </Button>
           <Toggles />
           </BarMore>
@@ -348,9 +349,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
               <div data-quick-hidden={quick || undefined} data-tab-panel="campaign" className={quick ? "hidden" : `${tab === "campaign" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
                 <Section title={t.campaignTitle} icon={Images} tone="red">
                   <div className="space-y-1.5">
-                    <Label htmlFor="campaign">{t.campaignName}</Label>
+                    <Label htmlFor="campaign">{t.campaignName} <Hint text={t.campaignHint} /></Label>
                     <Input id="campaign" value={c.campaign} onChange={(ev) => set({ campaign: ev.target.value })} />
-                    <p className="text-xs text-muted-foreground">{t.campaignHint}</p>
                   </div>
                 </Section>
 
@@ -370,9 +370,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                     <SwitchRow id="bg-clickable" label={t.bgClickable} checked={c.backgroundLink.clickable} onChange={(v) => set({ backgroundLink: { ...c.backgroundLink, clickable: v } })} />
                     {c.backgroundLink.clickable && (
                       <div className="space-y-1.5">
-                        <Label htmlFor="bg-href">{t.bgLink}</Label>
+                        <Label htmlFor="bg-href">{t.bgLink} <Hint text={t.linkHint} /></Label>
                         <Input id="bg-href" placeholder="https://" value={c.backgroundLink.href} onChange={(ev) => set({ backgroundLink: { ...c.backgroundLink, href: ev.target.value } })} />
-                        <p className="text-xs text-muted-foreground">{t.linkHint}</p>
                       </div>
                     )}
                   </Section>
@@ -404,9 +403,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                     </Tabs>
                     {c.linkMode === "shared" && (
                       <div className="space-y-1.5">
-                        <Label htmlFor="shared-href">{t.sharedLink}</Label>
+                        <Label htmlFor="shared-href">{t.sharedLink} <Hint text={t.linkHint} /></Label>
                         <Input id="shared-href" placeholder="https://" value={c.sharedHref} onChange={(ev) => set({ sharedHref: ev.target.value })} />
-                        <p className="text-xs text-muted-foreground">{t.linkHint}</p>
                       </div>
                     )}
                   </div>

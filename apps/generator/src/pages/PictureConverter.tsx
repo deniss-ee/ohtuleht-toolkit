@@ -7,11 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { marketing as t } from "@/content";
 import { copyText } from "@/lib/clipboard";
-import { withPictureSize } from "@/lib/image";
+import { DESKTOP_SIZE, MOBILE_SIZE, withPictureSize } from "@ohtuleht/templates";
 import type { BrandTab } from "@/lib/route";
 
-const DESKTOP = 54;
-const MOBILE = 48;
+const DESKTOP = DESKTOP_SIZE;
+const MOBILE = MOBILE_SIZE;
 
 // Tool: picture links from the CMS (any size number) to the banner sizes, 54 and 48. Converts while you type or paste.
 export function PictureConverter({ onBack, onBrand, embedded }: { onBack?: () => void; onBrand?: (tab: BrandTab) => void; embedded?: boolean }) {

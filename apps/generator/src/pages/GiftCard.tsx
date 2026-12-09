@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronsUpDown, Download, FileText, Gift, Image, Loader2, Mail, Palette } from "lucide-react";
+import { ChevronsUpDown, Download, FileText, Gift, Image, Info, Loader2, Mail, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { layoutBack, layoutCard, type Drawing, type Fonts, type GiftCardSpec } from "@ohtuleht/templates";
 import { AutoColorField } from "@/components/editor/ColorField";
@@ -16,6 +16,7 @@ import { formatSize } from "@/lib/format";
 import { COPY, PERIODS } from "@/giftcard-content";
 import { EMAIL_STYLES, PRINT_STYLES, codesOf, downloadEmailPictures, downloadPdf, formatUntil, loadFonts, loadLogos, logoAddress, MAX_CARDS, newForm, paint, titleOf, titles, validEmail, withTitle, type CardForm } from "@/lib/giftcard";
 import { DESK_STYLE } from "@/components/editor/SettingsTabs";
+import { Hint } from "@/components/editor/Hint";
 
 const KEY = "ol-giftcard";
 
@@ -198,7 +199,6 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
       }
     >
       <div className="w-full space-y-4 px-3 pb-3 pt-3">
-        <p className="text-muted-foreground">{t.intro}</p>
         {/* v2: the card on the desk on the left, the form on the right, as in the editors; on a phone the form comes first */}
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="space-y-4 lg:col-start-2 lg:row-start-1">
@@ -209,9 +209,8 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
                   <TitlePicker value={form.title} onChange={(id) => setForm((f) => withTitle(f, id))} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="gc-header">{t.headerLabel}</Label>
+                  <Label htmlFor="gc-header">{t.headerLabel} <Hint text={t.headerHint} /></Label>
                   <Textarea id="gc-header" rows={3} value={form.header} onChange={(e) => set({ header: e.target.value, headerEdited: true })} />
-                  <p className="text-xs text-muted-foreground">{t.headerHint}</p>
                   <div className="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label={t.periodLabel}>
                     {PERIODS.map((p) => (
                       <Button key={p} type="button" size="sm" variant={second === p ? "secondary" : "outline"} onClick={() => setPeriod(p)}>
@@ -238,9 +237,8 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
                   <p className="col-span-2 text-xs text-muted-foreground">{codes.length > 1 ? t.codesMade(codes[0]!, codes[codes.length - 1]!, codes.length) : t.codeHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="gc-email">{t.emailLabel}</Label>
+                  <Label htmlFor="gc-email">{t.emailLabel} <Hint text={t.emailHint} /></Label>
                   <Input id="gc-email" type="email" value={form.email} placeholder="nimi@example.com" aria-invalid={!validEmail(form.email)} onChange={(e) => set({ email: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.emailHint}</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="gc-until">{t.untilLabel}</Label>
@@ -260,7 +258,8 @@ export function GiftCard({ onBack }: { onBack: () => void }) {
               <div className="space-y-3">
                 <SwitchRow id="gc-back" label={t.back} checked={form.back} onChange={(v) => set({ back: v })} />
                 <SwitchRow id="gc-sharp" label={t.sharp} checked={form.sharp} onChange={(v) => set({ sharp: v })} />
-                <p className="text-xs text-muted-foreground">{t.note}</p>
+                {/* the full print note (CMYK, text as shapes) is for the print shop: a tooltip, one short line on screen */}
+                <p className="flex cursor-help items-center gap-1.5 text-xs text-muted-foreground" title={t.note}><Info className="size-3.5 shrink-0" aria-hidden /> {t.noteShort}</p>
               </div>
             </Section>
           </div>

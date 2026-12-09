@@ -1,5 +1,7 @@
 # Legacy tools (archive)
 
+Part of the [Õhtuleht Toolkit](../../README.md). Nothing here is needed to run it.
+
 Older stand-alone tools from before the toolkit app. They are **not part of the build**, are not maintained, and are kept only because nobody has rebuilt them yet. Each folder opens by itself in a browser (open its `index.html`). Do not copy anything from here into the app without reading it first: they were written quickly and carry no tests.
 
 | Folder | What it does | Rebuild in the toolkit? |

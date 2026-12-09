@@ -12,8 +12,8 @@ export interface Problem {
 
 const isUrl = (s: string) => /^https?:\/\//.test(s.trim());
 
-// A picture uploaded in the editor is a file inside the zip, named pic-<id>.<ext>; it counts as a valid picture address.
-export const OWN_PICTURE = /^pic-[a-z0-9]+\.(?:jpe?g|png|webp|gif)$/i;
+import { OWN_PICTURE } from "./pictures.ts";
+export { OWN_PICTURE };
 
 // Returns what is still missing; empty means the banner can be exported.
 export function validate(config: ArticlesBannerConfig, lang: Lang = "en"): Problem[] {

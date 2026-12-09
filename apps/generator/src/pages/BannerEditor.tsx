@@ -18,7 +18,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { editor as t } from "@/content";
 import { Toggles } from "@/layout/AppShell";
-import { adFileOf, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, renderPreview, switchFormat, type Draft } from "@/lib/banner";
+import { adFileOf, articleFilesIn, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, renderPreview, switchFormat, type Draft } from "@/lib/banner";
+import { setFile } from "@/lib/files";
 import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
@@ -28,6 +29,7 @@ import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fi
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 100;
 
@@ -93,7 +95,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
   const setBehavior = (patch: Partial<Draft["config"]["behavior"]>) => set({ behavior: { ...c.behavior, ...patch } });
 
   const issues = problems(draft);
-  const weightKb = useMemo(() => (bytesOf(renderExport(draft)) + (c.header.type === "image" ? (draft.headerFile?.bytes.length ?? 0) : 0) + (adFileOf(draft)?.bytes.length ?? 0) + (logoFileOf(draft)?.bytes.length ?? 0) + articleFilesOf(draft).reduce((n, f) => n + f.bytes.length, 0)) / 1024, [draft, c.header.type]);
+  const weightKb = useMemo(() => (bytesOf(renderExport(draft)) + (c.header.type === "image" ? (draft.files.header?.bytes.length ?? 0) : 0) + (adFileOf(draft)?.bytes.length ?? 0) + (logoFileOf(draft)?.bytes.length ?? 0) + articleFilesOf(draft).reduce((n, f) => n + f.bytes.length, 0)) / 1024, [draft, c.header.type]);
 
   // Runs a slow job (pictures are optimised in the browser) and shows a spinner on its button meanwhile.
   const work = async (what: "header" | "ad" | "logo" | "example", job: () => Promise<void>) => {
@@ -110,7 +112,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     work("header", async () => {
       const { headerFile, avg, optimised } = await fileToHeader(file);
       reportOptimised(optimised);
-      onChange({ ...draft, headerFile, config: { ...c, header: { type: "image", src: headerFile.name, href: c.header.href, avg } } });
+      onChange({ ...setFile(draft, "header", headerFile), config: { ...c, header: { type: "image", src: headerFile.name, href: c.header.href, avg } } });
     });
 
   const onLogoFile = (file: File | undefined) =>
@@ -118,9 +120,9 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     work("logo", async () => {
       const { logoFile, optimised } = await fileToLogo(file);
       reportOptimised(optimised);
-      onChange({ ...draft, logoFile, config: { ...c, headerLogo: logoFile.name } });
+      onChange({ ...setFile(draft, "logo", logoFile), config: { ...c, headerLogo: logoFile.name } });
     });
-  const removeLogo = () => onChange({ ...draft, logoFile: null, config: { ...c, headerLogo: undefined } });
+  const removeLogo = () => onChange({ ...setFile(draft, "logo", null), config: { ...c, headerLogo: undefined } });
 
   const onAdFile = (file: File | undefined) =>
     file &&
@@ -128,7 +130,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     work("ad", async () => {
       const { adFile, width, optimised } = await fileToAd(file);
       reportOptimised(optimised);
-      onChange({ ...draft, adFile, config: { ...c, ad: { ...c.ad!, src: adFile.name, width } } });
+      onChange({ ...setFile(draft, "ad", adFile), config: { ...c, ad: { ...c.ad!, src: adFile.name, width } } });
     });
 
   // An own picture for one article, for the version being edited (desktop: image, mobile: imageMobile).
@@ -137,7 +139,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     reportOptimised(optimised);
     const mobile = c.format === "articles-mobile";
     const articles = c.articles.map((a, i) => (i === index ? { ...a, ...(mobile ? { imageMobile: articleFile.name } : { image: articleFile.name }) } : a));
-    onChange({ ...draft, articleFiles: { ...draft.articleFiles, [articleFile.name]: articleFile }, config: { ...c, articles } });
+    onChange({ ...setFile(draft, articleFile.name, articleFile), config: { ...c, articles } });
   };
 
   const loadExample = () =>
@@ -234,9 +236,9 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
         </HoverPill>
         
         <FullPreview build={(theme) => renderPreview(draft, theme, 0)} width={FORMATS[c.format].width} height={FORMATS[c.format].height} themes />
-        <Button variant="outline" size="sm" className="gap-2 max-md:size-8 max-sm:size-10 max-md:rounded-full max-md:p-0" disabled={working !== null} onClick={loadExample}>
+        <Button variant="ghost" size="sm" className="gap-2" disabled={working !== null} onClick={loadExample}>
           {working === "example" ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
-          <span className="hidden md:inline">{t.loadExample}</span>
+          <span>{t.loadExample}</span>
         </Button>
         <Toggles />
           </BarMore>
@@ -270,18 +272,15 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               <div data-quick-hidden={quick || undefined} data-tab-panel="campaign" className={quick ? "hidden" : `${tab === "campaign" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
               <Section title={t.campaignTitle} icon={Megaphone} tone="red">
                 <div className="space-y-1.5">
-                  <Label htmlFor="campaign">{t.campaignName}</Label>
+                  <Label htmlFor="campaign">{t.campaignName} <Hint text={t.campaignHint} /></Label>
                   <Input id="campaign" value={c.campaign} onChange={(e) => set({ campaign: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.campaignHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="badge">{t.badge}</Label>
+                  <Label htmlFor="badge">{t.badge} <Hint text={t.badgeHint} /></Label>
                   <Input id="badge" value={c.badge} onChange={(e) => set({ badge: e.target.value })} />
-                  <p className="text-xs text-muted-foreground">{t.badgeHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <ColorField label={t.mainColor} value={c.primary} onChange={(primary) => set({ primary })} />
-                  <p className="text-xs text-muted-foreground">{t.mainColorHint}</p>
+                  <ColorField label={t.mainColor} hint={t.mainColorHint} value={c.primary} onChange={(primary) => set({ primary })} />
                 </div>
               </Section>
               </div>
@@ -289,7 +288,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               <div data-quick-hidden={quick || undefined} data-tab-panel="header" className={quick ? "hidden" : `${tab === "header" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
               <Section title={t.headerTitle} description={t.headerHint} icon={PanelTop} tone="ink">
                 <HeaderThumb draft={draft} />
-                <Tabs value={c.header.type} onValueChange={(v) => set({ header: v === "image" ? { type: "image", src: draft.headerFile?.name ?? "", href: c.header.href, avg: draft.headerFile?.avg, textInPicture: c.header.textInPicture } : { type: "color", href: c.header.href, textInPicture: c.header.textInPicture } })}>
+                <Tabs value={c.header.type} onValueChange={(v) => set({ header: v === "image" ? { type: "image", src: draft.files.header?.name ?? "", href: c.header.href, avg: draft.files.header?.avg, textInPicture: c.header.textInPicture } : { type: "color", href: c.header.href, textInPicture: c.header.textInPicture } })}>
                   <TabsList>
                     <TabsTrigger value="image">{t.headerImage}</TabsTrigger>
                     <TabsTrigger value="color">{t.headerColor}</TabsTrigger>
@@ -300,10 +299,10 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <div className="space-y-2">
                     <input ref={fileInput} type="file" className="sr-only" aria-label={t.headerFile} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onHeaderFile(e.target.files?.[0])} />
                     <Button id="header-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => fileInput.current?.click()}>
-                      {working === "header" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "header" ? t.preparing : draft.headerFile ? t.headerChange : t.headerChoose}
+                      {working === "header" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "header" ? t.preparing : draft.files.header ? t.headerChange : t.headerChoose}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      {draft.headerFile ? "" : `${t.headerNone} `}
+                      {draft.files.header ? "" : `${t.headerNone} `}
                       {t.headerFileHint}
                     </p>
                   </div>
@@ -315,18 +314,17 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <div className="flex items-start gap-3">
                     <Checkbox id="header-text-in-picture" className="mt-0.5" checked={c.header.textInPicture} onCheckedChange={(v) => set({ header: { ...c.header, textInPicture: v === true } })} />
                     <div className="space-y-0.5">
-                      <Label htmlFor="header-text-in-picture">{t.headerTextInPicture}</Label>
-                      <p className="text-xs text-muted-foreground">{t.headerTextInPictureHint}</p>
+                      <Label htmlFor="header-text-in-picture">{t.headerTextInPicture} <Hint text={t.headerTextInPictureHint} /></Label>
                     </div>
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="header-logo-choose">{t.headerLogoTitle}</Label>
+                  <Label htmlFor="header-logo-choose">{t.headerLogoTitle} <Hint text={t.headerLogoHint} /></Label>
                   <input ref={logoInput} type="file" className="sr-only" aria-label={t.headerLogoTitle} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => { void onLogoFile(e.target.files?.[0]); e.target.value = ""; }} />
                   <div className="flex flex-wrap items-center gap-2">
-                    {draft.logoFile && c.headerLogo && (
+                    {draft.files.logo && c.headerLogo && (
                       <span className="flex h-10 items-center rounded-md border px-3" style={{ backgroundColor: resolveTheme(c, "light").headerBg }}>
-                        <img src={draft.logoFile.dataUrl} alt="" className="h-[30px] w-auto max-w-40 object-contain" />
+                        <img src={draft.files.logo.dataUrl} alt="" className="h-[30px] w-auto max-w-40 object-contain" />
                       </span>
                     )}
                     <Button id="header-logo-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => logoInput.current?.click()}>
@@ -338,35 +336,32 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                       </Button>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{t.headerLogoHint}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="header-href">{t.headerLink}</Label>
+                  <Label htmlFor="header-href">{t.headerLink} <Hint text={t.headerLinkHint} /></Label>
                   <Input id="header-href" placeholder="https://" value={c.header.href} onChange={(e) => set({ header: { ...c.header, href: e.target.value } })} />
-                  <p className="text-xs text-muted-foreground">{t.headerLinkHint}</p>
                 </div>
               </Section>
               {c.format === "articles-1250x400" && (
                 <div className="mt-4">
                   <Section title={t.adTitle} description={t.adHint} icon={PanelRight} tone="ink">
-                    <SwitchRow id="ad-switch" label={t.adSwitch} checked={!!c.ad} onChange={(on) => set({ ad: on ? { src: draft.adFile?.name ?? "", href: "", width: 247 } : undefined })} />
+                    <SwitchRow id="ad-switch" label={t.adSwitch} checked={!!c.ad} onChange={(on) => set({ ad: on ? { src: draft.files.ad?.name ?? "", href: "", width: 247 } : undefined })} />
                     {c.ad && (
                       <>
-                        {draft.adFile && <img src={draft.adFile.dataUrl} alt="" className="max-h-40 rounded-md border" />}
+                        {draft.files.ad && <img src={draft.files.ad.dataUrl} alt="" className="max-h-40 rounded-md border" />}
                         <div className="space-y-2">
                           <input ref={adInput} type="file" className="sr-only" aria-label={t.adTitle} accept="image/png,image/webp,image/jpeg" onChange={(e) => onAdFile(e.target.files?.[0])} />
                           <Button id="ad-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => adInput.current?.click()}>
-                            {working === "ad" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "ad" ? t.preparing : draft.adFile ? t.adChange : t.adChoose}
+                            {working === "ad" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "ad" ? t.preparing : draft.files.ad ? t.adChange : t.adChoose}
                           </Button>
                           <p className="text-xs text-muted-foreground">
-                            {draft.adFile ? "" : `${t.adNone} `}
+                            {draft.files.ad ? "" : `${t.adNone} `}
                             {t.adFileHint}
                           </p>
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="ad-href">{t.adLink}</Label>
+                          <Label htmlFor="ad-href">{t.adLink} <Hint text={t.adLinkHint} /></Label>
                           <Input id="ad-href" placeholder="https://" value={c.ad.href} onChange={(e) => set({ ad: { ...c.ad!, href: e.target.value } })} />
-                          <p className="text-xs text-muted-foreground">{t.adLinkHint}</p>
                         </div>
                       </>
                     )}
@@ -376,7 +371,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               </div>
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
-            <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={draft.articleFiles ?? {}} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
+            <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
 
             <BookmarkletDialog open={bookmarkOpen} onOpenChange={setBookmarkOpen} />

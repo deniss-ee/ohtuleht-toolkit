@@ -37,8 +37,9 @@ apps/generator/            React 19 + Vite + Tailwind v4 + shadcn/ui (port 5173)
   src/App.tsx              the shell: which page, which draft, the address
   src/pages/               Home, ContentMarketingHome, the five editors (Banner, Slider, FrameBanner, ResponsiveBanner, HeaderBar),
                            tools (ImageCropper, MovieBanner, ArticleScraper, PictureConverter, SignatureGenerator, UtmBuilder, GiftCard),
-                           BrandManual, BrandFonts, BrandEye, Guide
+                           VideoEditor (own menu section), BrandManual, BrandFonts, BrandEye, Guide
   src/components/editor/   shared parts: ArticleList, Preview, SwapFrame, ToolShell, ColorPicker, FormParts, Fields ...
+  src/components/video/    parts of the video editor: Timeline, TextList, People, OnVideoEditor, Parts
   src/lib/                 one module per draft kind (banner, slider, frames, responsive, header), work (new, open zip), zip, storage + saved (saved work),
                            route (direct links), optimise (pictures), legacy* (old zips), sync (API) ...
   src/content.*.ts         every UI string (en, et) + content.ts picker;  src/guide-content.ts  the guide
