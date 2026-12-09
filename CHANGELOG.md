@@ -20,6 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Changed
 
+- Video editor: the colours of the people are one palette of five soft tones (same lightness, only the hue changes), instead of a mix of bright and muddy brand tones.
 - **Lighter screens across the site.** Less to read and fewer buttons at once; nothing removed that you need:
   - The top bar of every editor and tool keeps Back, the name, Desktop/Mobile, the status and the downloads. File weight, Full size, Try an example, language and theme moved into one **⋯** menu.
   - The grey explanation lines under fields became a small **?** beside the field name (hover, or tap on a phone). The same for section descriptions and the long explanation boxes in Picture loop and Responsive banner. Warnings (something to fix) still show in full.

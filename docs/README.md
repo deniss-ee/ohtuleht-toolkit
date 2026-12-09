@@ -18,6 +18,7 @@ Pick what you need. New to the project? Read the first group in order.
 | [AUTH-MICROSOFT.md](AUTH-MICROSOFT.md) | Add Microsoft login, send mail from the person's own mailbox, show different content to signed-in people |
 | [ROADMAP.md](ROADMAP.md) | See what is done and what is planned |
 | [REFACTOR.md](REFACTOR.md) | The current main work: measured weight, what repeats, the phased plan with ready prompts |
+| [notes/draft-model.md](notes/draft-model.md) | Refactor phase 2 design note: one draft shape for all banner kinds (proposal) |
 | [SIMPLIFY.md](SIMPLIFY.md) | Lighter screens: what weighs most on each page and the small PRs that fix it |
 
 ## Working on the code
