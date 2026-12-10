@@ -49,14 +49,17 @@ function isPristine(work: NonNullable<Work>): boolean {
   return JSON.stringify(work.draft.config) === JSON.stringify(f.fresh(work.draft).config) && !f.hasFiles(work.draft);
 }
 
-export function saveWork(work: Work) {
-  if (!work || isPristine(work)) return;
+export type Saved = "ok" | "no-pictures" | "failed";
+
+export function saveWork(work: Work): Saved {
+  if (!work || isPristine(work)) return "ok";
   // keep: what of the draft the browser keeps (tidied; videos are too big and are left out, see formats/io.ts).
   const draft = ioOf(work.kind).keep?.(work.draft) ?? work.draft;
   const files = Object.fromEntries(Object.entries(draft.files as Files).map(([k, f]) => [k, pack(f)]));
   const stored: Stored = { v: 2, kind: work.kind, config: draft.config, files, ...("local" in draft ? { local: draft.local } : {}), savedAt: Date.now() };
   // Many or big pictures can fill the storage: keep the text work without them rather than losing everything.
-  if (!write(WORK_KEY, stored)) write(WORK_KEY, { ...stored, files: {} });
+  if (write(WORK_KEY, stored)) return "ok";
+  return write(WORK_KEY, { ...stored, files: {} }) ? "no-pictures" : "failed";
 }
 
 export function loadWork(): Work {

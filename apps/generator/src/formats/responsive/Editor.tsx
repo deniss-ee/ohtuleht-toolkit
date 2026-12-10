@@ -1,4 +1,4 @@
-import { useBusy } from "@/components/editor/useJobs";
+import { useBusy, useLatest } from "@/components/editor/useJobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Clapperboard, Download, FileArchive, FlaskConical, ImagePlus, Images, Link2, Loader2, ScanLine, Timer, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -103,6 +103,7 @@ function Preview({ draft, safe, onSafe, onTryExample, working }: { draft: Respon
 function VersionCard({ name, draft, dims, onChange, onDims, onTask }: { name: VersionName; draft: ResponsiveDraft; dims: Dims; onChange: (d: ResponsiveDraft) => void; onDims: (key: string, w: number, h: number) => void; onTask: (job: () => Promise<void>) => Promise<void> }) {
   const v = draft.config[name];
   const s = RB[name];
+  const latest = useLatest(draft);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const set = (patch: Partial<typeof v>) => onChange(tidy({ ...draft, config: { ...draft.config, [name]: { ...v, ...patch } } }));
@@ -113,8 +114,10 @@ function VersionCard({ name, draft, dims, onChange, onDims, onTask }: { name: Ve
     return onTask(async () => {
       const p = await fileToVideo(file);
       onDims(p.key, p.width, p.height);
-      const files = { ...draft.files, [p.key]: p.file, ...(p.poster ? { [p.poster.key]: p.poster.file } : {}) };
-      onChange(tidy({ ...draft, files, config: { ...draft.config, [name]: { ...v, kind: "video", video: p.key, poster: p.poster?.key ?? "" } } }));
+      const now = latest();
+      if (!now) return;
+      const files = { ...now.files, [p.key]: p.file, ...(p.poster ? { [p.poster.key]: p.poster.file } : {}) };
+      onChange(tidy({ ...now, files, config: { ...now.config, [name]: { ...now.config[name], kind: "video", video: p.key, poster: p.poster?.key ?? "" } } }));
     });
   };
   const addPictures = (list: FileList | File[] | null) => {
@@ -123,9 +126,12 @@ function VersionCard({ name, draft, dims, onChange, onDims, onTask }: { name: Ve
     return onTask(async () => {
       const added = await Promise.all(files.map(fileToPicture));
       added.forEach((p) => onDims(p.key, p.width, p.height));
-      const next = { ...draft.files };
+      const now = latest();
+      if (!now) return;
+      const next = { ...now.files };
       added.forEach((p) => (next[p.key] = p.file));
-      onChange({ ...draft, files: next, config: { ...draft.config, [name]: { ...v, kind: "pictures", pictures: [...v.pictures, ...added.map((p) => p.key)] } } });
+      const was = now.config[name];
+      onChange({ ...now, files: next, config: { ...now.config, [name]: { ...was, kind: "pictures", pictures: [...was.pictures, ...added.map((p) => p.key)] } } });
     });
   };
   const move = (i: number, d: -1 | 1) => {

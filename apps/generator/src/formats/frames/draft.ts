@@ -52,7 +52,14 @@ export const SIZE_PRESETS: { w: number; h: number }[] = [
   { w: 1250, h: 400 },
 ];
 
-export const frameProblems = (d: FrameDraft): Problem[] => validateFrameBanner(d.config, getLang());
+export function frameProblems(d: FrameDraft): Problem[] {
+  const list = validateFrameBanner(d.config, getLang());
+  const c = d.config;
+  // A picture the settings name but the draft no longer has would be a hole in the banner.
+  if (c.backgroundImage && !d.files[c.backgroundImage]) list.push({ field: "frames-add", message: ui.errFileGone(ui.goneBackground) });
+  c.frames.forEach((f, i) => !d.files[f.image] && list.push({ field: "frames-add", message: ui.errFileGone(ui.gonePicture(i + 1)) }));
+  return list;
+}
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 export const extOf = (name: string) => {

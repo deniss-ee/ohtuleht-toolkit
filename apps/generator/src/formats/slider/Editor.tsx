@@ -1,4 +1,4 @@
-import { reportOptimised, useBusy, useJobs } from "@/components/editor/useJobs";
+import { reportOptimised, useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
@@ -143,6 +143,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
   const [tab, setTab] = useSettingsTab(SLIDER_TABS); // the settings tab on the right
   const [pinned, setPinned] = useState(false);
   const { working, work } = useJobs<"bg" | "slides" | "example">(); // pictures are being prepared
+  const latest = useLatest(draft);
   const bgInput = useRef<HTMLInputElement>(null);
   const slideInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
@@ -166,8 +167,10 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     file &&
     work("bg", async () => {
       const p = await fileToSliderPicture(file, "background");
+      const now = latest();
+      if (!now) return;
       report([p.optimised]);
-      onChange(tidy({ ...draft, files: { ...draft.files, [p.key]: p.file }, config: { ...c, background: p.key } }));
+      onChange(tidy({ ...now, files: { ...now.files, [p.key]: p.file }, config: { ...now.config, background: p.key } }));
     });
 
   // Pictures are placed in the order of their file names (1.jpg, 2.jpg, 10.jpg).
@@ -176,10 +179,12 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     const files = [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     return work("slides", async () => {
       const added = await Promise.all(files.map((f) => fileToSliderPicture(f, "slide")));
+      const now = latest();
+      if (!now) return;
       report(added.map((p) => p.optimised));
-      const next = { ...draft.files };
+      const next = { ...now.files };
       added.forEach((p) => (next[p.key] = p.file));
-      onChange({ ...draft, files: next, config: { ...c, slides: [...c.slides, ...added.map((p) => ({ image: p.key, href: "" }))] } });
+      onChange({ ...now, files: next, config: { ...now.config, slides: [...now.config.slides, ...added.map((p) => ({ image: p.key, href: "" }))] } });
     });
   };
 

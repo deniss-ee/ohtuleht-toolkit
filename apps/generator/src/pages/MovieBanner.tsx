@@ -81,6 +81,9 @@ export function MovieBanner({ onBack }: { onBack: () => void }) {
     try {
       const [a, b] = await downloadMovieZips(d);
       toast.success(t.saved(formatSize(a), formatSize(b)), { description: t.allowDownloads });
+    } catch (e) {
+      console.error(e);
+      toast.error(ui.errFailed);
     } finally {
       setBusy(false);
     }

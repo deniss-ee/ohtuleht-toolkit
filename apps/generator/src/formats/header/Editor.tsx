@@ -1,4 +1,4 @@
-import { useBusy } from "@/components/editor/useJobs";
+import { useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
 import { useRef } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
@@ -31,6 +31,8 @@ const widths = () => [
 // Full-screen editor for the header bar tool.
 export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraft; onChange: (d: HeaderDraft) => void; onBack: () => void }) {
   const { busy, run: saving } = useBusy();
+  const { work } = useJobs<"picture" | "logo">();
+  const latest = useLatest(draft);
   const fileInput = useRef<HTMLInputElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
@@ -41,13 +43,19 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
 
   const onPicture = async (file: File | undefined) => {
     if (!file) return;
-    const picture = await fileToPicture(file);
-    onChange({ ...setFile(draft, "picture", picture), config: { ...c, picture: { src: picture.name, avg: picture.avg } } });
+    await work("picture", async () => {
+      const picture = await fileToPicture(file);
+      const now = latest();
+      if (now) onChange({ ...setFile(now, "picture", picture), config: { ...now.config, picture: { src: picture.name, avg: picture.avg } } });
+    });
   };
   const onLogo = async (file: File | undefined) => {
     if (!file) return;
-    const logo = await fileToLogo(file);
-    onChange({ ...setFile(draft, "logo", logo), config: { ...c, logo: { src: logo.name, height: c.logo?.height } } });
+    await work("logo", async () => {
+      const logo = await fileToLogo(file);
+      const now = latest();
+      if (now) onChange({ ...setFile(now, "logo", logo), config: { ...now.config, logo: { src: logo.name, height: now.config.logo?.height } } });
+    });
   };
   const removeLogo = () => onChange({ ...setFile(draft, "logo", null), config: { ...c, logo: undefined } });
   // Empty = the usual height; otherwise a whole number of pixels, kept between the minimum and the height of the bar.

@@ -1,4 +1,4 @@
-import { useBusy, useJobs } from "@/components/editor/useJobs";
+import { useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, Palette, Repeat, Ruler, Timer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -92,6 +92,7 @@ const FRAME_TABS = ["time", "size", "link"] as const;
 export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDraft; onChange: (d: FrameDraft) => void; onBack: () => void }) {
   const { busy, run: saving } = useBusy();
   const { working, work: run } = useJobs<"add" | "bg" | "example">(); // pictures are being prepared
+  const latest = useLatest(draft);
   const [tab, setTab] = useSettingsTab(FRAME_TABS); // the settings tab on the right
   const [over, setOver] = useState(false);
   const addInput = useRef<HTMLInputElement>(null);
@@ -108,11 +109,14 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
     if (!files.length) return toast.error(t.onlyPictures);
     return run("add", async () => {
       const added = await Promise.all(files.map(fileToFramePicture));
-      const next = { ...draft.files };
+      const now = latest();
+      if (!now) return;
+      const c = now.config;
+      const next = { ...now.files };
       added.forEach((p) => (next[p.key] = p.file));
       const first = c.frames.length === 0 ? added[0] : undefined;
       onChange({
-        ...draft,
+        ...now,
         files: next,
         config: { ...c, ...(first && first.width && c.width === 300 && c.height === 250 ? { width: first.width, height: first.height } : {}), frames: [...c.frames, ...added.map((p) => ({ image: p.key }))] },
       });
@@ -123,7 +127,9 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
     file &&
     run("bg", async () => {
       const p = await fileToFramePicture(file);
-      onChange(tidy({ ...draft, files: { ...draft.files, [p.key]: p.file }, config: { ...c, backgroundImage: p.key } }));
+      const now = latest();
+      if (!now) return;
+      onChange(tidy({ ...now, files: { ...now.files, [p.key]: p.file }, config: { ...now.config, backgroundImage: p.key } }));
     });
 
   const move = (i: number, d: -1 | 1) => {

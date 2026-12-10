@@ -1,7 +1,7 @@
-import { renderArticles1250x400, renderArticlesBoth, renderArticlesMobile, validate } from "@ohtuleht/templates";
+import { renderArticles1250x400, renderArticlesBoth, renderArticlesMobile, validate, OWN_PICTURE } from "@ohtuleht/templates";
 import type { ArticleItem, ArticlesBannerConfig, ArticlesFormat, Problem, ThemeColors } from "@ohtuleht/templates";
 import runtimeJs from "../../../../../packages/banner-runtime/dist/runtime.js?raw";
-import { getLang } from "@/content";
+import { getLang, ui } from "@/content";
 import { stampedName } from "@/lib/format";
 import { fileIn, type Files } from "@/lib/files";
 import { readySignal } from "@/components/editor/SwapFrame";
@@ -114,7 +114,19 @@ export function emptyArticle(): ArticleItem {
 }
 
 export function problems(draft: Draft): Problem[] {
-  return validate(draft.config, getLang());
+  const c = draft.config;
+  const list = validate(c, getLang());
+  // A file the settings name but the draft no longer has (storage was full, or the zip lacked it) would be a hole in the banner.
+  const gone = (field: string, where: string) => list.push({ field, message: ui.errFileGone(where) });
+  if (c.header.type === "image" && c.header.src && !draft.files.header) gone("header-choose", ui.goneHeader);
+  if (c.headerLogo && !draft.files.logo) gone("header-choose", ui.goneLogo);
+  const mobile = c.format === "articles-mobile";
+  if (!mobile && c.ad?.src && !draft.files.ad) gone("ad-choose", ui.goneAd);
+  c.articles.forEach((a, i) => {
+    const name = pictureOf(a, mobile).trim();
+    if (OWN_PICTURE.test(name) && !draft.files[name]) gone(`a${i}-img`, ui.goneArticle(i + 1));
+  });
+  return list;
 }
 
 // The preview passes the chosen theme's colours as both themes, so no browser setting is needed.

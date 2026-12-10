@@ -49,7 +49,14 @@ export function switchSliderFormat(d: SliderDraft, format: SliderFormat): Slider
   return d.config.format === format ? d : { ...d, config: { ...d.config, format } };
 }
 
-export const sliderProblems = (d: SliderDraft): Problem[] => validateImageSlider(d.config, getLang());
+export function sliderProblems(d: SliderDraft): Problem[] {
+  const list = validateImageSlider(d.config, getLang());
+  const c = d.config;
+  // A picture the settings name but the draft no longer has would be a hole in the banner.
+  if (!isMobileSlider(c) && c.background && !d.files[c.background]) list.push({ field: "bg-choose", message: ui.errFileGone(ui.goneBackground) });
+  c.slides.forEach((s, i) => !d.files[s.image] && list.push({ field: "slides-add", message: ui.errFileGone(ui.goneSlide(i + 1)) }));
+  return list;
+}
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 export const extOf = (name: string) => {

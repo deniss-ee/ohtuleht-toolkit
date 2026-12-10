@@ -1,4 +1,4 @@
-import { reportOptimised, useBusy, useJobs } from "@/components/editor/useJobs";
+import { reportOptimised, useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
 import { useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
@@ -70,7 +70,8 @@ const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const { busy, run: saving } = useBusy();
-  const { working, work } = useJobs<"header" | "ad" | "logo" | "example">(); // pictures are being prepared
+  const { working, work } = useJobs<"header" | "ad" | "logo" | "article" | "example">(); // pictures are being prepared
+  const latest = useLatest(draft);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [tab, setTab] = useSettingsTab(SETTINGS_TABS); // the settings tab on the right
   const [pinned, setPinned] = useState(false); // "Keep preview in view" is always off to start with; the person turns it on
@@ -88,16 +89,20 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     file &&
     work("header", async () => {
       const { headerFile, avg, optimised } = await fileToHeader(file);
+      const now = latest();
+      if (!now) return;
       reportOptimised([optimised], t.optimised);
-      onChange({ ...setFile(draft, "header", headerFile), config: { ...c, header: { type: "image", src: headerFile.name, href: c.header.href, avg } } });
+      onChange({ ...setFile(now, "header", headerFile), config: { ...now.config, header: { type: "image", src: headerFile.name, href: now.config.header.href, avg } } });
     });
 
   const onLogoFile = (file: File | undefined) =>
     file &&
     work("logo", async () => {
       const { logoFile, optimised } = await fileToLogo(file);
+      const now = latest();
+      if (!now) return;
       reportOptimised([optimised], t.optimised);
-      onChange({ ...setFile(draft, "logo", logoFile), config: { ...c, headerLogo: logoFile.name } });
+      onChange({ ...setFile(now, "logo", logoFile), config: { ...now.config, headerLogo: logoFile.name } });
     });
   const removeLogo = () => onChange({ ...setFile(draft, "logo", null), config: { ...c, headerLogo: undefined } });
 
@@ -106,17 +111,27 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     c.ad &&
     work("ad", async () => {
       const { adFile, width, optimised } = await fileToAd(file);
+      const now = latest();
+      if (!now?.config.ad) return;
       reportOptimised([optimised], t.optimised);
-      onChange({ ...setFile(draft, "ad", adFile), config: { ...c, ad: { ...c.ad!, src: adFile.name, width } } });
+      onChange({ ...setFile(now, "ad", adFile), config: { ...now.config, ad: { ...now.config.ad, src: adFile.name, width } } });
     });
 
   // An own picture for one article, for the version being edited (desktop: image, mobile: imageMobile).
-  const onArticlePicture = async (index: number, file: File) => {
-    const { articleFile, optimised } = await fileToArticle(file);
-    reportOptimised([optimised], t.optimised);
+  const onArticlePicture = (index: number, file: File) => {
     const mobile = c.format === "articles-mobile";
-    const articles = c.articles.map((a, i) => (i === index ? { ...a, ...(mobile ? { imageMobile: articleFile.name } : { image: articleFile.name }) } : a));
-    onChange({ ...setFile(draft, articleFile.name, articleFile), config: { ...c, articles } });
+    const chosen = c.articles[index];
+    return work("article", async () => {
+      const { articleFile, optimised } = await fileToArticle(file);
+      const now = latest();
+      if (!now) return;
+      reportOptimised([optimised], t.optimised);
+      // the list may have been reordered meanwhile: find the same article, else the same place
+      const found = now.config.articles.indexOf(chosen!);
+      const at = found < 0 ? index : found;
+      const articles = now.config.articles.map((a, i) => (i === at ? { ...a, ...(mobile ? { imageMobile: articleFile.name } : { image: articleFile.name }) } : a));
+      onChange({ ...setFile(now, articleFile.name, articleFile), config: { ...now.config, articles } });
+    });
   };
 
   const loadExample = () =>
