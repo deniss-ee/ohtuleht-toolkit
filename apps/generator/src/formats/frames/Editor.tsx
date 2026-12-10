@@ -1,5 +1,6 @@
+import { useElementWidth } from "@/lib/useElementWidth";
 import { useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, Palette, Repeat, Ruler, Timer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField } from "@/components/editor/ColorField";
@@ -29,16 +30,8 @@ const toMs = (s: string) => Math.max(0, Math.round((Number(s.replace(",", ".")) 
 // The banner as it will run: the real HTML in a frame, scaled to fit. Responsive banners can be tried at narrower widths.
 function FramePreview({ draft, onTryExample, working }: { draft: FrameDraft; onTryExample: () => void; working: boolean }) {
   const c = draft.config;
-  const box = useRef<HTMLDivElement>(null);
-  const [boxW, setBoxW] = useState(900);
+  const [box, boxW] = useElementWidth(900);
   const [narrow, setNarrow] = useState(0);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   const W = c.responsive && narrow ? narrow : c.width;
   const H = c.responsive ? Math.round((W * c.height) / Math.max(1, c.width)) : c.height;
   const empty = c.frames.length === 0;

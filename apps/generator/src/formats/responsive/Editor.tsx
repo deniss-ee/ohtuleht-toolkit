@@ -1,3 +1,4 @@
+import { useElementWidth } from "@/lib/useElementWidth";
 import { useBusy, useLatest } from "@/components/editor/useJobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Clapperboard, Download, FileArchive, FlaskConical, ImagePlus, Images, Link2, Loader2, ScanLine, Timer, Trash2, TriangleAlert } from "lucide-react";
@@ -32,16 +33,8 @@ type Dims = Record<string, { w: number; h: number }>;
 // The banner as it runs in a slot of the chosen width, and which version that width shows. The safe zone can be drawn on top.
 function Preview({ draft, safe, onSafe, onTryExample, working }: { draft: ResponsiveDraft; safe: boolean; onSafe: (v: boolean) => void; onTryExample: () => void; working: boolean }) {
   const c = draft.config;
-  const box = useRef<HTMLDivElement>(null);
-  const [boxW, setBoxW] = useState(700);
+  const [box, boxW] = useElementWidth(700);
   const [W, setW] = useState(540);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   const wanted: VersionName = W <= RB.breakpoint ? "small" : "large";
   const other: VersionName = wanted === "small" ? "large" : "small";
   const shown: VersionName = hasContent(c[wanted]) ? wanted : other;
