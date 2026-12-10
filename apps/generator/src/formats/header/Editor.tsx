@@ -15,7 +15,7 @@ import { headerBar as t, ui } from "@/content";
 import { Toggles } from "@/layout/AppShell";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { copyText } from "@/lib/clipboard";
-import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/lib/header";
+import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/formats/header/draft";
 import { setFile } from "@/lib/files";
 import { FullPreview } from "@/components/editor/FullPreview";
 import { Hint } from "@/components/editor/Hint";

@@ -61,7 +61,7 @@ Each kind has a **draft** (the settings plus the chosen files), a **template** t
 | `slider` | `image-slider-1250x400`, `image-slider-600x500` | `lib/slider.ts` | `image-slider.ts` | `SliderEditor` |
 | `frames` | `frame-banner` (picture loop) | `lib/frames.ts` | `frame-banner.ts` | `FrameBannerEditor` |
 | `responsive` | `responsive-banner` | `lib/responsive.ts` | `responsive-banner.ts` | `ResponsiveBannerEditor` |
-| `header` | `header-bar` | `lib/header.ts` | `header-bar.ts` | `HeaderBarEditor` |
+| `header` | `header-bar` | `formats/header/draft.ts` | `header-bar.ts` | `HeaderBarEditor` (`formats/header/Editor.tsx`) |
 
 Old Swiper zips made before this tool are read by `lib/legacy.ts`, `legacyExtra.ts` and `legacySlider.ts`; they return a draft plus notes for the person to check ([BANNERS.md](BANNERS.md)).
 

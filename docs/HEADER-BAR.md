@@ -45,7 +45,7 @@ The host sends `frame-ancestors` for `*.ohtuleht.ee` and a few partners, so the 
 
 ## Open items
 
-- Status: built. Code: `packages/templates/src/header-bar.ts`, `apps/generator/src/pages/HeaderBarEditor.tsx`.
+- Status: built. Code: `packages/templates/src/header-bar.ts`, `apps/generator/src/formats/header/Editor.tsx`.
 
 - Header font and size options (issue #64) would apply here too.
 - Light/dark page colour behind the rounded corners is fixed to the live values.
