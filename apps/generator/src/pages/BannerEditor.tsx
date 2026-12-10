@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { DEFAULT_LIMIT, resolveTheme } from "@ohtuleht/templates";
+import { resolveTheme } from "@ohtuleht/templates";
 import type { ArticlesBannerConfig, ThemeColors } from "@ohtuleht/templates";
 import { ArticleList } from "@/components/editor/ArticleList";
 import { BookmarkletDialog } from "@/components/editor/BookmarkletHelp";
@@ -24,12 +24,12 @@ import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
+import { Hint } from "@/components/editor/Hint";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/lib/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
-import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 100;
 
@@ -72,34 +72,6 @@ const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms -
 const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the articles show until "All settings" is pressed.
-// How many articles the phone banner shows per load: any number, 0 = all. While it is being typed the field keeps
-// what is in it (also when empty); the setting follows every whole number.
-function LimitField({ total, value, onChange }: { total: number; value: number; onChange: (n: number) => void }) {
-  const [typed, setTyped] = useState<string | null>(null);
-  return (
-    <div className="mb-4 space-y-1.5">
-      <div className="flex items-center gap-1">
-        <Label htmlFor="limit">{t.limit(total)}</Label>
-        <Hint text={t.limitHint} />
-      </div>
-      <Input
-        id="limit"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        className="w-28"
-        value={typed ?? String(value)}
-        onChange={(e) => {
-          setTyped(e.target.value);
-          const n = Number(e.target.value);
-          if (e.target.value.trim() && Number.isInteger(n) && n >= 0) onChange(n);
-        }}
-        onBlur={() => setTyped(null)}
-      />
-    </div>
-  );
-}
 
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -400,10 +372,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               </div>
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
-            {c.format === "articles-mobile" && c.articles.length > DEFAULT_LIMIT && (
-              <LimitField total={c.articles.length} value={c.behavior.limit ?? DEFAULT_LIMIT} onChange={(limit) => setBehavior({ limit })} />
-            )}
-            <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
+            <ArticleList limit={c.behavior.limit} onLimit={(limit) => setBehavior({ limit })} articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
 
             <BookmarkletDialog open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
