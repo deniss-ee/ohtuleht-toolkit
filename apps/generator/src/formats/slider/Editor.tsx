@@ -1,6 +1,7 @@
+import { useElementWidth } from "@/lib/useElementWidth";
 import { reportOptimised, useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowDown, ArrowUp, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -53,21 +54,13 @@ function Num({ id, label, value, min, onChange }: { id: string; label: string; v
 // The banner at full size when the screen allows, otherwise scaled to fit; does not flicker while editing.
 // The phone banner is as wide as the phone and 5/6 of that high.
 function SliderPreview({ draft, pinned, onPin, onTryExample, working }: { draft: SliderDraft; pinned: boolean; onPin: (v: boolean) => void; onTryExample: () => void; working: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [boxW, setBoxW] = useState(1250);
+  const [box, boxW] = useElementWidth(1250);
   const [phone, setPhone] = useState(375);
   const mobile = isMobileSlider(draft.config);
   const W = mobile ? phone : 1250;
   const H = mobile ? Math.round((phone * 5) / 6) : 400;
   const size = mobile ? "600x500" : "1250x400";
   const empty = draft.config.slides.length === 0 && (mobile || !draft.config.background);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   // The size of the frame on screen. It follows a change (desktop/phone, phone width) only when the new frame is ready,
   // so the area never shows the old banner in the new size. The area is never lower than the desktop banner: switching
   // between the sizes moves nothing below it, and the phone banner sits in the middle.

@@ -18,6 +18,10 @@ import markUrl from "@/assets/subs-watermark.svg";
 import { CaptionRow, CueCard } from "@/components/video/TextList";
 import { AddPersonButton, NewPersonForm, PersonChip, personDot, PosPicker, TimeInput } from "@/components/video/People";
 import { Panel, IconButton } from "@/components/video/Parts";
+import { nameCardsFor } from "@/lib/nameCards";
+import { trackPointer } from "@/lib/trackPointer";
+import { readText, wave } from "@/lib/videoFiles";
+import { loadKept, saveKept } from "@/lib/videoKept";
 import { OnVideoEditor } from "@/components/video/OnVideoEditor";
 import { Timeline } from "@/components/video/Timeline";
 
@@ -706,13 +710,9 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
       }
       setPos({ ...(overX >= 1 ? { x: start.x - (p.x - p0.x) / overX } : {}), ...(overY >= 1 ? { y: start.y - (p.y - p0.y) / overY } : {}) }, at);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    trackPointer(move, () => {
       if (!moved) toggleRef.current();
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    });
   };
   const pressVideo = (e: RPointerEvent) => {
     if (progress !== null || !info || e.detail > 1) return;
@@ -755,12 +755,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
       const bottom = Math.min(Math.max(z.y + hit.b.h, hit.b.y + hit.b.h + p.y - p0.y), z.y + z.h);
       update(hit.cue.id, { x: left / W, y: bottom / H });
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer(move);
   };
   // Double-click a part of a card: edit its text right there.
   const editOnVideo = (e: React.MouseEvent) => {
@@ -988,72 +983,3 @@ type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[]; speakers: Speaker[] };
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
-// One card where each person first speaks. A card that is already there keeps its place, role and text; its times too,
-// unless the cut it belongs to was moved.
-function nameCardsFor(shots: Shot[], speakers: Speaker[], duration: number, old: Cue[]): Cue[] {
-  const seen = new Set<string>();
-  const cards: Cue[] = [];
-  shots.forEach((q, i) => {
-    const name = q.who ? speakers.find((p) => p.id === q.who)?.name.trim() : "";
-    if (!q.who || !name || seen.has(q.who) || q.at >= duration) return;
-    seen.add(q.who);
-    const end = Math.max(Math.min(q.at + 3, shots[i + 1]?.at ?? duration, duration), q.at + 0.5);
-    const was = old.find((c) => c.who === q.who) ?? old.find((c) => !c.who && c.name === name);
-    if (!was) cards.push({ ...newCue(q.at, end), name, auto: true, who: q.who, cut: q.at });
-    else cards.push({ ...was, name, who: q.who, cut: q.at, ...(was.cut === undefined || was.cut === q.at ? {} : { start: q.at, end }) });
-  });
-  return cards;
-}
-
-type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; nameCards?: boolean };
-const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
-function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
-  try {
-    const raw = localStorage.getItem(keptKey(f));
-    return raw ? (JSON.parse(raw) as { cues: Cue[]; look?: SubsLook; reframe?: Reframe }) : null;
-  } catch {
-    return null;
-  }
-}
-// false: storage is full or blocked, the work stays only in the page
-function saveKept(f: File, data: { cues: Cue[]; look: SubsLook; reframe: Reframe }): boolean {
-  try {
-    localStorage.setItem(keptKey(f), JSON.stringify(data));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Subtitle files are usually UTF-8; older Windows ones use the Baltic code page.
-function readText(buffer: ArrayBuffer): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("windows-1257").decode(buffer);
-  }
-}
-
-// The sound as a row of peaks, for the timeline (the loudness in 2000 small pieces). Short videos only: the whole sound is decoded.
-async function wave(file: File): Promise<Float32Array> {
-  if (file.size > 400 * 1024 * 1024) throw new Error("too big");
-  const ctx = new AudioContext();
-  try {
-    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
-    const data = audio.getChannelData(0);
-    const n = 2000;
-    const size = Math.max(1, Math.floor(data.length / n));
-    const peaks = new Float32Array(n);
-    let max = 0;
-    for (let i = 0; i < n; i++) {
-      let m = 0;
-      for (let j = i * size; j < Math.min(data.length, (i + 1) * size); j += 4) m = Math.max(m, Math.abs(data[j]!));
-      peaks[i] = m;
-      max = Math.max(max, m);
-    }
-    if (max > 0) for (let i = 0; i < n; i++) peaks[i] = peaks[i]! / max;
-    return peaks;
-  } finally {
-    void ctx.close();
-  }
-}

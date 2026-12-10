@@ -1,3 +1,5 @@
+import { trackPointer } from "@/lib/trackPointer";
+import { useElementWidth } from "@/lib/useElementWidth";
 // Video editor: the timeline (clips, who speaks, subtitles, cards and the playhead).
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Users, Film, Captions, Minus, Plus, Trash2 } from "lucide-react";
@@ -33,9 +35,8 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
   const shotsLive = useRef(shots);
   shotsLive.current = shots;
 
-  const box = useRef<HTMLDivElement>(null);
+  const [box, boxW] = useElementWidth(800);
   const waveRef = useRef<HTMLCanvasElement>(null);
-  const [boxW, setBoxW] = useState(800);
   const [zoom, setZoom] = useState(1);
   const [openPart, setOpenPart] = useState<string | null>(null); // the part whose menu is open
   // A press on a part (without a drag) opens its menu when the pointer is let go. Not a click: the press moves the playhead under
@@ -48,13 +49,6 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
     };
     window.addEventListener("pointerup", up);
   };
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -113,12 +107,7 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
     e.preventDefault();
     onSeek(at(e.clientX));
     const move = (ev: PointerEvent) => onSeek(at(ev.clientX));
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer(move);
   };
   // Dragging a block or one of its ends.
   const drag = (e: RPointerEvent, cue: Cue, mode: "move" | "start" | "end") => {
@@ -157,12 +146,7 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
       } else if (mode === "start") onChange(cue.id, { start: Math.min(Math.max(from, snap(start + d)), end - 0.3) });
       else onChange(cue.id, { end: Math.max(Math.min(to, snap(end + d)), start + 0.3) });
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer(move);
   };
   // The left edge of a cut: drag to move where the cut starts (it snaps to the playhead and to the edges of the subtitles, so a cut
   // can be put exactly where a speaker starts talking).
@@ -183,12 +167,7 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
       }
       if (shotsLive.current) onShots(moveCut(shotsLive.current, id, snap(s0.at + (ev.clientX - x0) / pps), duration));
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer(move);
   };
   // A clip, as in an editing program: drag it to move it in time (gaps and overlaps are fine: where it overlaps another clip,
   // it dissolves over it); drag its left edge to cut from its start (the right edge stays), its right edge to cut from its end.
@@ -243,12 +222,7 @@ export function Timeline({ clips, onClips, shots, speakers, onShots, onPartPerso
         set({ out: in0 + (end - at0) });
       }
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackPointer(move);
   };
   // The chosen subtitle's row scrolls into view.
   useEffect(() => {
