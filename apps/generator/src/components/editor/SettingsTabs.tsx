@@ -1,18 +1,18 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { on } from "@/lib/events";
 
 // Settings in tabs on the right of an editor (v2, docs/REDESIGN.md): one pill switch, one tab's settings at a time.
 // Every tab's settings stay in the page (hidden), so "to fix" can find a field; goTo in HoverPill then sends the tab's name
 // (the panel's data-tab-panel) and this hook opens it.
 export function useSettingsTab<T extends string>(ids: readonly T[]) {
   const [tab, setTab] = useState<T>(ids[0]!);
-  useEffect(() => {
-    const show = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      if ((ids as readonly string[]).includes(id)) setTab(id as T);
-    };
-    window.addEventListener("ol-show-tab", show);
-    return () => window.removeEventListener("ol-show-tab", show);
-  }, [ids]);
+  useEffect(
+    () =>
+      on("show-tab", (id) => {
+        if ((ids as readonly string[]).includes(id)) setTab(id as T);
+      }),
+    [ids],
+  );
   return [tab, setTab] as const;
 }
 

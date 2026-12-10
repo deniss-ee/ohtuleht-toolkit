@@ -23,7 +23,7 @@ import type { Optimised } from "@/lib/optimise";
 import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSliderPreview, sliderProblems, sliderWeightKb, switchSliderFormat, tidy, type SliderDraft } from "@/formats/slider/draft";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { QuickPanel } from "@/components/editor/QuickBar";
-import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
+import { DOTS_STYLE, useSettingsTab } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
 import { Hint } from "@/components/editor/Hint";
 
@@ -140,16 +140,7 @@ const SLIDER_TABS = ["campaign", "more"] as const;
 // `quick`: opened from a zip, so only the preview and the pictures show until "All settings" is pressed.
 export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: SliderDraft; onChange: (d: SliderDraft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const { busy, run: saving } = useBusy();
-  const [tab, setTab] = useState<(typeof SLIDER_TABS)[number]>("campaign"); // the settings tab on the right
-  // "To fix" pointed at a field in another tab: open that tab (HoverPill's goTo sends the tab's name).
-  useEffect(() => {
-    const show = (ev: Event) => {
-      const id = (ev as CustomEvent<string>).detail;
-      if ((SLIDER_TABS as readonly string[]).includes(id)) setTab(id as (typeof SLIDER_TABS)[number]);
-    };
-    window.addEventListener("ol-show-tab", show);
-    return () => window.removeEventListener("ol-show-tab", show);
-  }, []);
+  const [tab, setTab] = useSettingsTab(SLIDER_TABS); // the settings tab on the right
   const [pinned, setPinned] = useState(false);
   const { working, work } = useJobs<"bg" | "slides" | "example">(); // pictures are being prepared
   const bgInput = useRef<HTMLInputElement>(null);

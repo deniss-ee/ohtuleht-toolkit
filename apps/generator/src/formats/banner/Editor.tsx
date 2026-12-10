@@ -1,6 +1,6 @@
 import { reportOptimised, useBusy, useJobs } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ import { Hint } from "@/components/editor/Hint";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/formats/banner/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
-import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
+import { DOTS_STYLE, useSettingsTab } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 100;
@@ -72,16 +72,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
   const { busy, run: saving } = useBusy();
   const { working, work } = useJobs<"header" | "ad" | "logo" | "example">(); // pictures are being prepared
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
-  const [tab, setTab] = useState<(typeof SETTINGS_TABS)[number]>("campaign"); // the settings tab on the right
-  // "To fix" pointed at a field in another tab: open that tab (HoverPill's goTo sends the tab's name).
-  useEffect(() => {
-    const show = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      if ((SETTINGS_TABS as readonly string[]).includes(id)) setTab(id as (typeof SETTINGS_TABS)[number]);
-    };
-    window.addEventListener("ol-show-tab", show);
-    return () => window.removeEventListener("ol-show-tab", show);
-  }, []);
+  const [tab, setTab] = useSettingsTab(SETTINGS_TABS); // the settings tab on the right
   const [pinned, setPinned] = useState(false); // "Keep preview in view" is always off to start with; the person turns it on
   const fileInput = useRef<HTMLInputElement>(null);
   const adInput = useRef<HTMLInputElement>(null);

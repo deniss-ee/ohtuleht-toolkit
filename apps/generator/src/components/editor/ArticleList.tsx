@@ -1,3 +1,4 @@
+import { on } from "@/lib/events";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronRight, ChevronUp, X, ClipboardPaste, ImageOff, ImagePlus, Loader2, Newspaper, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -267,14 +268,14 @@ export function ArticleList({
   });
 
   // "To fix" links jump to a field inside a closed article: open it first.
-  useEffect(() => {
-    const reveal = (e: Event) => {
-      const m = /^a(\d+)-/.exec((e as CustomEvent<string>).detail);
-      if (m) setOpen(Number(m[1]));
-    };
-    window.addEventListener("ol-reveal", reveal);
-    return () => window.removeEventListener("ol-reveal", reveal);
-  }, []);
+  useEffect(
+    () =>
+      on("reveal", (id) => {
+        const m = /^a(\d+)-/.exec(id);
+        if (m) setOpen(Number(m[1]));
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (open === null) return;
