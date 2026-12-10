@@ -82,7 +82,11 @@ function slide(a: ArticlesBannerConfig["articles"][number], defaultBadge: string
 export function mobileBody(config: ArticlesBannerConfig): string {
   const b = config.behavior;
   const delay = b.autoplay ? b.delayMs : 0;
-  const dots = Array.from({ length: shownCount(config) }, (_, i) => `<button class="ol-dot" aria-label="Article ${i + 1}"></button>`).join("");
+  const total = shownCount(config);
+  // With more than 7 the dots are written as they look at the start. Otherwise the script would hide the rest after
+  // the page is drawn, and the whole row would be seen flying in from the side.
+  const start = (i: number) => (total <= 7 ? "" : i === 0 ? " ol-on" : i === 5 ? " ol-s" : i === 6 ? " ol-xs" : i > 6 ? " ol-off" : "");
+  const dots = Array.from({ length: total }, (_, i) => `<button class="ol-dot${start(i)}" aria-label="Article ${i + 1}"></button>`).join("");
   return (
     `<div class="banner">${headerHtml(config)}` +
     `<div class="ol-slider" data-visible="1" data-gap="${GAP}" data-delay="${delay}" data-speed="${b.speedMs}" data-shuffle="${b.shuffle ? 1 : 0}" data-loop="${b.loop ? 1 : 0}"${maxAttr(config)}>` +
