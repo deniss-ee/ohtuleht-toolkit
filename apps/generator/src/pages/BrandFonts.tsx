@@ -15,8 +15,9 @@ const cssFor = (f: Font) => `font-family: ${f.stack};`;
 // Inter is loaded in this app under the name "Inter Variable"; the copied CSS keeps the plain name.
 const stackOf = (f: Font) => (f.id === "inter" ? `"Inter Variable", ${f.stack}` : f.stack);
 
-// Fonts are in public/fonts/<id>.zip (TTF files of the brand weights and the license).
-const zipOf = (f: Font) => `./fonts/${f.id}.zip`;
+// The font zips (whole families, with the licence) are files of the GitHub release "brand-fonts": 12 MB that the site
+// and the repository do not need to carry (docs/BRAND-MANUAL.md).
+const zipOf = (f: Font) => `https://github.com/deniss-ee/ohtuleht-toolkit/releases/download/brand-fonts/${f.id}.zip`;
 
 // When to use which font: the first thing on the page, because it is what people come for.
 function Rules() {

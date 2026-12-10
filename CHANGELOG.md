@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Changed
+
+- Brand manual: the font families now download from the project's GitHub releases. The site is 12 MB smaller.
+
 ### Fixed
 
 - Mobile articles banner: with more than 7 articles, the dots no longer fly in from the side when the banner loads.
