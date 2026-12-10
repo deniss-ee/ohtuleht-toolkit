@@ -168,7 +168,7 @@ describe("mobile banner article limit", () => {
     behavior: { ...f.articlesMobile.behavior, limit },
     articles: Array.from({ length: 82 }, (_, i) => ({ url: `https://example.com/${i}`, title: `Article ${i}`, image: `${P}/54/i/2026/1/1/a${i}.jpg` })),
   });
-  const dots = (html: string) => html.match(/<button class="ol-dot"/g)?.length ?? 0;
+  const dots = (html: string) => html.match(/<button class="ol-dot[ "]/g)?.length ?? 0;
 
   test("shows 10 by default and keeps every article in the banner", () => {
     const html = renderArticlesMobile(many(), f.assets);
@@ -185,6 +185,11 @@ describe("mobile banner article limit", () => {
   test("more than 7 dots slide along; a short banner has no extra styles", () => {
     expect(renderArticlesMobile(many(), f.assets)).toContain(".ol-dot.ol-off");
     expect(renderArticlesMobile(many(7), f.assets)).not.toContain(".ol-dot.ol-off");
+  });
+  test("the dots start as they should look, so nothing moves on load", () => {
+    const html = renderArticlesMobile(many(0), f.assets);
+    expect(html.match(/class="ol-dot ol-off"/g)).toHaveLength(82 - 7);
+    expect(html.match(/class="ol-dot( ol-on| ol-s| ol-xs)?"/g)).toHaveLength(7);
   });
   test("the desktop banner is never limited", () => {
     expect(renderArticles1250x400({ ...many(), format: "articles-1250x400" }, f.assets)).not.toContain("data-max");

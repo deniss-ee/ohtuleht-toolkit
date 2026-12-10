@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Fixed
+
+- Mobile articles banner: with more than 7 articles, the dots no longer fly in from the side when the banner loads.
+
 ### Added
 
 - Mobile articles banner: **Articles on mobile** in the Articles panel: No limit, or Limit with any number (default 10); desktop always shows all. With a long list, the banner keeps every article but each load shows only that many, a different set every time when random order is on. The control appears when there are more than 10. Banners with 10 articles or fewer are written as before.
