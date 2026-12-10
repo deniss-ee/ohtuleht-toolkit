@@ -1,6 +1,8 @@
+import { reportOptimised, useBusy, useJobs } from "@/components/editor/useJobs";
+import { EditorTop } from "@/components/editor/EditorTop";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
-import { ArrowLeft, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
+import { Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { resolveTheme } from "@ohtuleht/templates";
 import type { ArticlesBannerConfig, ThemeColors } from "@ohtuleht/templates";
@@ -20,8 +22,6 @@ import { editor as t } from "@/content";
 import { Toggles } from "@/layout/AppShell";
 import { adFileOf, articleFilesIn, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, renderPreview, switchFormat, type Draft } from "@/formats/banner/draft";
 import { setFile } from "@/lib/files";
-import { formatSize } from "@/lib/format";
-import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
 import { Hint } from "@/components/editor/Hint";
@@ -32,11 +32,6 @@ import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
 
 const BUDGET_KB = 100;
-
-// Tells the person what the optimiser saved (nothing is said when the picture was already as small as it gets).
-const reportOptimised = (o: Optimised) => {
-  if (o.after < o.before) toast.success(t.optimised(formatSize(o.before), formatSize(o.after)));
-};
 
 function ColorSet({ title, mode, config, onChange }: { title: string; mode: "light" | "dark"; config: ArticlesBannerConfig; onChange: (c: ThemeColors) => void }) {
   const mobile = config.format === "articles-mobile"; // titles are white on the picture: no title or hover colour. The label colour is the label's background there.
@@ -74,8 +69,8 @@ const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 // `quick`: opened from a zip, so only the preview and the articles show until "All settings" is pressed.
 
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [working, setWorking] = useState<"header" | "ad" | "logo" | "example" | null>(null); // pictures are being prepared
+  const { busy, run: saving } = useBusy();
+  const { working, work } = useJobs<"header" | "ad" | "logo" | "example">(); // pictures are being prepared
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [tab, setTab] = useState<(typeof SETTINGS_TABS)[number]>("campaign"); // the settings tab on the right
   // "To fix" pointed at a field in another tab: open that tab (HoverPill's goTo sends the tab's name).
@@ -98,21 +93,11 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
   const issues = problems(draft);
   const weightKb = useMemo(() => (bytesOf(renderExport(draft)) + (c.header.type === "image" ? (draft.files.header?.bytes.length ?? 0) : 0) + (adFileOf(draft)?.bytes.length ?? 0) + (logoFileOf(draft)?.bytes.length ?? 0) + articleFilesOf(draft).reduce((n, f) => n + f.bytes.length, 0)) / 1024, [draft, c.header.type]);
 
-  // Runs a slow job (pictures are optimised in the browser) and shows a spinner on its button meanwhile.
-  const work = async (what: "header" | "ad" | "logo" | "example", job: () => Promise<void>) => {
-    setWorking(what);
-    try {
-      await job();
-    } finally {
-      setWorking(null);
-    }
-  };
-
   const onHeaderFile = (file: File | undefined) =>
     file &&
     work("header", async () => {
       const { headerFile, avg, optimised } = await fileToHeader(file);
-      reportOptimised(optimised);
+      reportOptimised([optimised], t.optimised);
       onChange({ ...setFile(draft, "header", headerFile), config: { ...c, header: { type: "image", src: headerFile.name, href: c.header.href, avg } } });
     });
 
@@ -120,7 +105,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     file &&
     work("logo", async () => {
       const { logoFile, optimised } = await fileToLogo(file);
-      reportOptimised(optimised);
+      reportOptimised([optimised], t.optimised);
       onChange({ ...setFile(draft, "logo", logoFile), config: { ...c, headerLogo: logoFile.name } });
     });
   const removeLogo = () => onChange({ ...setFile(draft, "logo", null), config: { ...c, headerLogo: undefined } });
@@ -130,14 +115,14 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     c.ad &&
     work("ad", async () => {
       const { adFile, width, optimised } = await fileToAd(file);
-      reportOptimised(optimised);
+      reportOptimised([optimised], t.optimised);
       onChange({ ...setFile(draft, "ad", adFile), config: { ...c, ad: { ...c.ad!, src: adFile.name, width } } });
     });
 
   // An own picture for one article, for the version being edited (desktop: image, mobile: imageMobile).
   const onArticlePicture = async (index: number, file: File) => {
     const { articleFile, optimised } = await fileToArticle(file);
-    reportOptimised(optimised);
+    reportOptimised([optimised], t.optimised);
     const mobile = c.format === "articles-mobile";
     const articles = c.articles.map((a, i) => (i === index ? { ...a, ...(mobile ? { imageMobile: articleFile.name } : { image: articleFile.name }) } : a));
     onChange({ ...setFile(draft, articleFile.name, articleFile), config: { ...c, articles } });
@@ -150,72 +135,34 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
     });
 
   const download = async (both = false) => {
-    setBusy(true);
-    try {
-      await (both ? downloadBothZip(draft) : downloadZip(draft));
-    } finally {
-      setBusy(false);
-    }
+    await saving(() => (both ? downloadBothZip(draft) : downloadZip(draft)));
   };
 
   useSaveShortcut(() => void download(), issues.length === 0 && !busy);
 
   return (
     <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
-          <ArrowLeft className="size-4" />
-          <span className="hidden sm:inline">{t.back}</span>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold leading-tight">{c.campaign.trim() || t.untitled}</div>
-          <div className="text-xs text-muted-foreground">{t.heading} · {FORMATS[c.format].label}</div>
-        </div>
-        <FormatSwitch
-          value={c.format}
-          label={t.versionLabel}
-          desktop={{ value: "articles-1250x400", label: `${t.versionDesktop} 1250x400` }}
-          mobile={{ value: "articles-mobile", label: t.versionMobile }}
-          onChange={(v) => {
-            const format = v as ArticlesBannerConfig["format"];
-            onChange(switchFormat(draft, format));
-            // The tab fires its change twice on one click (press and focus): one fixed id shows a single message.
-            toast.success(t.versionSwitched(format === "articles-mobile" ? t.versionMobile : t.versionDesktop), { id: "version-switched" });
-          }}
-        />
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap lg:gap-3">
-          <HoverPill
-          tone={issues.length === 0 ? "ok" : "warn"}
-          icon={issues.length === 0 ? <CheckCircle2 className="size-3.5 text-green-600" /> : <TriangleAlert className="size-3.5 text-yellow-600" />}
-          label={issues.length === 0 ? t.ready : t.toFix(issues.length)} short={issues.length === 0 ? undefined : issues.length}
-        >
-          {(close) =>
-            issues.length === 0 ? (
-              <p className="text-sm">{t.allGood}</p>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-sm font-medium">{t.toFixTitle}</p>
-                <p className="text-xs text-muted-foreground">{t.toFixHelp}</p>
-                <ul className="space-y-1">
-                  {issues.map((p) => (
-                    <li key={p.field + p.message}>
-                      <button
-                        type="button"
-                        className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
-                        onClick={() => {
-                          close();
-                          goTo(p.field);
-                        }}
-                      >
-                        {p.message}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          }
-        </HoverPill>
+      <EditorTop
+        onBack={onBack}
+        backLabel={t.back}
+        title={c.campaign.trim() || t.untitled}
+        subtitle={<>{t.heading} · {FORMATS[c.format].label}</>}
+        version={
+          <FormatSwitch
+            value={c.format}
+            label={t.versionLabel}
+            desktop={{ value: "articles-1250x400", label: `${t.versionDesktop} 1250x400` }}
+            mobile={{ value: "articles-mobile", label: t.versionMobile }}
+            onChange={(v) => {
+              const format = v as ArticlesBannerConfig["format"];
+              onChange(switchFormat(draft, format));
+              // The tab fires its change twice on one click (press and focus): one fixed id shows a single message.
+              toast.success(t.versionSwitched(format === "articles-mobile" ? t.versionMobile : t.versionDesktop), { id: "version-switched" });
+            }}
+          />
+        }
+        status={{ issues, ready: t.ready, done: t.allGood, toFix: t.toFix, toFixTitle: t.toFixTitle, help: t.toFixHelp }}
+      >
           <BarMore>
             <HoverPill
           tone={weightKb > BUDGET_KB ? "warn" : "plain"}
@@ -252,8 +199,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
             <Download className="size-4" /> {t.downloadBoth}
           </Button>
           </BarDownloads>
-        </div>
-      </header>
+      </EditorTop>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
         <div className="w-full px-3">

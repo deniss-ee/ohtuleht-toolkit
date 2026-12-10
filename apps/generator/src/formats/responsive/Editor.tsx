@@ -1,3 +1,4 @@
+import { useBusy } from "@/components/editor/useJobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Clapperboard, Download, FileArchive, FlaskConical, ImagePlus, Images, Link2, Loader2, ScanLine, Timer, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -231,7 +232,7 @@ function VersionCard({ name, draft, dims, onChange, onDims, onTask }: { name: Ve
 const VERSION_TABS = ["small", "large"] as const;
 
 export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: ResponsiveDraft; onChange: (d: ResponsiveDraft) => void; onBack: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, run: saving } = useBusy();
   const [working, setWorking] = useState(0); // jobs running (pictures and videos are being read)
   const [tab, setTab] = useSettingsTab(VERSION_TABS); // the version shown on the right
   const [safe, setSafe] = useState(true);
@@ -266,12 +267,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
       toast.success(e.exampleLoaded);
     });
   const download = async () => {
-    setBusy(true);
-    try {
-      await downloadResponsiveZip(draft);
-    } finally {
-      setBusy(false);
-    }
+    await saving(() => downloadResponsiveZip(draft));
   };
   const worst = Math.max(weights.small, weights.large);
   const set = (patch: Partial<ResponsiveDraft["config"]>) => onChange({ ...draft, config: { ...c, ...patch } });

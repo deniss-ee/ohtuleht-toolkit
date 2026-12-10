@@ -1,12 +1,14 @@
+import { reportOptimised, useBusy, useJobs } from "@/components/editor/useJobs";
+import { EditorTop } from "@/components/editor/EditorTop";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { isMobileSlider } from "@ohtuleht/templates";
 import type { SliderEffect, SliderView, SliderViewMobile } from "@ohtuleht/templates";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
-import { goTo, HoverPill } from "@/components/editor/HoverPill";
+import { HoverPill } from "@/components/editor/HoverPill";
 import { FormatSwitch } from "@/components/editor/FormatSwitch";
 import { SwapFrame, type Geometry } from "@/components/editor/SwapFrame";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
@@ -17,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editor as e, sliderEditor as t, ui } from "@/content";
 import { Toggles } from "@/layout/AppShell";
-import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSliderPreview, sliderProblems, sliderWeightKb, switchSliderFormat, tidy, type SliderDraft } from "@/formats/slider/draft";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
@@ -138,7 +139,7 @@ const SLIDER_TABS = ["campaign", "more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the pictures show until "All settings" is pressed.
 export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: SliderDraft; onChange: (d: SliderDraft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, run: saving } = useBusy();
   const [tab, setTab] = useState<(typeof SLIDER_TABS)[number]>("campaign"); // the settings tab on the right
   // "To fix" pointed at a field in another tab: open that tab (HoverPill's goTo sends the tab's name).
   useEffect(() => {
@@ -150,7 +151,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     return () => window.removeEventListener("ol-show-tab", show);
   }, []);
   const [pinned, setPinned] = useState(false);
-  const [working, setWorking] = useState<"bg" | "slides" | "example" | null>(null); // pictures are being prepared
+  const { working, work } = useJobs<"bg" | "slides" | "example">(); // pictures are being prepared
   const bgInput = useRef<HTMLInputElement>(null);
   const slideInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
@@ -168,21 +169,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
   const slideW = Math.round((layout.width - layout.gap * (layout.visible - 1)) / Math.max(1, layout.visible));
 
   // What the optimiser saved, in one message for all pictures just added.
-  const report = (list: Optimised[]) => {
-    const before = list.reduce((n, o) => n + o.before, 0);
-    const after = list.reduce((n, o) => n + o.after, 0);
-    if (after < before) toast.success(e.optimised(formatSize(before), formatSize(after)));
-  };
-
-  // Runs a slow job (pictures are optimised in the browser) and shows a spinner on its button meanwhile.
-  const work = async (what: "bg" | "slides" | "example", job: () => Promise<void>) => {
-    setWorking(what);
-    try {
-      await job();
-    } finally {
-      setWorking(null);
-    }
-  };
+  const report = (list: Optimised[]) => reportOptimised(list, e.optimised);
 
   const onBackground = (file: File | undefined) =>
     file &&
@@ -223,12 +210,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     });
 
   const download = async () => {
-    setBusy(true);
-    try {
-      await downloadSliderZip(draft);
-    } finally {
-      setBusy(false);
-    }
+    await saving(() => downloadSliderZip(draft));
   };
   useSaveShortcut(download, issues.length === 0 && !busy);
 
@@ -236,61 +218,26 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
 
   return (
     <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
-          <ArrowLeft className="size-4" />
-          <span className="hidden sm:inline">{ui.back}</span>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold leading-tight">{c.campaign.trim() || t.untitled}</div>
-          <div className="text-xs text-muted-foreground">
-            {t.heading} · {mobile ? "600x500" : "1250x400"}
-          </div>
-        </div>
-        <FormatSwitch
-          value={c.format}
-          label={e.versionLabel}
-          desktop={{ value: "image-slider-1250x400", label: `${e.versionDesktop} 1250x400` }}
-          mobile={{ value: "image-slider-600x500", label: `${e.versionMobile} 600x500` }}
-          onChange={(v) => {
-            const format = v as SliderDraft["config"]["format"];
-            onChange(switchSliderFormat(draft, format));
-            toast.success(e.versionSwitched(format === "image-slider-600x500" ? e.versionMobile : e.versionDesktop), { id: "version-switched" });
-          }}
-        />
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap lg:gap-3">
-          <HoverPill
-            tone={issues.length === 0 ? "ok" : "warn"}
-            icon={issues.length === 0 ? <CheckCircle2 className="size-3.5 text-green-600" /> : <TriangleAlert className="size-3.5 text-yellow-600" />}
-            label={issues.length === 0 ? e.ready : ui.toFix(issues.length)} short={issues.length === 0 ? undefined : issues.length}
-          >
-            {(close) =>
-              issues.length === 0 ? (
-                <p className="text-sm">{t.allGood}</p>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{ui.toFixTitle}</p>
-                  <p className="text-xs text-muted-foreground">{e.toFixHelp}</p>
-                  <ul className="space-y-1">
-                    {issues.map((p) => (
-                      <li key={p.field + p.message}>
-                        <button
-                          type="button"
-                          className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
-                          onClick={() => {
-                            close();
-                            goTo(p.field);
-                          }}
-                        >
-                          {p.message}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            }
-          </HoverPill>
+      <EditorTop
+        onBack={onBack}
+        backLabel={ui.back}
+        title={c.campaign.trim() || t.untitled}
+        subtitle={<>{t.heading} · {mobile ? "600x500" : "1250x400"}</>}
+        version={
+          <FormatSwitch
+            value={c.format}
+            label={e.versionLabel}
+            desktop={{ value: "image-slider-1250x400", label: `${e.versionDesktop} 1250x400` }}
+            mobile={{ value: "image-slider-600x500", label: `${e.versionMobile} 600x500` }}
+            onChange={(v) => {
+              const format = v as SliderDraft["config"]["format"];
+              onChange(switchSliderFormat(draft, format));
+              toast.success(e.versionSwitched(format === "image-slider-600x500" ? e.versionMobile : e.versionDesktop), { id: "version-switched" });
+            }}
+          />
+        }
+        status={{ issues, ready: e.ready, done: t.allGood, toFix: ui.toFix, toFixTitle: ui.toFixTitle, help: e.toFixHelp }}
+      >
           <BarMore>
             <HoverPill tone={weightKb > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${weightKb.toFixed(1)} KB`}>
             {() => (
@@ -328,8 +275,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
             )}
           </Button>
           </BarDownloads>
-        </div>
-      </header>
+      </EditorTop>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
         <div className="w-full px-3">

@@ -1,3 +1,4 @@
+import { useBusy, useJobs } from "@/components/editor/useJobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, Palette, Repeat, Ruler, Timer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -89,8 +90,8 @@ function FramePreview({ draft, onTryExample, working }: { draft: FrameDraft; onT
 const FRAME_TABS = ["time", "size", "link"] as const;
 
 export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDraft; onChange: (d: FrameDraft) => void; onBack: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [working, setWorking] = useState<"add" | "bg" | "example" | null>(null);
+  const { busy, run: saving } = useBusy();
+  const { working, work: run } = useJobs<"add" | "bg" | "example">(); // pictures are being prepared
   const [tab, setTab] = useSettingsTab(FRAME_TABS); // the settings tab on the right
   const [over, setOver] = useState(false);
   const addInput = useRef<HTMLInputElement>(null);
@@ -100,15 +101,6 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
   const issues = frameProblems(draft);
   const weightKb = useMemo(() => frameWeightKb(draft), [draft]);
   const shortest = Math.min(...c.frames.map((f) => f.holdMs ?? c.holdMs), c.holdMs);
-
-  const run = async (what: "add" | "bg" | "example", job: () => Promise<void>) => {
-    setWorking(what);
-    try {
-      await job();
-    } finally {
-      setWorking(null);
-    }
-  };
 
   // Pictures are placed in the order of their file names (1.png, 2.png, 10.png). The first one sets the banner size when none is set yet.
   const addFrames = (list: FileList | File[] | null) => {
@@ -158,12 +150,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
     });
 
   const download = async () => {
-    setBusy(true);
-    try {
-      await downloadFrameZip(draft);
-    } finally {
-      setBusy(false);
-    }
+    await saving(() => downloadFrameZip(draft));
   };
 
   return (
