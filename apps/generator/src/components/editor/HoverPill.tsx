@@ -1,6 +1,9 @@
 import { emit } from "@/lib/events";
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+// True inside the "⋯" menu. A popup opened from there would cover the rest of the menu, so the pill shows its text in place.
+export const InMenu = createContext(false);
 
 // Pill in the top bar that explains itself on hover (or on click, for touch screens).
 // On small screens the text is hidden: only the icon shows, in a round button, with `short` (a count, say) next to it when there is one.
@@ -14,6 +17,8 @@ export function HoverPill({ icon, label, short, tone, children }: { icon: ReactN
   const hide = () => {
     timer.current = window.setTimeout(() => setOpen(false), 200);
   };
+  const inMenu = useContext(InMenu);
+  if (inMenu) return <div className="w-64 rounded-lg bg-foreground/[0.04] p-3">{children(() => {})}</div>;
   const colors = tone === "warn" ? "border-yellow-400 bg-yellow-100/70 dark:bg-yellow-300/15" : tone === "ok" ? "border-green-600/40 bg-green-600/10" : "";
   return (
     <Popover open={open} onOpenChange={setOpen}>

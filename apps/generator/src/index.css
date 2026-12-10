@@ -121,7 +121,7 @@
     --secondary: var(--color-ink-100);
     --secondary-foreground: var(--color-ink-950);
     --muted: var(--color-ink-100);
-    --muted-foreground: var(--color-ink-700);
+    --muted-foreground: color-mix(in srgb, var(--color-ink-700) 50%, var(--color-ink-800)); /* readable on the grey panels too */
     --accent: var(--color-ink-100);
     --accent-foreground: var(--color-ink-950);
     --destructive: var(--color-red-700);
@@ -193,6 +193,20 @@
     @apply font-sans;
     /* the scrollbar space is always kept, so short and long pages put the centred bar and page in the same place */
     scrollbar-gutter: stable;
+    /* the browser's own parts (scrollbars, drop-down lists, tick boxes) follow the theme in every browser */
+    color-scheme: light;
+    }
+  html.dark {
+    color-scheme: dark;
+    }
+  /* Number fields without the small arrows: every browser draws them differently (Firefox shows them all the time). */
+  input[type="number"] {
+    appearance: textfield;
+    }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
     }
   /* The interface is Inter (text and headlines) and DM Mono (codes). Fira stays only for brand previews and banners. */
   h1, h2, h3, h4 {

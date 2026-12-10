@@ -169,7 +169,7 @@ export function Guide({ topic, step, onTopic }: { topic: string | null; step: nu
               <StartCard key={x.id} icon={ICONS[x.icon]} title={x.title} text={x.text} badges={[t.steps(x.steps.length)]} action={t.open} onAction={() => open(x.id)} />
             ))}
           </div>
-          <p className="rounded-xl bg-foreground/[0.04] p-4 text-center font-medium text-primary">{t.welcome}</p>
+          <p className="rounded-xl bg-foreground/[0.04] p-4 text-center font-medium text-red-700 dark:text-red-400">{t.welcome}</p>
         </div>
       </ValuesProvider>
     );
