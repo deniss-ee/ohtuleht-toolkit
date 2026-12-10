@@ -1,5 +1,6 @@
 // Template: articles 1250x400. Desktop article slider, no Swiper.
 import { RESET_CSS } from "./reset.ts";
+import { safeArticles } from "./safe-articles.ts";
 import { arrowCss, ARROW_MAIN } from "./arrows.ts";
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
@@ -84,7 +85,10 @@ function slide(a: ArticlesBannerConfig["articles"][number], defaultBadge: string
 }
 
 // The desktop banner (cards and saved settings alike) never carries the phone picture size.
-export const desktopConfig = (input: ArticlesBannerConfig): ArticlesBannerConfig => ({ ...input, articles: input.articles.map((a) => ({ ...a, image: forDesktop(a.image) })) });
+export const desktopConfig = (input: ArticlesBannerConfig): ArticlesBannerConfig => {
+  const c = safeArticles(input);
+  return { ...c, articles: c.articles.map((a) => ({ ...a, image: forDesktop(a.image) })) };
+};
 
 // The visible part of the page (header, slider, optional ad). `config` is already desktopConfig().
 export function desktopBody(config: ArticlesBannerConfig): string {

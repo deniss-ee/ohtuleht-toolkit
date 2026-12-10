@@ -290,7 +290,7 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
       onBack={onBack}
       extra={
         <>
-          <FullPreview build={() => renderResponsivePreview(draft, 0)} width={RB.maxWidth} height={RB.height} />
+          <FullPreview build={() => renderResponsivePreview(draft, 0)} width={RB.maxWidth} height={RB.height} sameOrigin />
           <HoverPill tone={worst > BUDGET_KB ? "warn" : "plain"} icon={<FileArchive className="size-3.5" />} label={`${worst.toFixed(0)} KB`}>
             {() => (
               <div className="space-y-2">

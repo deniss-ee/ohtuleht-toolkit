@@ -6,7 +6,8 @@ import { ui } from "@/content";
 // "Full size": the page goes dark and the banner shows at its real size (1 px = 1 px), as it will look on the site, before it is
 // downloaded. A banner wider than the window scrolls sideways inside the dark area. Esc, the cross or a click on the dark area closes it.
 // `build` makes the banner's page (the editor's own preview page); `themes` adds a light / dark switch for banners that have both.
-export function FullPreview({ build, width, height, themes }: { build: (theme: "light" | "dark") => string; width: number; height: number; themes?: boolean }) {
+// sameOrigin: only for the banner whose preview plays a video from this page.
+export function FullPreview({ build, width, height, themes, sameOrigin }: { build: (theme: "light" | "dark") => string; width: number; height: number; themes?: boolean; sameOrigin?: boolean }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => {
@@ -47,7 +48,7 @@ export function FullPreview({ build, width, height, themes }: { build: (theme: "
           {/* The banner at its real size, centred; wider than the window: it scrolls inside the dark area */}
           <div className="grid min-h-0 flex-1 overflow-auto p-6">
             <div className="m-auto shadow-2xl" style={{ width, height, background: dark ? "#0f0f0f" : "#fff" }} onClick={(e) => e.stopPropagation()}>
-              <iframe title={ui.fullSize} srcDoc={build(theme)} width={width} height={height} className="block border-0" style={{ colorScheme: dark ? "dark" : "light" }} />
+              <iframe title={ui.fullSize} sandbox={`allow-scripts allow-popups allow-popups-to-escape-sandbox${sameOrigin ? " allow-same-origin" : ""}`} srcDoc={build(theme)} width={width} height={height} className="block border-0" style={{ colorScheme: dark ? "dark" : "light" }} />
             </div>
           </div>
         </div>

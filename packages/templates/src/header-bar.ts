@@ -3,6 +3,7 @@
 // https://b.ohtuleht.ee/html5/Ohtuleht/paised_uus/vallatud_joulud/ and tools/legacy/category-rubriik-4dimensioon.
 import { onColor } from "./colors.ts";
 import { escapeHtml, jsonForScript } from "./escape.ts";
+import { cssUrl, cssValue, num } from "./safe.ts";
 import { messages, type Lang } from "./messages.ts";
 import type { Problem } from "./validate.ts";
 
@@ -44,7 +45,14 @@ export interface HeaderBarFiles {
   css: string; // style.css
 }
 
-export function renderHeaderBar(c: HeaderBarConfig): HeaderBarFiles {
+export function renderHeaderBar(input: HeaderBarConfig): HeaderBarFiles {
+  const c: HeaderBarConfig = {
+    ...input,
+    primary: cssValue(input.primary),
+    textColor: input.textColor === undefined ? undefined : cssValue(input.textColor),
+    picture: input.picture && { ...input.picture, src: cssUrl(input.picture.src) },
+    logo: input.logo && { ...input.logo, height: input.logo.height === undefined ? undefined : num(input.logo.height) },
+  };
   const logoCss = c.logo
     ? `.banner__logo {
   display: block;
