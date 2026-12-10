@@ -1,6 +1,6 @@
 # Design note: one draft model (refactor phase 2)
 
-Status: **agreed (2026-12-08).** Pull requests 1 and 2 built. Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
+Status: **agreed (2026-12-08).** Pull requests 1 to 3 built. Plan: `docs/REFACTOR.md`, phase 2. Written 2026-12-08 against `develop`.
 
 ## Today
 

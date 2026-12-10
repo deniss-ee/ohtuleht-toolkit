@@ -3,9 +3,8 @@
 import { newDraft } from "@/lib/banner";
 import { importFrameZip, newFrameDraft, tidy as tidyFrames } from "@/lib/frames";
 import { importHeaderZip, newHeaderDraft } from "@/lib/header";
-import { importSliderAny } from "@/lib/legacySlider";
 import { importResponsiveZip, isVideoName, newResponsiveDraft, tidy as tidyResponsive, type ResponsiveDraft } from "@/lib/responsive";
-import { newSliderDraft, tidy as tidySlider } from "@/lib/slider";
+import { importSliderZip, newSliderDraft, tidy as tidySlider } from "@/lib/slider";
 import { importZip } from "@/lib/zip";
 import type { SliderFormat } from "@ohtuleht/templates";
 import type { Drafts, Kind } from "@/formats";
@@ -15,14 +14,17 @@ interface FormatIo<K extends Kind> {
   fresh: (draft: Drafts[K]) => Drafts[K]; // a new draft of the same type, to tell whether this one was changed
   hasFiles: (draft: Drafts[K]) => boolean;
   keep?: (draft: Drafts[K]) => Drafts[K]; // what the browser keeps of the draft (storage.ts); all of it when not set
-  // Reads a zip of this kind; null when the zip is another kind. notes = things to check after opening an old banner.
-  fromZip?: (file: File) => Promise<{ draft: Drafts[K]; notes: string[] } | null>;
+  // Zips: "is this page one of mine?" (asked of the settings inside it) and how to read it. Not set for the articles
+  // banner, which takes every zip no other kind claims.
+  zip?: { is: (page: Document) => boolean; read: (file: File) => Promise<Drafts[K] | null> };
 }
 
-const plain = <D>(read: (file: File) => Promise<D | null>) => async (file: File) => {
-  const draft = await read(file);
-  return draft ? { draft, notes: [] } : null;
+// A banner made with this tool carries its settings in the page; their "kind" says what it is (articles banners have none).
+const settingsKind = (page: Document): unknown => {
+  const json = page.getElementById("ol-banner")?.textContent;
+  return json ? (JSON.parse(json) as { kind?: unknown }).kind : undefined;
 };
+const ofKind = (kind: string) => (page: Document) => settingsKind(page) === kind;
 const anyFiles = (d: { files: Record<string, unknown> }) => Object.keys(d.files).length > 0;
 
 // A video is too big for the browser storage: it is not kept (its still picture is), and the version asks for it again.
@@ -35,20 +37,15 @@ function keepResponsive(d: ResponsiveDraft): ResponsiveDraft {
 }
 
 export const io: { [K in Kind]: FormatIo<K> } = {
-  // The articles banner has no fromZip: its reader comes last and takes every zip the others did not (old banners too).
   banner: {
     create: (t) => newDraft(t === "articles-mobile" ? "articles-mobile" : "articles-1250x400"),
     fresh: (d) => newDraft(d.config.format),
     hasFiles: (d) => !!(d.files.header || d.files.ad || d.files.logo),
   },
-  header: { create: () => newHeaderDraft(), fresh: () => newHeaderDraft(), hasFiles: (d) => !!(d.files.picture || d.files.logo), fromZip: plain(importHeaderZip) },
-  // Also reads the old Swiper sliders.
-  slider: { create: (t) => newSliderDraft(t as SliderFormat), fresh: (d) => newSliderDraft(d.config.format), hasFiles: anyFiles, keep: tidySlider, fromZip: importSliderAny },
-  frames: { create: () => newFrameDraft(), fresh: () => newFrameDraft(), hasFiles: anyFiles, keep: tidyFrames, fromZip: plain(importFrameZip) },
-  responsive: { create: () => newResponsiveDraft(), fresh: () => newResponsiveDraft(), hasFiles: anyFiles, keep: keepResponsive, fromZip: plain(importResponsiveZip) },
+  header: { create: () => newHeaderDraft(), fresh: () => newHeaderDraft(), hasFiles: (d) => !!(d.files.picture || d.files.logo), zip: { is: (page) => !!page.getElementById("ol-header")?.textContent, read: importHeaderZip } },
+  slider: { create: (t) => newSliderDraft(t as SliderFormat), fresh: (d) => newSliderDraft(d.config.format), hasFiles: anyFiles, keep: tidySlider, zip: { is: ofKind("image-slider"), read: importSliderZip } },
+  frames: { create: () => newFrameDraft(), fresh: () => newFrameDraft(), hasFiles: anyFiles, keep: tidyFrames, zip: { is: ofKind("frame-banner"), read: importFrameZip } },
+  responsive: { create: () => newResponsiveDraft(), fresh: () => newResponsiveDraft(), hasFiles: anyFiles, keep: keepResponsive, zip: { is: ofKind("responsive-banner"), read: importResponsiveZip } },
 };
-
-// The order in which the zip readers are tried; the articles reader comes after them all.
-export const ZIP_ORDER: Exclude<Kind, "banner">[] = ["header", "slider", "frames", "responsive"];
 
 export { importZip as importArticlesZip };

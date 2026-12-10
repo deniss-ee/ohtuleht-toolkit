@@ -5,7 +5,7 @@ import { toDataUrl } from "@/lib/image";
 import { decl, textOf, urlIn } from "@/lib/legacy";
 import { BG_LIMIT, optimiseImage, SLIDE_LIMIT } from "@/lib/optimise";
 import { openZip } from "@/lib/openzip";
-import { extOf, importSliderZip, newKey, newSliderDraft, type SliderDraft } from "@/lib/slider";
+import { extOf, newKey, newSliderDraft, type SliderDraft } from "@/lib/slider";
 
 // Reads an old image slider banner (the Dacia and Renault 1250x400 banners: a background in style.css, `.slider-track > .slide`
 // items with a picture and a ClickTag each, and the slider options in script.js) into the same SliderDraft the editor uses.
@@ -105,9 +105,7 @@ async function importLegacySlider(zip: JSZip, doc: Document, zipName: string): P
 }
 
 // An image slider zip: made by this tool (config embedded) or an old banner. Returns null when the zip is something else.
-export async function importSliderAny(file: File): Promise<{ draft: SliderDraft; notes: string[] } | null> {
-  const own = await importSliderZip(file);
-  if (own) return { draft: own, notes: [] };
+export async function importOldSlider(file: File): Promise<{ draft: SliderDraft; notes: string[] } | null> {
   const zip = await openZip(file);
   const index = zip?.file("index.html");
   if (!zip || !index) return null;
