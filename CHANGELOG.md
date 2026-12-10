@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - Starting or opening another banner offers your earlier unfinished one back.
 - Typing while pictures are still being prepared no longer gets undone.
 - The article limit field takes digits only.
+- Video editor: name cards keep the changes you made to them; a clip moved later exports with its subtitles in the right place; removing the first video no longer overwrites another video's subtitles; a wrong subtitle file no longer deletes your subtitles; an export never comes out silently without sound; leaving the editor stops a running export, and closing the tab asks first.
 
 ### Changed
 

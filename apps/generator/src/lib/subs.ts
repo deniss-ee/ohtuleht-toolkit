@@ -21,6 +21,8 @@ export interface Cue {
   kind?: "caption";
   // Made by "Who speaks when" (a name card): made again, not duplicated, the next time the list is applied.
   auto?: boolean;
+  who?: string; // the person a name card is about
+  cut?: number; // where their first part started when the card was last placed (seconds)
 }
 
 export const isCaption = (c: Cue) => c.kind === "caption";

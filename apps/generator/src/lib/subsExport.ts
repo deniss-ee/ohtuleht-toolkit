@@ -18,7 +18,7 @@ export async function readInfo(file: File): Promise<VideoInfo> {
   return { width: await video.getDisplayWidth(), height: await video.getDisplayHeight(), duration: await input.computeDuration(), audio: audio ? await audio.getCodec() : null };
 }
 
-export type ExportProblem = "no-video" | "no-h264" | "no-aac";
+export type ExportProblem = "no-video" | "no-h264" | "no-aac" | "no-sound";
 
 export async function exportVideo(
   file: File,
@@ -62,6 +62,7 @@ export async function exportVideo(
     audio: mute ? { discard: true } : audioTrack && audioCodec !== "aac" ? { codec: "aac", quality: new Quality({ bitrate: AUDIO_BITRATE }) } : {},
   });
   if (!conversion.isValid) throw new Error(conversion.discardedTracks.map((d) => d.reason).join(", ") || "invalid");
+  if (!mute && audioTrack && !conversion.utilizedTracks.some((t) => t.type === "audio")) throw new Error("no-sound" satisfies ExportProblem);
   conversion.onProgress = onProgress;
   signal.cancel = () => conversion.cancel();
   await conversion.execute();

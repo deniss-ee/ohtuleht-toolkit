@@ -527,6 +527,7 @@ export const videoSubs: typeof En.videoSubs = {
     "no-h264": "See brauser ei oska videot teha. Kasuta Chrome'i või Edge'i.",
     "no-aac": "See brauser ei oska heli teha. Kasuta Chrome'i või Edge'i või lülita sisse Eemalda heli.",
     open: "Seda videot ei õnnestunud avada. Proovi MP4 või MOV faili.",
+    "no-sound": "Selle video heli ei õnnestu lugeda. Lülita sisse heli eemaldamine või proovi teist faili.",
     other: "Videot ei õnnestunud teha. Proovi uuesti või kasuta Chrome'i või Edge'i.",
   },
   needVideo: "Vali video",
@@ -562,6 +563,8 @@ export const videoSubs: typeof En.videoSubs = {
   resetPlace: "Tavaline koht ja laius (640)",
   playhead: "Lohista, et videos liikuda",
   srtLoaded: (n: number) => `Laaditi ${n} subtiitrit.`,
+  srtEmpty: "Failist ei leitud subtiitreid. See peab olema .srt fail.",
+  notKept: "Brauser ei saa subtiitreid meeles pidada. Laadi need failina alla enne lehe sulgemist.",
 };
 
 export const giftCard: typeof En.giftCard = {

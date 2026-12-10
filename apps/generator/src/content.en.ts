@@ -561,6 +561,7 @@ export const videoSubs = {
     "no-h264": "This browser cannot make the video. Use Chrome or Edge.",
     "no-aac": "This browser cannot make the sound. Use Chrome or Edge, or turn on Remove the sound.",
     open: "This video could not be opened. Try an MP4 or MOV file.",
+    "no-sound": "The sound of this video cannot be read. Turn on Remove the sound, or try another file.",
     other: "The video could not be made. Try again, or use Chrome or Edge.",
   },
   needVideo: "Choose a video",
@@ -596,6 +597,8 @@ export const videoSubs = {
   resetPlace: "Usual place and width (640)",
   playhead: "Drag to move through the video",
   srtLoaded: (n: number) => `${n} subtitles loaded.`,
+  srtEmpty: "No subtitles were found in that file. It must be an .srt file.",
+  notKept: "This browser cannot keep your subtitles. Download them as a file before you close the page.",
 };
 
 export const giftCard = {

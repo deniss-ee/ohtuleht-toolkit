@@ -32,7 +32,10 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
   const [clips, setClips] = useState<Clip[]>([]);
   const clipsRef = useRef<Clip[]>([]);
   clipsRef.current = clips;
-  const file = clips[0]?.file ?? null; // the subtitles are kept in the browser under the first video
+  const file = clips[0]?.file ?? null;
+  // The subtitles are kept in the browser under the video the project started with. Removing or moving it later must not
+  // file them under another video (that would replace what was saved for that one).
+  const keptFile = useRef<File | null>(null);
   // The picture keeps the shape of the video the project started with (moving clips does not change it); the length is all
   // clips together.
   const [baseFrame, setBaseFrame] = useState<{ width: number; height: number } | null>(null);
@@ -113,6 +116,24 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
   const srtInput = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<{ cancel?: () => Promise<void> }>({});
   const history = useRef<{ past: Snap[]; future: Snap[] }>({ past: [], future: [] });
+  // Leaving the page: a running export stops (it would download out of nowhere later) and the videos are let go.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      void cancelRef.current.cancel?.();
+      for (const c of clipsRef.current) URL.revokeObjectURL(c.url);
+    };
+  }, []);
+  // Closing the tab loses the videos and how they were cut together (only the subtitles are kept): ask first.
+  const hasClips = clips.length > 0;
+  useEffect(() => {
+    if (!hasClips) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasClips]);
   const cuesRef = useRef<Cue[]>([]);
   cuesRef.current = cues;
   // Remember the subtitles as they are, before a change (a drag remembers once, when it starts).
@@ -180,6 +201,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
     if (!made.length) return;
     const fresh = clipsRef.current.length === 0;
     if (fresh) {
+      keptFile.current = made[0]!.file;
       // The subtitles of this video from an earlier visit (kept in this browser), so a reload or a closed tab loses nothing.
       const kept = loadKept(made[0]!.file);
       setCues((kept?.cues ?? []).filter(cardHasText));
@@ -307,7 +329,8 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
 
   // Keep the subtitles and the look of this video in the browser while working.
   useEffect(() => {
-    if (file) saveKept(file, { cues, look, reframe: { vertical, glide, shots, speakers, nameCards } });
+    const under = keptFile.current;
+    if (file && under && !saveKept(under, { cues, look, reframe: { vertical, glide, shots, speakers, nameCards } })) toast.error(t.notKept, { id: "subs-not-kept", duration: 10000 });
   }, [file, cues, look, vertical, glide, shots, speakers, nameCards]);
 
   // A card or subtitle left without any text is removed as soon as something else is chosen (or it is closed).
@@ -325,7 +348,12 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
   const duration = info?.duration ?? 0;
   // Vertical reframe: the cut under the playhead is the one being edited.
   const shotI = shotIndexAt(shots, time);
+  const lastDuration = useRef(0);
   useEffect(() => {
+    const shorter = duration < lastDuration.current;
+    lastDuration.current = duration;
+    // Only when the video got shorter: a saved project opened one video at a time keeps the cuts of the ones still to come.
+    if (!shorter) return;
     setShots((s) => {
       const f = fitShots(s, duration);
       return f.length === s.length ? s : f;
@@ -411,16 +439,7 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
     setCues((cs) => {
       const rest = cs.filter((c) => !c.auto);
       if (!nameCards) return rest.length === cs.length ? cs : rest;
-      const seen = new Set<string>();
-      const cards: Cue[] = [];
-      shots.forEach((q, i) => {
-        const name = q.who ? speakers.find((p) => p.id === q.who)?.name.trim() : "";
-        if (!q.who || !name || seen.has(q.who)) return;
-        seen.add(q.who);
-        const end = Math.min(q.at + 3, shots[i + 1]?.at ?? duration, duration);
-        cards.push({ ...newCue(q.at, Math.max(end, q.at + 0.5)), name, auto: true });
-      });
-      return [...rest, ...cards];
+      return [...rest, ...nameCardsFor(shots, speakers, duration, cs.filter((c) => c.auto))];
     });
   }, [shots, speakers, nameCards, duration]);
   // An example that shows how it works: two people, one on each side, talking in turn over the length of this video.
@@ -611,10 +630,11 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
     try {
       // One whole video: the quick way (re-encode with the subtitles). Several clips or a trimmed one: put together frame by frame.
       // The vertical reframe always goes frame by frame (the position changes from cut to cut).
-      const one = !vertical && clips.length === 1 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
+      const one = !vertical && clips.length === 1 && clips[0]!.at < 0.001 && clips[0]!.in < 0.001 && clips[0]!.out > clips[0]!.info.duration - 0.001;
       const blob = one
         ? await (await exporter()).exportVideo(clips[0]!.file, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute)
         : await (await clipsExporter()).exportClips(clips, info!, filled, look, quality, (p) => setProgress(p), cancelRef.current, mute, vertical ? (at) => positionAt(shown, at, glide) : undefined, Math.max(1, ...shown.map((q) => posOf(q).zoom)));
+      if (!open.current) return;
       download(blob, `${baseName}_video.mp4`);
       toast.success(t.done(formatSize(blob.size)));
     } catch (e) {
@@ -629,7 +649,8 @@ export function VideoEditor({ onBack }: { onBack: () => void }) {
   const saveSrt = () => download(new Blob([toSrt(filled)], { type: "text/plain" }), `${baseName}.srt`);
   const loadSrt = async (f: File | undefined) => {
     if (!f) return;
-    const loaded = fromSrt(await f.text());
+    const loaded = fromSrt(readText(await f.arrayBuffer()));
+    if (!loaded.length) return void toast.error(t.srtEmpty);
     remember();
     setCues((cs) => [...cs.filter((c) => !isCaption(c)), ...loaded]);
     setListTab("captions");
@@ -967,6 +988,23 @@ type Snap = { cues: Cue[]; clips: Clip[]; shots: Shot[]; speakers: Speaker[] };
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 // Work kept in this browser, one entry per video (its name and size): the subtitles and the look. Never the video itself.
+// One card where each person first speaks. A card that is already there keeps its place, role and text; its times too,
+// unless the cut it belongs to was moved.
+function nameCardsFor(shots: Shot[], speakers: Speaker[], duration: number, old: Cue[]): Cue[] {
+  const seen = new Set<string>();
+  const cards: Cue[] = [];
+  shots.forEach((q, i) => {
+    const name = q.who ? speakers.find((p) => p.id === q.who)?.name.trim() : "";
+    if (!q.who || !name || seen.has(q.who) || q.at >= duration) return;
+    seen.add(q.who);
+    const end = Math.max(Math.min(q.at + 3, shots[i + 1]?.at ?? duration, duration), q.at + 0.5);
+    const was = old.find((c) => c.who === q.who) ?? old.find((c) => !c.who && c.name === name);
+    if (!was) cards.push({ ...newCue(q.at, end), name, auto: true, who: q.who, cut: q.at });
+    else cards.push({ ...was, name, who: q.who, cut: q.at, ...(was.cut === undefined || was.cut === q.at ? {} : { start: q.at, end }) });
+  });
+  return cards;
+}
+
 type Reframe = { vertical: boolean; glide: boolean; shots: Shot[]; speakers?: Speaker[]; nameCards?: boolean };
 const keptKey = (f: File) => `ol-subs:${f.name}:${f.size}`;
 function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } | null {
@@ -977,11 +1015,22 @@ function loadKept(f: File): { cues: Cue[]; look?: SubsLook; reframe?: Reframe } 
     return null;
   }
 }
-function saveKept(f: File, data: { cues: Cue[]; look: SubsLook; reframe: Reframe }) {
+// false: storage is full or blocked, the work stays only in the page
+function saveKept(f: File, data: { cues: Cue[]; look: SubsLook; reframe: Reframe }): boolean {
   try {
     localStorage.setItem(keptKey(f), JSON.stringify(data));
+    return true;
   } catch {
-    // storage full or blocked: the work stays only in the page
+    return false;
+  }
+}
+
+// Subtitle files are usually UTF-8; older Windows ones use the Baltic code page.
+function readText(buffer: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1257").decode(buffer);
   }
 }
 
