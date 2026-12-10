@@ -128,6 +128,8 @@ Client banners: a background picture with a slider of pictures on top. Made from
 
 Design: Figma "Õhtuleht - Brand hub", frame "Mobile Content". Format id `articles-mobile`.
 
+**Many articles.** A phone cannot take a long list, so the mobile banner shows at most **10 per load** (the setting *Articles shown on mobile*: 10, 20, 30 or All; it appears when there are more than 10). All articles stay in the banner and the zip: with random order on, each load shows a different set; with it off, the first ones in the list. The desktop banner always shows all.
+
 - **Width is not fixed.** The banner fills the page (8 px margin each side). A narrow phone (iPhone SE, 375 px) shows a sliver of the next card, a wide one shows more.
 - **Everything inside has a fixed size:** header 46 px, 16 px gap, cards 267x400 (about 2:3) with 8 px between, 28 px gap, dots 8 px. Height is 498 px. The banner is centred vertically in the page.
 - Card: picture, black gradient behind the title (216 px), title in Fira Sans Condensed Bold 18/23, white. No hover colour.

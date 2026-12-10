@@ -161,3 +161,28 @@ describe("one articles banner for desktop and mobile", () => {
     );
   });
 });
+
+describe("mobile banner article limit", () => {
+  const many = (limit?: number) => ({
+    ...f.articlesMobile,
+    behavior: { ...f.articlesMobile.behavior, limit },
+    articles: Array.from({ length: 82 }, (_, i) => ({ url: `https://example.com/${i}`, title: `Article ${i}`, image: `${P}/54/i/2026/1/1/a${i}.jpg` })),
+  });
+  const dots = (html: string) => html.match(/<button class="ol-dot"/g)?.length ?? 0;
+
+  test("shows 10 by default and keeps every article in the banner", () => {
+    const html = renderArticlesMobile(many(), f.assets);
+    expect(html).toContain('data-max="10"');
+    expect(dots(html)).toBe(10);
+    expect(cards(html)).toHaveLength(82);
+  });
+  test("the number can be chosen; 0 shows all", () => {
+    expect(dots(renderArticlesMobile(many(20), f.assets))).toBe(20);
+    const all = renderArticlesMobile(many(0), f.assets);
+    expect(all).not.toContain("data-max");
+    expect(dots(all)).toBe(82);
+  });
+  test("the desktop banner is never limited", () => {
+    expect(renderArticles1250x400({ ...many(), format: "articles-1250x400" }, f.assets)).not.toContain("data-max");
+  });
+});

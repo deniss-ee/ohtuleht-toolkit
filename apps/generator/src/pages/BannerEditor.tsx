@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowLeft, CheckCircle2, Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { resolveTheme } from "@ohtuleht/templates";
+import { DEFAULT_LIMIT, resolveTheme } from "@ohtuleht/templates";
 import type { ArticlesBannerConfig, ThemeColors } from "@ohtuleht/templates";
 import { ArticleList } from "@/components/editor/ArticleList";
 import { BookmarkletDialog } from "@/components/editor/BookmarkletHelp";
@@ -72,6 +72,9 @@ const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms -
 const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the articles show until "All settings" is pressed.
+// How many articles the phone banner may show per load; 0 = all of them.
+const LIMITS = [10, 20, 30, 0];
+
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [working, setWorking] = useState<"header" | "ad" | "logo" | "example" | null>(null); // pictures are being prepared
@@ -371,6 +374,11 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               </div>
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
+            {c.format === "articles-mobile" && c.articles.length > DEFAULT_LIMIT && (
+              <div className="mb-4">
+                <Choice label={t.limit(c.articles.length)} value={String(c.behavior.limit ?? DEFAULT_LIMIT)} options={LIMITS.map((n) => ({ id: String(n), label: n ? String(n) : t.limitAll, hint: t.limitHint }))} onChange={(n) => setBehavior({ limit: Number(n) })} />
+              </div>
+            )}
             <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
 

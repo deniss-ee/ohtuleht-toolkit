@@ -63,6 +63,7 @@ export interface ArticlesBannerConfig {
     delayMs: number;
     speedMs: number;
     loop: boolean;
+    limit?: number; // phone banner only: most articles shown per load (all stay in the banner); missing = 10, 0 = all
   };
   articles: ArticleItem[];
 }

@@ -43,6 +43,7 @@ Optional pagination (used by the mobile banner, which has no arrows): `<div clas
 | `data-speed` | 250 | Transition time in ms |
 | `data-shuffle` | 1 | Shuffle slides on load |
 | `data-loop` | 1 | Endless loop |
+| `data-max` | 0 | Keep only this many slides, after shuffling (0 = all). Give one dot per kept slide |
 | `data-respect-motion` | 0 | 1 = obey the OS "reduce motion" setting (autoplay off, no slide animation) |
 | `data-pause-on-hover` | 0 | 1 = pause autoplay while hovered or focused |
 | `data-gap-css` | none | Gap with its own unit, e.g. `2cqw`, for banners that scale with their width (replaces `data-gap` for layout) |

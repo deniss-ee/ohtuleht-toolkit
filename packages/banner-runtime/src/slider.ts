@@ -1,6 +1,7 @@
 // Dependency-free slider for banners. Replaces Swiper.
 // Markup contract (see slider.css and docs/ARCHITECTURE.md):
 //   .ol-slider[data-visible][data-gap][data-delay][data-speed][data-shuffle][data-loop]
+//   Optional: data-max="10" (keep only that many slides, after shuffling; one dot per kept slide).
 //     button.ol-prev
 //     .ol-viewport > .ol-track > .ol-slide*
 //   Optional: data-gap-css="1.6cqw" (gap with its own unit, for banners that scale with their width).
@@ -15,6 +16,7 @@ interface Options {
   speed: number; // transition time in ms
   shuffle: boolean;
   loop: boolean;
+  max: number; // most slides to keep, 0 = all
   // Off by default, like every existing banner: autoplay and sliding animation
   // run even when the OS has "reduce motion" on. Set data-respect-motion="1" to obey it.
   respectMotion: boolean;
@@ -38,6 +40,7 @@ function readOptions(el: HTMLElement): Options {
     speed: num("speed", 250),
     shuffle: num("shuffle", 1) === 1,
     loop: num("loop", 1) === 1,
+    max: num("max", 0),
     respectMotion: num("respectMotion", 0) === 1,
     pauseOnHover: num("pauseOnHover", 0) === 1,
   };
@@ -64,6 +67,7 @@ export function initSlider(root: HTMLElement): void {
     slides = shuffled(slides);
     slides.forEach((s) => track.appendChild(s));
   }
+  if (o.max > 0) slides.splice(o.max).forEach((s) => s.remove());
   const n = slides.length;
 
   root.style.setProperty("--ol-visible", String(o.visible));

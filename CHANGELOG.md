@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Added
+
+- Mobile articles banner: **Articles shown on mobile** (10, 20, 30 or All; default 10; desktop always shows all). With a long list, the banner keeps every article but each load shows only that many, a different set every time when random order is on. The control appears above the list when there are more than 10. Banners with 10 articles or fewer are written as before.
+
 ## [0.6.0] - 2026-12-09
 
 ### Highlights
