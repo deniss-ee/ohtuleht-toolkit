@@ -24,12 +24,12 @@ import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
 import { Choice } from "@/components/editor/Fields";
+import { Hint } from "@/components/editor/Hint";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/lib/zip";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { FullPreview } from "@/components/editor/FullPreview";
-import { Hint } from "@/components/editor/Hint";
 
 const BUDGET_KB = 100;
 
@@ -72,6 +72,7 @@ const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms -
 const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the articles show until "All settings" is pressed.
+
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [working, setWorking] = useState<"header" | "ad" | "logo" | "example" | null>(null); // pictures are being prepared
@@ -371,7 +372,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
               </div>
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
-            <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
+            <ArticleList limit={c.behavior.limit} onLimit={(limit) => setBehavior({ limit })} articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
 
             <BookmarkletDialog open={bookmarkOpen} onOpenChange={setBookmarkOpen} />

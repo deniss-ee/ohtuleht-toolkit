@@ -1,7 +1,7 @@
 export * from "./types.ts";
 export { renderArticles1250x400, AD_HEIGHT } from "./articles-1250x400.ts";
 export { DESKTOP_SIZE, MOBILE_SIZE, OWN_PICTURE, forDesktop, forMobile, withPictureSize } from "./pictures.ts";
-export { renderArticlesMobile } from "./articles-mobile.ts";
+export { renderArticlesMobile, DEFAULT_LIMIT } from "./articles-mobile.ts";
 export { renderArticlesBoth, scopeCss, BOTH_BREAKPOINT } from "./articles-both.ts";
 export { renderImageSlider, slideHref, sliderView, isMobile as isMobileSlider, SLIDER_CANVAS, SLIDER_CANVAS_MOBILE, SLIDER_MOBILE_LAYOUT } from "./image-slider.ts";
 export { validate, validateImageSlider, MIN_ARTICLES, MIN_SLIDES } from "./validate.ts";

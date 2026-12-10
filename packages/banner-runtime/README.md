@@ -33,7 +33,7 @@ Nothing on its own. The templates inline `dist/runtime.js` and `src/slider.css` 
 </div>
 ```
 
-Optional pagination (used by the mobile banner, which has no arrows): `<div class="ol-dots"><button class="ol-dot"></button>...</div>` with one dot per slide. The runtime marks the current one with `ol-on` and a click on a dot goes to that slide.
+Optional pagination (used by the mobile banner, which has no arrows): `<div class="ol-dots"><button class="ol-dot"></button>...</div>` with one dot per slide. The runtime marks the current one with `ol-on` and a click on a dot goes to that slide. With more than 7 dots only 7 are in view and they slide along: the runtime adds `ol-off` to the others and `ol-s`, `ol-xs` to the smaller ones at an edge (the banner's CSS draws them).
 
 | Attribute | Default | Meaning |
 |---|---|---|
@@ -43,6 +43,7 @@ Optional pagination (used by the mobile banner, which has no arrows): `<div clas
 | `data-speed` | 250 | Transition time in ms |
 | `data-shuffle` | 1 | Shuffle slides on load |
 | `data-loop` | 1 | Endless loop |
+| `data-max` | 0 | Keep only this many slides, after shuffling (0 = all). Give one dot per kept slide |
 | `data-respect-motion` | 0 | 1 = obey the OS "reduce motion" setting (autoplay off, no slide animation) |
 | `data-pause-on-hover` | 0 | 1 = pause autoplay while hovered or focused |
 | `data-gap-css` | none | Gap with its own unit, e.g. `2cqw`, for banners that scale with their width (replaces `data-gap` for layout) |

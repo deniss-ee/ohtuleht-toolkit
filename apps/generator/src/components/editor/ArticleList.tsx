@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { editor as t } from "@/content";
 import { emptyArticle, type HeaderFile } from "@/lib/banner";
 import { parseSnippets } from "@/lib/snippets";
+import { DEFAULT_LIMIT } from "@ohtuleht/templates";
 import { readableOn } from "@ohtuleht/templates";
 import { useTheme } from "@/components/theme-provider";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
@@ -194,7 +195,48 @@ function ArticleRow({
   );
 }
 
+// Phone banner, long list: show all articles, or only so many per load (any number).
+function LimitRow({ limit, onLimit }: { limit: number; onLimit: (n: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null); // what is in the field while it is being typed
+  const limited = limit > 0;
+  const option = (on: boolean, label: string, pick: () => void) => (
+    <button type="button" aria-pressed={on} onClick={pick} className={`h-7 rounded-full px-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${on ? "bg-foreground/15 font-medium" : "text-muted-foreground hover:text-foreground"}`}>
+      {label}
+    </button>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="flex items-center gap-1">
+        {t.limitTitle}
+        <Hint text={t.limitHint} />
+      </span>
+      <div role="group" aria-label={t.limitTitle} className="ml-auto flex gap-0.5 rounded-full bg-foreground/[0.06] p-0.5 text-[13px]">
+        {option(!limited, t.limitNone, () => onLimit(0))}
+        {option(limited, t.limitSome, () => !limited && onLimit(DEFAULT_LIMIT))}
+      </div>
+      {limited && (
+        // a text field with a number keyboard: no up and down arrows
+        <Input
+          aria-label={t.limitCount}
+          inputMode="numeric"
+          className="h-8 w-14 px-2 text-center tabular-nums"
+          value={typed ?? String(limit)}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/D/g, "").slice(0, 3);
+            setTyped(digits);
+            if (Number(digits) > 0) onLimit(Number(digits));
+          }}
+          onBlur={() => setTyped(null)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ArticleList({
+  limit,
+  onLimit,
   articles,
   mobile,
   files,
@@ -204,6 +246,8 @@ export function ArticleList({
   onChange,
   onOpenBookmark,
 }: {
+  limit?: number;
+  onLimit: (n: number) => void;
   articles: ArticleItem[];
   mobile: boolean;
   files: Record<string, HeaderFile>;
@@ -329,6 +373,8 @@ export function ArticleList({
           </div>
         </div>
         )}
+
+        {mobile && articles.length > DEFAULT_LIMIT && <LimitRow limit={limit ?? DEFAULT_LIMIT} onLimit={onLimit} />}
 
         {articles.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t.emptyArticles}</p>

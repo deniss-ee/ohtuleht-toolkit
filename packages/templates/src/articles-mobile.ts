@@ -11,6 +11,15 @@ const CARD_W = 267;
 const CARD_H = 400;
 const GAP = 8;
 
+// A phone cannot take a long list (80 dots do not fit), so each load shows at most this many (with shuffle on, a different set every time).
+export const DEFAULT_LIMIT = 10;
+export function shownCount(config: ArticlesBannerConfig): number {
+  const limit = config.behavior.limit ?? DEFAULT_LIMIT;
+  return limit > 0 ? Math.min(limit, config.articles.length) : config.articles.length;
+}
+// Only written when something is left out, so a short banner is the same as before.
+const maxAttr = (config: ArticlesBannerConfig) => (shownCount(config) < config.articles.length ? ` data-max="${shownCount(config)}"` : "");
+
 // Mobile fonts: titles Fira Sans Condensed, labels Inter (Figma).
 export const MOBILE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@700&family=Inter:wght@700&display=swap";
 
@@ -50,7 +59,11 @@ export function mobileCss(config: ArticlesBannerConfig): string {
     // 8 px dots as drawn, with a 16 px touch area around each.
     ".ol-dot{position:relative;width:8px;height:8px;padding:0;border:0;border-radius:50%;background:var(--dot);opacity:.3;cursor:pointer}" +
     ".ol-dot::after{content:'';position:absolute;inset:-4px}" +
-    ".ol-dot.ol-on{opacity:1}"
+    ".ol-dot.ol-on{opacity:1}" +
+    // More than 7 dots: they slide along, 7 in view, the outer ones smaller (the classes come from the runtime).
+    (shownCount(config) > 7
+      ? ".ol-dots{gap:0}.ol-dot{margin:0 4px;transition:width .25s,margin .25s,transform .25s,opacity .25s,visibility .25s}.ol-dot.ol-s{transform:scale(.75)}.ol-dot.ol-xs{transform:scale(.5)}.ol-dot.ol-off{width:0;margin:0;opacity:0;visibility:hidden}"
+      : "")
   );
 }
 
@@ -69,10 +82,10 @@ function slide(a: ArticlesBannerConfig["articles"][number], defaultBadge: string
 export function mobileBody(config: ArticlesBannerConfig): string {
   const b = config.behavior;
   const delay = b.autoplay ? b.delayMs : 0;
-  const dots = config.articles.map((_, i) => `<button class="ol-dot" aria-label="Article ${i + 1}"></button>`).join("");
+  const dots = Array.from({ length: shownCount(config) }, (_, i) => `<button class="ol-dot" aria-label="Article ${i + 1}"></button>`).join("");
   return (
     `<div class="banner">${headerHtml(config)}` +
-    `<div class="ol-slider" data-visible="1" data-gap="${GAP}" data-delay="${delay}" data-speed="${b.speedMs}" data-shuffle="${b.shuffle ? 1 : 0}" data-loop="${b.loop ? 1 : 0}">` +
+    `<div class="ol-slider" data-visible="1" data-gap="${GAP}" data-delay="${delay}" data-speed="${b.speedMs}" data-shuffle="${b.shuffle ? 1 : 0}" data-loop="${b.loop ? 1 : 0}"${maxAttr(config)}>` +
     `<div class="ol-viewport"><div class="ol-track">${config.articles.map((a) => slide(a, config.badge)).join("")}</div></div>` +
     `<div class="ol-dots">${dots}</div></div></div>`
   );
