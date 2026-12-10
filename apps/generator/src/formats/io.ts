@@ -2,7 +2,7 @@
 // whether it still equals a new one. Pulls in the drafts, templates and zip code, so it is loaded with the banner code.
 import { newDraft } from "@/lib/banner";
 import { importFrameZip, newFrameDraft, tidy as tidyFrames } from "@/lib/frames";
-import { importHeaderZip, newHeaderDraft } from "@/lib/header";
+import { importHeaderZip, newHeaderDraft } from "@/formats/header/draft";
 import { importResponsiveZip, isVideoName, newResponsiveDraft, tidy as tidyResponsive, type ResponsiveDraft } from "@/lib/responsive";
 import { importSliderZip, newSliderDraft, tidy as tidySlider } from "@/lib/slider";
 import { importZip } from "@/lib/zip";

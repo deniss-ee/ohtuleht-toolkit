@@ -4,7 +4,7 @@
 import { lazy, type ComponentType } from "react";
 import type { Draft } from "@/lib/banner";
 import type { FrameDraft } from "@/lib/frames";
-import type { HeaderDraft } from "@/lib/header";
+import type { HeaderDraft } from "@/formats/header/draft";
 import type { ResponsiveDraft } from "@/lib/responsive";
 import type { SliderDraft } from "@/lib/slider";
 
@@ -44,7 +44,7 @@ function format<K extends Kind, M>(types: string[], load: () => Promise<M>, pick
 
 export const formats: { [K in Kind]: Format<K> } = {
   banner: format(["articles-1250x400", "articles-mobile"], () => import("@/pages/BannerEditor"), (m) => m.BannerEditor, true),
-  header: format(["header-bar"], () => import("@/pages/HeaderBarEditor"), (m) => m.HeaderBarEditor),
+  header: format(["header-bar"], () => import("@/formats/header/Editor"), (m) => m.HeaderBarEditor),
   slider: format(["image-slider-1250x400", "image-slider-600x500"], () => import("@/pages/SliderEditor"), (m) => m.SliderEditor, true),
   frames: format(["frame-banner"], () => import("@/pages/FrameBannerEditor"), (m) => m.FrameBannerEditor),
   responsive: format(["responsive-banner"], () => import("@/pages/ResponsiveBannerEditor"), (m) => m.ResponsiveBannerEditor),

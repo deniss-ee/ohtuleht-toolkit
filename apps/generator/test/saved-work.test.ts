@@ -2,7 +2,7 @@
 // version before (one shape per kind, no v) still opens, with every picture in its place (docs/notes/draft-model.md).
 import { beforeEach, describe, expect, test } from "vitest";
 import { newDraft } from "@/lib/banner";
-import { exampleHeaderDraft, newHeaderDraft } from "@/lib/header";
+import { exampleHeaderDraft, newHeaderDraft } from "@/formats/header/draft";
 import { newResponsiveDraft } from "@/lib/responsive";
 import { newSliderDraft } from "@/lib/slider";
 import { loadWork, saveWork } from "@/lib/storage";

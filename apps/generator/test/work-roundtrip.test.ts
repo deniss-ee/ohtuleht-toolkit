@@ -3,7 +3,7 @@
 // the app must recognise the kind (the readers are tried one after another) and give back the same settings.
 import { describe, expect, test } from "vitest";
 import { buildFrameZip, newFrameDraft } from "@/lib/frames";
-import { buildHeaderZip, exampleHeaderDraft } from "@/lib/header";
+import { buildHeaderZip, exampleHeaderDraft } from "@/formats/header/draft";
 import { buildResponsiveZip, newResponsiveDraft } from "@/lib/responsive";
 import { buildSliderZip, newSliderDraft } from "@/lib/slider";
 import { openZip } from "@/lib/work";

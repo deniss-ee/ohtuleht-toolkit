@@ -24,6 +24,7 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first; merged 2026-12-09 | 8 tests for saved work, old and new |
 | Phase 2, pull request 3 of 5: opening a zip reads its page once, picks the one reader that claims it (each kind says so in `formats/io.ts`), and downloads the readers for old banners only for an old banner | About 6 KB gzip less in the zip code; 3 new tests for old banners |
 | Phase 1, step 1.4: the three font zips moved to the GitHub release `brand-fonts`; the brand manual links there | `dist/` 18 to about 6 MB |
+| Phase 2, pull request 4, first kind: the header bar lives in `formats/header/` (`draft.ts`, `Editor.tsx`); the other four kinds follow, one pull request each | Moves only |
 
 **Next** (in this order):
 
