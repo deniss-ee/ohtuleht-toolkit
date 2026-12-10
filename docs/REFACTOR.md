@@ -1,6 +1,6 @@
 # Refactoring plan
 
-The toolkit grew feature by feature in three weeks. Everything works, but the same idea is now written several times and the site ships more than it needs. This is the plan to make it **lighter, simpler and safer to change** without changing what people see. First measured on `develop` on **2026-11-16**, updated on **2026-12-09**.
+The toolkit grew feature by feature in three weeks. Everything works, but the same idea is now written several times and the site ships more than it needs. This is the plan to make it **lighter, simpler and safer to change** without changing what people see. First measured on `develop` on **2026-11-16**, updated on **2026-12-10**.
 
 Each phase is one or more small pull requests; a ready prompt for the AI assistant is at the end of each phase.
 
@@ -24,30 +24,35 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first; merged 2026-12-09 | 8 tests for saved work, old and new |
 | Phase 2, pull request 3 of 5: opening a zip reads its page once, picks the one reader that claims it (each kind says so in `formats/io.ts`), and downloads the readers for old banners only for an old banner | About 6 KB gzip less in the zip code; 3 new tests for old banners |
 | Phase 1, step 1.4: the three font zips moved to the GitHub release `brand-fonts`; the brand manual links there | `dist/` 18 to about 6 MB |
-| Phase 2, pull request 4, first kind: the header bar lives in `formats/header/` (`draft.ts`, `Editor.tsx`); the other four kinds follow, one pull request each | Moves only |
+| Phase 2, pull requests 4 and 5: every kind lives in `formats/<kind>/`; the address, Home and the "Continue" card read the one list | A new banner type is one folder and one line |
+| Phase 3 (shared parts): one top bar for the three full-screen editors (`EditorTop`), one helper each for slow jobs, downloads and the optimiser message (`useJobs.ts`) | Less code written twice. The editors keep their own layouts, so nothing looks different |
+| Phase 4: the address is handled by one hook (`lib/useRoute.ts`), the app's internal messages are typed (`lib/events.ts`) | `App.tsx` is shorter |
+| Phase 0, step 4: lint with `oxlint` (`yarn lint`, part of `yarn verify`). ESLint's TypeScript parser does not support TypeScript 7, and Prettier was left out so no file is reformatted | Rules of hooks and common mistakes are checked |
+| Phase 5, step 5.3 (part): the CSS reset of the article and slider banners is written once | Banners byte-identical |
 
-**Next** (in this order):
+**Not done, on purpose** (small gain, real risk of changing a banner or a screen):
 
-1. **Phase 2, pull requests 4 and 5** (Sonnet): one folder per kind under `formats/<kind>/`, one kind per pull request; `route.ts`, `Home`, `ContentMarketingHome` and `ContinueCard` read the registry. Plan: [notes/draft-model.md](notes/draft-model.md).
-2. **Phase 3** one editor frame, then **phase 4** routing.
-3. **Phase 0, steps 4 and 6** (lint, publish on merge).
-4. Hosting: the same build can also run on the company web server next to GitHub Pages ([COMPANY-SERVER.md](COMPANY-SERVER.md)); phase 6 is the longer plan with login.
+- Phase 3: moving all five editors into `ToolShell` and splitting the slider editor. It changes how three editors look; do it with a design decision, not as a refactor.
+- Phase 5, steps 5.2 and 5.4: an `html` helper and shorter settings blocks. They change the bytes of generated banners.
+- Phase 0, step 6: publishing on merge needs GitHub Actions, which does not run on the free plan. `bash tools/publish.sh` stays.
+
+**Left, needs IT:** the company web server ([COMPANY-SERVER.md](COMPANY-SERVER.md)), and phase 6 (one host for app and API, Microsoft login).
 
 ## Where we are (measured)
 
-Measured on `develop` on **2026-12-09**. The "Was" column is the first measurement, from 2026-11-16.
+Measured on **2026-12-10**. The "Was" column is the first measurement, from 2026-11-16.
 
 | What | Was | Now | Why it matters |
 |---|---|---|---|
 | First download (script, gzip) | 318 KB, one file with all 20 pages and both languages | **70 KB** for the app; the editors, the tools and one language load when needed (`yarn verify` budget: 90 KB) | Home opens fast |
-| `dist/` | 16 MB | **18 MB** (grew with features); 12 MB of it is the three font zips | Step 1.4 would bring it under 6 MB |
+| `dist/` | 16 MB | **6 MB** (the font zips moved to a GitHub release) | Quick to publish |
 | Fonts | 73 files, 33 old `.woff` copies | 40 `.woff2` and the 8 `.woff` files the gift card reads | Done in step 1.3 |
 | Picture optimiser (WebAssembly) | 1.0 MB | Same, loaded only when a picture is chosen | Leave it |
 | Source | 14 900 lines of TypeScript | **16 400** lines (the video editor was added) | Growing: the structure work matters |
-| Banner kinds | 5 draft shapes, 5 readers, 2 ways to keep files | **One shape, one save path, one list** of kinds; 5 readers still tried one after another (pull request 3) | A new banner type touches fewer files |
+| Banner kinds | 5 draft shapes, 5 readers, 2 ways to keep files | **One shape, one save path, one list, one folder each** | A new banner type touches fewer files |
 | Picture size rules | In 5 places | **One file**, `packages/templates/src/pictures.ts` | Closes the 48-on-desktop bug class |
-| Tests | None | **132** (templates 76, app 56) and `yarn verify` | Changes are checked before a merge |
-| CI, lint | None | Still none (GitHub Actions needs billing; lint is phase 0 step 4) | Every merge relies on `yarn verify` run by hand |
+| Tests | None | **140** (templates 81, app 59) and `yarn verify` | Changes are checked before a merge |
+| CI, lint | None | Lint in `yarn verify`; no CI (GitHub Actions needs billing) | Every merge relies on `yarn verify` run by hand |
 | Publishing | By hand | By hand: `bash tools/publish.sh` | Phase 0 step 6 |
 | Repository | 10 MB of legacy podcast files | Gone (tag `legacy-podcast`) | |
 | Banner runtime | 1.7 KB gzip of a 3 KB budget | Same | Good. Do not touch |

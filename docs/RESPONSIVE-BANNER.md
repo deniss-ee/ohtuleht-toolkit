@@ -45,7 +45,7 @@ Opening the zip again in Content marketing, **Upload zip**, restores the form. T
 
 ## Code
 
-`packages/templates/src/responsive-banner.ts` (the HTML, the chooser script and the checks; the fade is `groupAnimationCss` from `frame-banner.ts`), `apps/generator/src/lib/responsive.ts` (the draft, zip, import, poster from the first video frame), `apps/generator/src/pages/ResponsiveBannerEditor.tsx`, texts in `content.*.ts` (`responsiveEditor`).
+`packages/templates/src/responsive-banner.ts` (the HTML, the chooser script and the checks; the fade is `groupAnimationCss` from `frame-banner.ts`), `apps/generator/src/formats/responsive/draft.ts` (the draft, zip, import, poster from the first video frame), `apps/generator/src/formats/responsive/Editor.tsx`, texts in `content.*.ts` (`responsiveEditor`).
 
 ## Checked
 

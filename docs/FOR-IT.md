@@ -26,7 +26,7 @@ flowchart LR
 
 - In daily use. A behaviour-preserving clean-up is under way: [REFACTOR.md](REFACTOR.md). Longer view: [ROADMAP.md](ROADMAP.md).
 - The site and the repository are **public**. Never commit secrets, customer material or personal data: [SECURITY.md](../SECURITY.md).
-- **Not built:** Microsoft login and sending mail ([plan](AUTH-MICROSOFT.md)), lint, publishing on merge.
+- **Not built:** Microsoft login and sending mail ([plan](AUTH-MICROSOFT.md)), publishing on merge.
 
 ## Run it locally
 
@@ -39,7 +39,7 @@ yarn dev        # http://localhost:5173
 
 | Command | What it does |
 |---|---|
-| `yarn verify` | Everything to run before a merge: types, tests, build, size limits, doc links. On a fresh clone run `yarn workspace @ohtuleht/banner-runtime build` first |
+| `yarn verify` | Everything to run before a merge: lint, types, tests, build, size limits, doc links. On a fresh clone run `yarn workspace @ohtuleht/banner-runtime build` first |
 | `yarn test` | Golden banner files, rule tests, zip round trips |
 | `yarn build` | Builds the app into `apps/generator/dist/` |
 | `yarn workspace @ohtuleht/banner-runtime dev` | Slider test page, port 5174 |

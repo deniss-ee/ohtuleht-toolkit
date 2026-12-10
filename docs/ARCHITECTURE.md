@@ -57,13 +57,13 @@ Each kind has a **draft** (the settings plus the chosen files), a **template** t
 
 | Kind | Formats | Draft and zip code | Template | Editor |
 |---|---|---|---|---|
-| `banner` | `articles-1250x400`, `articles-mobile` | `lib/banner.ts`, `lib/zip.ts` | `articles-1250x400.ts`, `articles-mobile.ts` | `BannerEditor` |
-| `slider` | `image-slider-1250x400`, `image-slider-600x500` | `lib/slider.ts` | `image-slider.ts` | `SliderEditor` |
-| `frames` | `frame-banner` (picture loop) | `lib/frames.ts` | `frame-banner.ts` | `FrameBannerEditor` |
-| `responsive` | `responsive-banner` | `lib/responsive.ts` | `responsive-banner.ts` | `ResponsiveBannerEditor` |
+| `banner` | `articles-1250x400`, `articles-mobile` | `formats/banner/draft.ts`, `zip.ts` | `articles-1250x400.ts`, `articles-mobile.ts` | `BannerEditor` |
+| `slider` | `image-slider-1250x400`, `image-slider-600x500` | `formats/slider/draft.ts` | `image-slider.ts` | `SliderEditor` |
+| `frames` | `frame-banner` (picture loop) | `formats/frames/draft.ts` | `frame-banner.ts` | `FrameBannerEditor` |
+| `responsive` | `responsive-banner` | `formats/responsive/draft.ts` | `responsive-banner.ts` | `ResponsiveBannerEditor` |
 | `header` | `header-bar` | `formats/header/draft.ts` | `header-bar.ts` | `HeaderBarEditor` (`formats/header/Editor.tsx`) |
 
-Old Swiper zips made before this tool are read by `lib/legacy.ts`, `legacyExtra.ts` and `legacySlider.ts`; they return a draft plus notes for the person to check ([BANNERS.md](BANNERS.md)).
+Old Swiper zips made before this tool are read by `formats/banner/legacy.ts`, `legacyExtra.ts` and `formats/slider/legacy.ts`; they return a draft plus notes for the person to check ([BANNERS.md](BANNERS.md)).
 
 The kinds were built one after another and repeat each other (five draft shapes, five importers tried in turn in `App.tsx`). Unifying them is phase 2 of [REFACTOR.md](REFACTOR.md).
 
@@ -161,7 +161,7 @@ Start -> [Upload zip | New banner | Continue where you left off] -> Form -> Prev
 ```
 
 - Below 1024 px one column; from 1024 px the form on the left and the preview on the right.
-- "To fix" links open the field that has the problem (the `ol-reveal` event, see `goTo`).
+- "To fix" links open the field that has the problem (the `reveal` event in `lib/events.ts`, see `goTo`).
 - The preview is an iframe of the real banner (`SwapFrame` swaps two frames so it never flickers), with light and dark and the sizes of the format.
 - The weight pill shows the zip's page and files against the budget.
 - Pictures chosen in a form are optimised in the browser (`lib/optimise.ts`, jSquash WebAssembly, loaded only when needed).

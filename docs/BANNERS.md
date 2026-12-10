@@ -99,7 +99,7 @@ Best ad picture size: twice the shown size for sharp screens, for example 494x67
 
 ## Format 3: Image slider, desktop 1250x400 and mobile 600x500 (built, #36)
 
-Client banners: a background picture with a slider of pictures on top. Made from the Dacia and Renault banners (`renault_ol-1250x400`). Template: `packages/templates/src/image-slider.ts`; editor: `apps/generator/src/pages/SliderEditor.tsx`. Zips carry `kind: "image-slider"` in their embedded config, so they open again in the tool.
+Client banners: a background picture with a slider of pictures on top. Made from the Dacia and Renault banners (`renault_ol-1250x400`). Template: `packages/templates/src/image-slider.ts`; editor: `apps/generator/src/formats/slider/Editor.tsx`. Zips carry `kind: "image-slider"` in their embedded config, so they open again in the tool.
 
 **One campaign, two sizes.** Like the articles banner, a switch at the top (Desktop 1250x400 / Mobile 600x500) turns one into the other and keeps everything shared: campaign name, slides, links and slider behaviour. Each size has its own arrows and effect. Only the desktop size has a background picture (with its link) and a slider position and size; the phone banner has neither, its pictures fill the whole banner. Download each size separately (`name_1250x400.zip`, `name_600x500.zip`).
 
@@ -166,7 +166,7 @@ Design: Figma "Õhtuleht - Brand hub", frame "Mobile Content". Format id `articl
 
 Limit: a zip holds one version. Opening a mobile zip and switching to Desktop keeps web addresses, but an uploaded desktop-only picture is not in that zip and has to be added again.
 
-Code: `forDesktop` in `articles-1250x400.ts`, `forMobile` in `articles-mobile.ts`, `OWN_PICTURE` in `validate.ts`, `pictureOf` and `articleFilesOf` in `apps/generator/src/lib/banner.ts`, the fields in `components/editor/ArticleList.tsx`. Moving all of it into one module is step 5.1 of [REFACTOR.md](REFACTOR.md).
+Code: `forDesktop` in `articles-1250x400.ts`, `forMobile` in `articles-mobile.ts`, `OWN_PICTURE` in `validate.ts`, `pictureOf` and `articleFilesOf` in `apps/generator/src/formats/banner/draft.ts`, the fields in `components/editor/ArticleList.tsx`. Moving all of it into one module is step 5.1 of [REFACTOR.md](REFACTOR.md).
 
 ## Format 5: Picture loop (built)
 

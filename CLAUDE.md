@@ -34,14 +34,14 @@ Internal toolkit for the Õhtuleht newsroom, ad sales and marketing: banner make
 
 ```
 apps/generator/            React 19 + Vite + Tailwind v4 + shadcn/ui (port 5173)
-  src/App.tsx              the shell: which page, which draft, the address
-  src/pages/               Home, ContentMarketingHome, the five editors (Banner, Slider, FrameBanner, ResponsiveBanner, HeaderBar),
+  src/App.tsx              the shell: which page, which draft  (the address: lib/useRoute.ts)
+  src/formats/             the five banner kinds, one folder each (draft.ts, Editor.tsx); index.tsx and io.ts list them
+  src/pages/               Home, ContentMarketingHome,
                            tools (ImageCropper, MovieBanner, ArticleScraper, PictureConverter, SignatureGenerator, UtmBuilder, GiftCard),
                            VideoEditor (own menu section), BrandManual, BrandFonts, BrandEye, Guide
-  src/components/editor/   shared parts: ArticleList, Preview, SwapFrame, ToolShell, ColorPicker, FormParts, Fields ...
+  src/components/editor/   shared parts: EditorTop, ArticleList, Preview, SwapFrame, ToolShell, ColorPicker, FormParts, Fields ...
   src/components/video/    parts of the video editor: Timeline, TextList, People, OnVideoEditor, Parts
-  src/lib/                 one module per draft kind (banner, slider, frames, responsive, header), work (new, open zip), zip, storage + saved (saved work),
-                           route (direct links), optimise (pictures), legacy* (old zips), sync (API) ...
+  src/lib/                 work (new, open zip), storage + saved (saved work), route + useRoute (direct links), events, optimise (pictures), sync (API) ...
   src/content.*.ts         every UI string (en, et) + content.ts picker;  src/guide-content.ts  the guide
 apps/api/                  Cloudflare Worker + D1 (guide values; the briefs and clients routes are unused now), wrangler.jsonc, migrations/
 packages/banner-runtime/   vanilla slider script inside the banners; test page on port 5174
@@ -67,7 +67,7 @@ yarn workspace @ohtuleht/banner-runtime size      # fails above the 3 KB budget
 cd apps/api && yarn wrangler dev --port 8788      # API locally
 ```
 
-Tests exist for the templates (`yarn test`: every banner format against a golden file, plus the picture, colour and fade rules). A deliberate template change: `yarn workspace @ohtuleht/templates test -u`, then explain the golden diff in the PR. There is no lint and no CI (GitHub Actions is not used: the account is on the free plan and GitHub does not start jobs there). Before every merge run **`yarn verify`** (all types, tests, build, size limits, doc links). Only the zip round trips as tests for the app (`apps/generator/test`): typecheck, build, and check the change in the browser (375 px and desktop, console clean).
+Tests exist for the templates (`yarn test`: every banner format against a golden file, plus the picture, colour and fade rules). A deliberate template change: `yarn workspace @ohtuleht/templates test -u`, then explain the golden diff in the PR. `yarn lint` (oxlint) is part of `yarn verify`. There is no CI (GitHub Actions is not used: the account is on the free plan and GitHub does not start jobs there). Before every merge run **`yarn verify`** (lint, all types, tests, build, size limits, doc links). Only the zip round trips as tests for the app (`apps/generator/test`): typecheck, build, and check the change in the browser (375 px and desktop, console clean).
 
 ## Which model for what
 

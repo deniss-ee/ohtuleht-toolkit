@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 ### Changed
 
 - Brand manual: the font families now download from the project's GitHub releases. The site is 12 MB smaller.
+- Inside the code (nothing looks or works differently): each banner type has its own folder, the editors share their top bar, navigation is simpler and a code checker runs before every release.
 
 ### Fixed
 

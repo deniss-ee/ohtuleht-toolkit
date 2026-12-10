@@ -2,7 +2,7 @@
 
 Content marketing, **Picture loop**. Several pictures (PNG, JPG, WebP) that fade into each other, in place of an animated GIF. It is lighter and sharper than a GIF, keeps PNG transparency, and can be a fixed size or **responsive** (as wide as its slot).
 
-Code: `packages/templates/src/frame-banner.ts` (the banner HTML and the checks), `apps/generator/src/lib/frames.ts` (the draft, zip, import), `apps/generator/src/pages/FrameBannerEditor.tsx` (the editor), texts in `content.*.ts` (`frameEditor`).
+Code: `packages/templates/src/frame-banner.ts` (the banner HTML and the checks), `apps/generator/src/formats/frames/draft.ts` (the draft, zip, import), `apps/generator/src/formats/frames/Editor.tsx` (the editor), texts in `content.*.ts` (`frameEditor`).
 
 ## What you can set
 
