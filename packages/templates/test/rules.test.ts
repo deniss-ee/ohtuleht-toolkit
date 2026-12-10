@@ -182,6 +182,10 @@ describe("mobile banner article limit", () => {
     expect(all).not.toContain("data-max");
     expect(dots(all)).toBe(82);
   });
+  test("more than 7 dots slide along; a short banner has no extra styles", () => {
+    expect(renderArticlesMobile(many(), f.assets)).toContain(".ol-dot.ol-off");
+    expect(renderArticlesMobile(many(7), f.assets)).not.toContain(".ol-dot.ol-off");
+  });
   test("the desktop banner is never limited", () => {
     expect(renderArticles1250x400({ ...many(), format: "articles-1250x400" }, f.assets)).not.toContain("data-max");
   });

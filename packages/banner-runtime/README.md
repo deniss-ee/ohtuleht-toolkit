@@ -33,7 +33,7 @@ Nothing on its own. The templates inline `dist/runtime.js` and `src/slider.css` 
 </div>
 ```
 
-Optional pagination (used by the mobile banner, which has no arrows): `<div class="ol-dots"><button class="ol-dot"></button>...</div>` with one dot per slide. The runtime marks the current one with `ol-on` and a click on a dot goes to that slide.
+Optional pagination (used by the mobile banner, which has no arrows): `<div class="ol-dots"><button class="ol-dot"></button>...</div>` with one dot per slide. The runtime marks the current one with `ol-on` and a click on a dot goes to that slide. With more than 7 dots only 7 are in view and they slide along: the runtime adds `ol-off` to the others and `ol-s`, `ol-xs` to the smaller ones at an edge (the banner's CSS draws them).
 
 | Attribute | Default | Meaning |
 |---|---|---|

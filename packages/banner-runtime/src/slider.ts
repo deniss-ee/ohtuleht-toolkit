@@ -7,7 +7,8 @@
 //   Optional: data-gap-css="1.6cqw" (gap with its own unit, for banners that scale with their width).
 //   Sliders with data-effect (arc, cube) are run by fx.js instead.
 //     button.ol-next
-//     .ol-dots > button.ol-dot*   (optional pagination, one dot per slide)
+//     .ol-dots > button.ol-dot*   (optional pagination, one dot per slide). With more than 7 only a window of 7 shows:
+//     the runtime adds ol-off (outside it), ol-s and ol-xs (smaller dots at an edge that has more beyond).
 
 interface Options {
   visible: number;
@@ -27,6 +28,7 @@ interface Options {
 
 const DRAG_START_PX = 5; // movement before a press counts as a drag
 const SWIPE_PX = 30; // movement that forces a step in the swipe direction
+const DOTS = 7; // most dots in view; more slides than that and the dots slide along
 
 function readOptions(el: HTMLElement): Options {
   const num = (key: string, fallback: number) => {
@@ -128,6 +130,16 @@ export function initSlider(root: HTMLElement): void {
     place(-index * step, animate);
     const real = (((index - pad) % n) + n) % n; // position among the real slides, copies excluded
     dots.forEach((d, i) => d.classList.toggle("ol-on", i === real));
+    if (dots.length <= DOTS) return;
+    const from = Math.min(Math.max(real - 3, 0), dots.length - DOTS);
+    const to = from + DOTS - 1;
+    dots.forEach((d, i) => {
+      // steps from an edge of the window that has more dots beyond it
+      const edge = Math.min(from > 0 ? i - from : DOTS, to < dots.length - 1 ? to - i : DOTS);
+      d.classList.toggle("ol-off", i < from || i > to);
+      d.classList.toggle("ol-s", edge === 1);
+      d.classList.toggle("ol-xs", edge === 0);
+    });
   };
   const updateArrows = () => {
     if (o.loop) return;

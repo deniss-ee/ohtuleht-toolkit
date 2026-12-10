@@ -59,7 +59,11 @@ export function mobileCss(config: ArticlesBannerConfig): string {
     // 8 px dots as drawn, with a 16 px touch area around each.
     ".ol-dot{position:relative;width:8px;height:8px;padding:0;border:0;border-radius:50%;background:var(--dot);opacity:.3;cursor:pointer}" +
     ".ol-dot::after{content:'';position:absolute;inset:-4px}" +
-    ".ol-dot.ol-on{opacity:1}"
+    ".ol-dot.ol-on{opacity:1}" +
+    // More than 7 dots: they slide along, 7 in view, the outer ones smaller (the classes come from the runtime).
+    (shownCount(config) > 7
+      ? ".ol-dots{gap:0}.ol-dot{margin:0 4px;transition:width .25s,margin .25s,transform .25s,opacity .25s,visibility .25s}.ol-dot.ol-s{transform:scale(.75)}.ol-dot.ol-xs{transform:scale(.5)}.ol-dot.ol-off{width:0;margin:0;opacity:0;visibility:hidden}"
+      : "")
   );
 }
 

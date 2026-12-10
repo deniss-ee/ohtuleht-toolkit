@@ -72,8 +72,34 @@ const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms -
 const SETTINGS_TABS = ["campaign", "header", "more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the articles show until "All settings" is pressed.
-// How many articles the phone banner may show per load; 0 = all of them.
-const LIMITS = [10, 20, 30, 0];
+// How many articles the phone banner shows per load: any number, 0 = all. While it is being typed the field keeps
+// what is in it (also when empty); the setting follows every whole number.
+function LimitField({ total, value, onChange }: { total: number; value: number; onChange: (n: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <div className="mb-4 space-y-1.5">
+      <div className="flex items-center gap-1">
+        <Label htmlFor="limit">{t.limit(total)}</Label>
+        <Hint text={t.limitHint} />
+      </div>
+      <Input
+        id="limit"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={1}
+        className="w-28"
+        value={typed ?? String(value)}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          const n = Number(e.target.value);
+          if (e.target.value.trim() && Number.isInteger(n) && n >= 0) onChange(n);
+        }}
+        onBlur={() => setTyped(null)}
+      />
+    </div>
+  );
+}
 
 export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: Draft; onChange: (d: Draft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -375,9 +401,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
             {c.format === "articles-mobile" && c.articles.length > DEFAULT_LIMIT && (
-              <div className="mb-4">
-                <Choice label={t.limit(c.articles.length)} value={String(c.behavior.limit ?? DEFAULT_LIMIT)} options={LIMITS.map((n) => ({ id: String(n), label: n ? String(n) : t.limitAll, hint: t.limitHint }))} onChange={(n) => setBehavior({ limit: Number(n) })} />
-              </div>
+              <LimitField total={c.articles.length} value={c.behavior.limit ?? DEFAULT_LIMIT} onChange={(limit) => setBehavior({ limit })} />
             )}
             <ArticleList articles={c.articles} mobile={c.format === "articles-mobile"} files={articleFilesIn(draft)} onPicture={onArticlePicture} defaultBadge={c.badge} defaultColor={c.format === "articles-mobile" ? (c.theme.light.badge ?? c.primary) : resolveTheme(c, "light").badge} onChange={(articles) => set({ articles })} onOpenBookmark={() => setBookmarkOpen(true)} />
               </div>
