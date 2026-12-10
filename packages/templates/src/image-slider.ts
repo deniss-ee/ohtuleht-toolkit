@@ -3,6 +3,7 @@
 // 600x500: the phone banner fills the page width and keeps the 6:5 shape; every size inside scales with it (container units).
 // It has no background: the pictures fill the whole banner.
 import { RESET_CSS } from "./reset.ts";
+import { num, oneOf } from "./safe.ts";
 import { arrowCss, ARROW_DARK, ARROW_SIZE } from "./arrows.ts";
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
@@ -51,7 +52,20 @@ function css(config: ImageSliderConfig): string {
   );
 }
 
-export function renderImageSlider(config: ImageSliderConfig, assets: RuntimeAssets): string {
+// Numbers and effect names go into the page without escaping.
+function safeSlider(c: ImageSliderConfig): ImageSliderConfig {
+  const effects = ["slide", "arc", "cube"] as const;
+  const l = c.desktop.layout;
+  return {
+    ...c,
+    desktop: { ...c.desktop, effect: oneOf(c.desktop.effect, effects), layout: { x: num(l.x), y: num(l.y), width: num(l.width), height: num(l.height), gap: num(l.gap), visible: num(l.visible) } },
+    mobile: { ...c.mobile, effect: oneOf(c.mobile.effect, effects) },
+    behavior: { ...c.behavior, delayMs: num(c.behavior.delayMs), speedMs: num(c.behavior.speedMs) },
+  };
+}
+
+export function renderImageSlider(input: ImageSliderConfig, assets: RuntimeAssets): string {
+  const config = safeSlider(input);
   const b = config.behavior;
   const view = sliderView(config);
   const mobile = isMobile(config);

@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Security
+
+- A banner zip made by somebody else can no longer put its own code into the toolkit or the banner, and "Full size" runs the banner in a closed box.
+- Banners no longer follow a click address from the page link that would run code (`javascript:`). Banners already uploaded need to be downloaded again to get this.
+- The unused briefs and clients routes of the API are removed (takes effect when the Worker is deployed).
+
 ### Fixed
 
 - A banner with a missing picture or video can no longer be downloaded; "to fix" says which one to add again.

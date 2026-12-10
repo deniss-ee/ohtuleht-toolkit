@@ -1,21 +1,21 @@
 # Cloudflare: API and database
 
-`apps/api` is a Cloudflare Worker (`ohtuleht-api`) with a D1 database (`ohtuleht-db`). It stores briefs, clients and the private values of the guide so the site can share them between people. The web app calls it through `apps/generator/src/lib/sync.ts`.
+`apps/api` is a Cloudflare Worker (`ohtuleht-api`) with a D1 database (`ohtuleht-db`). It is for the private values of the guide, so the site can share them between people. (It also kept briefs and clients; those routes were removed with their tools.)
 
-> **Test mode.** `AUTH_MODE` is `open`: there is **no login**, so anybody who knows the address can read and change briefs and clients. **Use test data only** until Microsoft login is built ([AUTH-MICROSOFT.md](AUTH-MICROSOFT.md)). Private guide values are neither stored nor served in this mode.
+> **Test mode.** `AUTH_MODE` is `open`: there is **no login**, so private guide values are neither stored nor served until Microsoft login is built ([AUTH-MICROSOFT.md](AUTH-MICROSOFT.md)).
+
+> The Worker online keeps its old routes until someone runs `yarn wrangler deploy` (below). The `briefs` and `clients` tables are still in the database.
 
 ## What it does
 
 | Endpoint | Meaning |
 |---|---|
 | `GET /api/health` | `{ "ok": true, "auth": "open" }` |
-| `GET /api/briefs`, `PUT /api/briefs/:id`, `DELETE /api/briefs/:id` | Briefs. `PUT` replaces the whole record (last write wins) |
-| `GET /api/clients`, `PUT /api/clients/:id`, `DELETE /api/clients/:id` | Clients. A name that already exists (any letter case) answers 409 |
 | `GET /api/values`, `PUT /api/values/:key`, `DELETE /api/values/:key` | Private guide values (names, phones, passwords...). **`{}` and refusals while `AUTH_MODE` is `open`** |
 
-Code: `apps/api/src/index.ts`. Tables: `apps/api/migrations/` (`0001_init.sql`: `briefs`, `clients`; `0002_guide_values.sql`: `guide_values`). A record is kept as JSON in a `data` column; the other columns serve sorting.
+Code: `apps/api/src/index.ts`. Tables: `apps/api/migrations/` (`0001_init.sql`: `briefs`, `clients`; `0002_guide_values.sql`: `guide_values`). The first two are no longer used.
 
-Safety already built in: browsers on other websites are refused (`ALLOWED_ORIGINS` in `wrangler.jsonc`); a body over 64 KB is refused; ids and keys are checked; nothing secret is in the repository.
+Safety already built in: browsers on other websites are refused (`ALLOWED_ORIGINS` in `wrangler.jsonc`); keys are checked and values limited to 2000 characters; nothing secret is in the repository.
 
 ## Where it runs today
 
@@ -50,11 +50,9 @@ A new migration is a new numbered file in `apps/api/migrations/`; never edit one
 
 Set up from nothing (a new account): `yarn wrangler d1 create ohtuleht-db`, put the printed `database_id` into `wrangler.jsonc`, then apply the migrations and deploy as above. The first request to a new `workers.dev` address can fail for a minute while the certificate is made.
 
-Remove test records: `DELETE /api/briefs/<id>`, `DELETE /api/clients/<id>`.
-
 ## How the site uses it
 
-`lib/sync.ts` sends every change of briefs and clients, fetches the lists when the Task tracker opens, when the tab gets the focus again and every 30 seconds, and keeps an outbox for changes made offline. The address is `API_URL` (override with `VITE_API_URL` at build time). Rules for merging are in the comment at the top of that file.
+The guide asks for the private values (`apps/generator/src/lib/guide.tsx`). Today the answer is always empty, and the guide shows placeholders.
 
 ## Becoming the whole site (target)
 

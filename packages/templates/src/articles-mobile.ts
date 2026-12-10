@@ -26,6 +26,7 @@ export const MOBILE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Fira+S
 
 // The phone size of the pictures (pictures.ts).
 import { forMobile } from "./pictures.ts";
+import { safeArticles } from "./safe-articles.ts";
 
 // Dots are black on a light background and white on a dark one.
 const dotColor = (bg: string) => (contrast(bg, "#000000") >= contrast(bg, "#ffffff") ? "#000000" : "#ffffff");
@@ -35,7 +36,8 @@ function themeVars(t: ResolvedTheme, chip: string): string {
   return `--bg:${t.bg};--dot:${dotColor(t.bg)};--header-bg:${t.headerBg};--header-text:${t.headerText};--chip:${chip};--chip-text:${onColor(chip)}`;
 }
 
-export function mobileCss(config: ArticlesBannerConfig): string {
+export function mobileCss(input: ArticlesBannerConfig): string {
+  const config = safeArticles(input);
   const chip = config.theme.light.badge ?? config.primary;
   return (
     // The label is a block with its own text on it (not coloured text like on the desktop banner), so its colour is the same in light and dark mode.
@@ -80,7 +82,8 @@ function slide(a: ArticlesBannerConfig["articles"][number], defaultBadge: string
 }
 
 // The visible part of the page (header, slider, dots).
-export function mobileBody(config: ArticlesBannerConfig): string {
+export function mobileBody(input: ArticlesBannerConfig): string {
+  const config = safeArticles(input);
   const b = config.behavior;
   const delay = b.autoplay ? b.delayMs : 0;
   const total = shownCount(config);

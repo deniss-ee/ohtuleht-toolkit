@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>Loop campaign</title>
 <meta name="viewport" content="width=300,user-scalable=no">
-<script>var olBanner={getQueryStringValue:function(k){return decodeURIComponent(window.location.search.replace(new RegExp("^(?:.*[&?]"+encodeURIComponent(k).replace(/[.+*]/g,"$&")+"(?:=([^&]*))?)?.*$","i"),"$1"))},getClickTag:function(u){this.clickMacro=this.getQueryStringValue('clickMacro');this.clickTag=this.getQueryStringValue('clickTag');return u!==undefined&&u.length>0?this.clickMacro+u:this.clickTag}};var clickTag="";</script>
+<script>var olBanner={getQueryStringValue:function(k){return decodeURIComponent(window.location.search.replace(new RegExp("^(?:.*[&?]"+encodeURIComponent(k).replace(/[.+*]/g,"$&")+"(?:=([^&]*))?)?.*$","i"),"$1"))},getClickTag:function(u){this.clickMacro=this.getQueryStringValue('clickMacro');this.clickTag=this.getQueryStringValue('clickTag');var r=u!==undefined&&u.length>0?this.clickMacro+u:this.clickTag;return/^(javascript|data|vbscript):/i.test(r.replace(/[\x00-\x20]/g,''))?u||'':r}};var clickTag="";</script>
 <style>
 html,body{margin:0;padding:0}
 body{cursor:pointer}

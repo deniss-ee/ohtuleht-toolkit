@@ -2,6 +2,7 @@
 // Pure HTML and CSS: the pictures are stacked and a CSS animation per picture fades it in and out, so it needs no script
 // (the script only passes the click to the ad server). Optionally a background (colour or picture) lies under transparent pictures.
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
+import { cssValue, num, oneOf } from "./safe.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
 import { messages, type Lang } from "./messages.ts";
 import type { Problem } from "./validate.ts";
@@ -123,7 +124,8 @@ export function frameAnimationCss(c: FrameBannerConfig): { css: string; total: n
   return groupAnimationCss({ scope: ".ol-frames", holds: effectiveHolds(c), fadeMs: c.fadeMs, rounds });
 }
 
-export function renderFrameBanner(c: FrameBannerConfig): string {
+export function renderFrameBanner(input: FrameBannerConfig): string {
+  const c: FrameBannerConfig = { ...input, width: num(input.width), height: num(input.height), backgroundColor: cssValue(input.backgroundColor), fit: oneOf(input.fit, ["cover", "contain", "fill"]) };
   const { css: anim } = frameAnimationCss(c);
   const size = c.responsive ? "width:100%;aspect-ratio:" + c.width + "/" + c.height : `width:${c.width}px;height:${c.height}px`;
   const bg = c.backgroundColor ? `background:${c.backgroundColor};` : "";
