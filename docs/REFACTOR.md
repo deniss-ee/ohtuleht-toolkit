@@ -22,10 +22,11 @@ The first round was built on a separate branch (`v2`, tested next to the old ver
 | Phase 1, step 1.6 (rest): decided to **keep** the `cn` package (`clsx` + `tailwind-merge`). The shadcn components pass their own classes and yours through it and rely on `tailwind-merge` to let the later class win; a small local helper would lose that | Nothing to do |
 | Phase 2, pull request 1 of 5 (order agreed, `docs/notes/draft-model.md`): one list of the five banner kinds, `apps/generator/src/formats/` (light half: kinds, editors; heavy half `io.ts`: new draft, zip reader, "is it empty"). `App.tsx` has no `kind ===` chain, `work.ts` and the empty test in `storage.ts` read the list | Behaviour unchanged; first load 68.6 KB gzip |
 | Phase 2, pull request 2 of 5: one draft shape `{ config, files, local? }` for every kind (articles banner and header bar moved to `files`; `lib/files.ts`), one save and one load path in `storage.ts` (`v: 2`), old saved work read once by `fromV1`. Tested at `/v2/` first; merged 2026-12-09 | 8 tests for saved work, old and new |
+| Phase 2, pull request 3 of 5: opening a zip reads its page once, picks the one reader that claims it (each kind says so in `formats/io.ts`), and downloads the readers for old banners only for an old banner | About 6 KB gzip less in the zip code; 3 new tests for old banners |
 
 **Next** (in this order):
 
-1. **Phase 2, pull requests 3 to 5** (Sonnet): one `importZip` that dispatches on `kind` with the old readers behind one lazy import; one folder per kind under `formats/<kind>/`, one kind per pull request; `route.ts`, `Home`, `ContentMarketingHome` and `ContinueCard` read the registry. Plan: [notes/draft-model.md](notes/draft-model.md).
+1. **Phase 2, pull requests 4 and 5** (Sonnet): one folder per kind under `formats/<kind>/`, one kind per pull request; `route.ts`, `Home`, `ContentMarketingHome` and `ContinueCard` read the registry. Plan: [notes/draft-model.md](notes/draft-model.md).
 2. **Phase 3** one editor frame, then **phase 4** routing.
 3. **Phase 1, step 1.4** (font zips, 12 MB): needs an OK because the downloads change.
 4. **Phase 0, steps 4 and 6** (lint, publish on merge).
