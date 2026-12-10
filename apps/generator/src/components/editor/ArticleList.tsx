@@ -224,7 +224,7 @@ function LimitRow({ limit, onLimit }: { limit: number; onLimit: (n: number) => v
           value={typed ?? String(limit)}
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => {
-            const digits = e.target.value.replace(/D/g, "").slice(0, 3);
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
             setTyped(digits);
             if (Number(digits) > 0) onLimit(Number(digits));
           }}

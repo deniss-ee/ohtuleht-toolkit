@@ -3,8 +3,8 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { newDraft } from "@/formats/banner/draft";
 import { exampleHeaderDraft, newHeaderDraft } from "@/formats/header/draft";
-import { newResponsiveDraft } from "@/formats/responsive/draft";
-import { newSliderDraft } from "@/formats/slider/draft";
+import { newResponsiveDraft, responsiveProblems, type ResponsiveDraft } from "@/formats/responsive/draft";
+import { newSliderDraft, sliderProblems } from "@/formats/slider/draft";
 import { loadWork, saveWork } from "@/lib/storage";
 import { WORK_KEY } from "@/lib/saved";
 
@@ -69,13 +69,22 @@ describe("saving and opening again", () => {
     expect(localStorage.getItem(WORK_KEY)).toBeNull();
   });
 
-  test("responsive banner: a video is not kept, its still picture is", () => {
+  test("responsive banner: a video is not kept, and the banner asks for it again", () => {
     const d = newResponsiveDraft();
     d.config.campaign = "Video";
-    d.config.small.video = "small.mp4";
+    d.config.small = { kind: "video", video: "small.mp4", poster: "", pictures: [] };
     d.files = { "small.mp4": file("small.mp4") };
     saveWork({ kind: "responsive", draft: d });
     expect(stored().files).toEqual({});
-    expect(stored().config.small.video).toBe("");
+    const back = loadWork()!;
+    expect(responsiveProblems(back.draft as ResponsiveDraft).map((p) => p.field)).toContain("rb-small-add");
+  });
+
+  test("a banner whose pictures were not kept cannot be downloaded", () => {
+    const d = newSliderDraft();
+    d.config.campaign = "Lost";
+    d.config.slides = [{ image: "a", href: "" }, { image: "b", href: "" }];
+    d.files = { a: file("a.png") };
+    expect(sliderProblems(d).filter((p) => p.field === "slides-add")).toHaveLength(1);
   });
 });

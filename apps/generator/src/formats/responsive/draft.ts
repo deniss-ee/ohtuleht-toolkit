@@ -27,7 +27,16 @@ export function newResponsiveDraft(): ResponsiveDraft {
   };
 }
 
-export const responsiveProblems = (d: ResponsiveDraft): Problem[] => validateResponsiveBanner(d.config, getLang());
+export function responsiveProblems(d: ResponsiveDraft): Problem[] {
+  const list = validateResponsiveBanner(d.config, getLang());
+  // A video or picture the settings name but the draft no longer has (a video is not kept over a reload) must be added again.
+  for (const n of VERSIONS) {
+    const v = d.config[n];
+    const keys = v.kind === "video" ? [v.video].filter(Boolean) : v.pictures;
+    if (keys.some((k) => !d.files[k])) list.push({ field: `rb-${n}-add`, message: ui.errFileGone(n === "small" ? ui.goneSmall : ui.goneLarge) });
+  }
+  return list;
+}
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 export const extOf = (name: string) => {

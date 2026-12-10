@@ -27,13 +27,12 @@ const settingsKind = (page: Document): unknown => {
 const ofKind = (kind: string) => (page: Document) => settingsKind(page) === kind;
 const anyFiles = (d: { files: Record<string, unknown> }) => Object.keys(d.files).length > 0;
 
-// A video is too big for the browser storage: it is not kept (its still picture is), and the version asks for it again.
+// A video is too big for the browser storage: it is not kept (its still picture is). The settings still name it, so the
+// version asks for it again (responsiveProblems).
 function keepResponsive(d: ResponsiveDraft): ResponsiveDraft {
   const draft = tidyResponsive(d);
   const files = Object.fromEntries(Object.entries(draft.files).filter(([, f]) => !isVideoName(f.name)));
-  const video = (name: string) => (draft.files[name] && !isVideoName(draft.files[name]!.name) ? name : "");
-  const c = draft.config;
-  return { config: { ...c, small: { ...c.small, video: video(c.small.video) }, large: { ...c.large, video: video(c.large.video) } }, files };
+  return { config: draft.config, files };
 }
 
 export const io: { [K in Kind]: FormatIo<K> } = {

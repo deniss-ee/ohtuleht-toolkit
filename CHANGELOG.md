@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Fixed
+
+- A banner with a missing picture or video can no longer be downloaded; "to fix" says which one to add again.
+- You are told when the browser cannot keep your pictures, when a download or upload fails, and when the page needs a reload.
+- Starting or opening another banner offers your earlier unfinished one back.
+- Typing while pictures are still being prepared no longer gets undone.
+- The article limit field takes digits only.
+
 ### Changed
 
 - Brand manual: the font families now download from the project's GitHub releases. The site is 12 MB smaller.

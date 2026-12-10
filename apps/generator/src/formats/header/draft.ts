@@ -34,7 +34,13 @@ export function exampleHeaderDraft(): HeaderDraft {
   };
 }
 
-export const headerProblems = (d: HeaderDraft): Problem[] => validateHeaderBar(d.config, getLang());
+export function headerProblems(d: HeaderDraft): Problem[] {
+  const list = validateHeaderBar(d.config, getLang());
+  // A picture the settings name but the draft no longer has would be a hole in the header.
+  if (d.config.picture?.src && !d.files.picture) list.push({ field: "label", message: ui.errFileGone(ui.goneHeader) });
+  if (d.config.logo?.src && !d.files.logo) list.push({ field: "label", message: ui.errFileGone(ui.goneLogo) });
+  return list;
+}
 export const headerEmbedCode = (d: HeaderDraft) => iframeCode(d.local.embedUrl);
 export const headerZipName = (d: HeaderDraft) => stampedName(`header_${slug(d.config.label)}`, "zip");
 
