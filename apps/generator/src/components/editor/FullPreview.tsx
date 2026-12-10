@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ui } from "@/content";
@@ -25,7 +26,8 @@ export function FullPreview({ build, width, height, themes, sameOrigin }: { buil
         <Maximize2 className="size-4" />
         <span>{ui.fullSize}</span>
       </Button>
-      {open && (
+      {/* On the page itself: inside the "more" menu of a narrow screen it would be squeezed into the menu */}
+      {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={ui.fullSize} className="fixed inset-0 z-[70] flex flex-col bg-black/85 backdrop-blur-sm animate-in fade-in-0 duration-150" onClick={() => setOpen(false)}>
           <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 text-sm text-white/80" onClick={(e) => e.stopPropagation()}>
             <span className="font-medium text-white">{ui.fullSize}</span>
@@ -51,7 +53,8 @@ export function FullPreview({ build, width, height, themes, sameOrigin }: { buil
               <iframe title={ui.fullSize} sandbox={`allow-scripts allow-popups allow-popups-to-escape-sandbox${sameOrigin ? " allow-same-origin" : ""}`} srcDoc={build(theme)} width={width} height={height} className="block border-0" style={{ colorScheme: dark ? "dark" : "light" }} />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
