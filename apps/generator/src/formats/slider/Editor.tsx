@@ -19,7 +19,7 @@ import { editor as e, sliderEditor as t, ui } from "@/content";
 import { Toggles } from "@/layout/AppShell";
 import { formatSize } from "@/lib/format";
 import type { Optimised } from "@/lib/optimise";
-import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSliderPreview, sliderProblems, sliderWeightKb, switchSliderFormat, tidy, type SliderDraft } from "@/lib/slider";
+import { downloadSliderZip, exampleSliderDraft, fileToSliderPicture, renderSliderPreview, sliderProblems, sliderWeightKb, switchSliderFormat, tidy, type SliderDraft } from "@/formats/slider/draft";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { QuickPanel } from "@/components/editor/QuickBar";
 import { DOTS_STYLE } from "@/components/editor/SettingsTabs";

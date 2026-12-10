@@ -1,7 +1,7 @@
 // A banner saved as a zip and opened again must give the same banner: nothing may be lost between "Download" and "Open a banner you made before".
 import { describe, expect, test } from "vitest";
-import { desktopOf, exampleDraft, newDraft } from "@/lib/banner";
-import { buildBothZip, buildZip, importZip } from "@/lib/zip";
+import { desktopOf, exampleDraft, newDraft } from "@/formats/banner/draft";
+import { buildBothZip, buildZip, importZip } from "@/formats/banner/zip";
 
 const asFile = (blob: Blob, name = "banner.zip") => new File([blob], name, { type: "application/zip" });
 

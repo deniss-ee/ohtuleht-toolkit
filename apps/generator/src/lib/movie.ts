@@ -3,7 +3,7 @@ import { renderMovieBanner, type MovieBannerConfig, type VideoPosition } from "@
 import { movieBanner as t } from "@/content";
 import { readySignal } from "@/components/editor/SwapFrame";
 import { stampedName } from "@/lib/format";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 export interface Version {
   file: File | null;

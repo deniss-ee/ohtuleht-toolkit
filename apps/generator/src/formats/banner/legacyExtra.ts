@@ -1,9 +1,9 @@
 import type JSZip from "jszip";
 import type { ArticleItem } from "@ohtuleht/templates";
 import { editor as t } from "@/content";
-import { newDraft, type Draft, type HeaderFile } from "@/lib/banner";
+import { newDraft, type Draft, type HeaderFile } from "@/formats/banner/draft";
 import { averageColor, toDataUrl } from "@/lib/image";
-import { decl, hex, textOf, urlIn } from "@/lib/legacy";
+import { decl, hex, textOf, urlIn } from "@/formats/banner/legacy";
 import { HEADER_LIMIT, optimiseImage } from "@/lib/optimise";
 
 // Two more kinds of old banners, read into the same Draft the editor uses:

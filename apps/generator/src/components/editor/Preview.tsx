@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editor as t, ui } from "@/content";
 import { SwapFrame, type Geometry } from "@/components/editor/SwapFrame";
-import { FORMATS, renderPreview, type Draft } from "@/lib/banner";
+import { FORMATS, renderPreview, type Draft } from "@/formats/banner/draft";
 
 // Common phone widths (CSS pixels).
 const PHONES = [

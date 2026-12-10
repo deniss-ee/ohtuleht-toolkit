@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import type { ArticlesBannerConfig } from "@ohtuleht/templates";
 import { ui } from "@/content";
-import { adFileOf, articleFilesOf, bothZipName, desktopOf, logoFileOf, mobileOf, renderBothExport, renderExport, zipName, type Draft, type HeaderFile } from "@/lib/banner";
+import { adFileOf, articleFilesOf, bothZipName, desktopOf, logoFileOf, mobileOf, renderBothExport, renderExport, zipName, type Draft, type HeaderFile } from "@/formats/banner/draft";
 import { AD_HEIGHT, forDesktop, OWN_PICTURE } from "@ohtuleht/templates";
 import { averageColor, imageSize, toDataUrl } from "@/lib/image";
 import { AD_LIMIT, ARTICLE_LIMIT, HEADER_LIMIT, LOGO_LIMIT, optimiseImage, type Optimised } from "@/lib/optimise";
@@ -96,7 +96,7 @@ export async function importZip(file: File): Promise<{ draft: Draft; notes: stri
   if (!json) {
     const name = file.name.replace(/\.zip$/i, "");
     // Only someone who opens an old banner downloads these readers.
-    const [{ importLegacy }, { importLegacyMobile, importLegacyStatic }] = await Promise.all([import("@/lib/legacy"), import("@/lib/legacyExtra")]);
+    const [{ importLegacy }, { importLegacyMobile, importLegacyStatic }] = await Promise.all([import("@/formats/banner/legacy"), import("@/formats/banner/legacyExtra")]);
     // The old phone banner: its slides are in the page, or made by a script (then the class is only in the script text).
     if (doc.querySelector(".st-wrapper") || /st-wrapper/.test(doc.documentElement.outerHTML)) return importLegacyMobile(zip, doc, name);
     return (await importLegacyStatic(zip, doc, name)) ?? importLegacy(zip, doc, name);

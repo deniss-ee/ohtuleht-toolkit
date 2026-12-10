@@ -14,7 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editor as e, responsiveEditor as t, ui } from "@/content";
 import { formatSize } from "@/lib/format";
 import { imageSize } from "@/lib/image";
-import { downloadResponsiveZip, exampleResponsiveDraft, fileToPicture, fileToVideo, isVideoName, renderResponsivePreview, responsiveProblems, tidy, VERSION_WIDTH, versionWeightKb, type ResponsiveDraft, type VersionName } from "@/lib/responsive";
+import { downloadResponsiveZip, exampleResponsiveDraft, fileToPicture, fileToVideo, isVideoName, renderResponsivePreview, responsiveProblems, tidy, VERSION_WIDTH, versionWeightKb, type ResponsiveDraft, type VersionName } from "@/formats/responsive/draft";
 import { DRAG_CLASSES, reorder, useDragSort } from "@/components/editor/useDragSort";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { DESK_CLASS, DESK_STYLE, EDITOR_GRID, SettingsTabs, useSettingsTab } from "@/components/editor/SettingsTabs";

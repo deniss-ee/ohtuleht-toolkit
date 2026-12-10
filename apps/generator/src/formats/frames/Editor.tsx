@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editor as e, frameEditor as t, ui } from "@/content";
 import { formatSize } from "@/lib/format";
-import { downloadFrameZip, exampleFrameDraft, fileToFramePicture, frameProblems, frameWeightKb, renderFramePreview, SIZE_PRESETS, tidy, type FrameDraft } from "@/lib/frames";
+import { downloadFrameZip, exampleFrameDraft, fileToFramePicture, frameProblems, frameWeightKb, renderFramePreview, SIZE_PRESETS, tidy, type FrameDraft } from "@/formats/frames/draft";
 import { DRAG_CLASSES, reorder, useDragSort } from "@/components/editor/useDragSort";
 import { ZoomPicture } from "@/components/editor/ZoomPicture";
 import { DESK_CLASS, DESK_STYLE, EDITOR_GRID, SettingsTabs, useSettingsTab } from "@/components/editor/SettingsTabs";

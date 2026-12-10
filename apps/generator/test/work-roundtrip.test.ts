@@ -2,10 +2,10 @@
 // (Drafts without pictures: the sample pictures are drawn on a canvas, which the test page does not have. The picture files are covered by the articles test and by hand.)
 // the app must recognise the kind (the readers are tried one after another) and give back the same settings.
 import { describe, expect, test } from "vitest";
-import { buildFrameZip, newFrameDraft } from "@/lib/frames";
+import { buildFrameZip, newFrameDraft } from "@/formats/frames/draft";
 import { buildHeaderZip, exampleHeaderDraft } from "@/formats/header/draft";
-import { buildResponsiveZip, newResponsiveDraft } from "@/lib/responsive";
-import { buildSliderZip, newSliderDraft } from "@/lib/slider";
+import { buildResponsiveZip, newResponsiveDraft } from "@/formats/responsive/draft";
+import { buildSliderZip, newSliderDraft } from "@/formats/slider/draft";
 import { openZip } from "@/lib/work";
 
 const asFile = (blob: Blob) => new File([blob], "banner.zip", { type: "application/zip" });

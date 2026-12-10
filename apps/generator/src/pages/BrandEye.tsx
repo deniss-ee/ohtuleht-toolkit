@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { brandEye as t } from "@/content";
 import { applyPreset, canvasOf, checkSafety, clampIris, eyePng, eyeSvg, IRIS_R, LIMITS, newEye, PRESETS, RATIOS, toGlyph, type EyeState, type RuleId } from "@/lib/eye";
 import { stampedName } from "@/lib/format";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 const RULES: RuleId[] = ["iris", "cap", "eye", "letter"];
 const PNG_WIDTHS = [512, 1024, 2048];

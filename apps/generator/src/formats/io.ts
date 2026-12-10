@@ -1,11 +1,11 @@
 // The heavy half of the format list (formats/index.tsx): for each kind, how to make a new draft, how to read it from a zip and
 // whether it still equals a new one. Pulls in the drafts, templates and zip code, so it is loaded with the banner code.
-import { newDraft } from "@/lib/banner";
-import { importFrameZip, newFrameDraft, tidy as tidyFrames } from "@/lib/frames";
+import { newDraft } from "@/formats/banner/draft";
+import { importFrameZip, newFrameDraft, tidy as tidyFrames } from "@/formats/frames/draft";
 import { importHeaderZip, newHeaderDraft } from "@/formats/header/draft";
-import { importResponsiveZip, isVideoName, newResponsiveDraft, tidy as tidyResponsive, type ResponsiveDraft } from "@/lib/responsive";
-import { importSliderZip, newSliderDraft, tidy as tidySlider } from "@/lib/slider";
-import { importZip } from "@/lib/zip";
+import { importResponsiveZip, isVideoName, newResponsiveDraft, tidy as tidyResponsive, type ResponsiveDraft } from "@/formats/responsive/draft";
+import { importSliderZip, newSliderDraft, tidy as tidySlider } from "@/formats/slider/draft";
+import { importZip } from "@/formats/banner/zip";
 import type { SliderFormat } from "@ohtuleht/templates";
 import type { Drafts, Kind } from "@/formats";
 

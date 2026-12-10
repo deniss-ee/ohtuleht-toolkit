@@ -2,11 +2,11 @@
 // shell reads it on the first screen. The heavy half (new drafts, zip readers, "is it empty") is formats/io.ts, loaded with
 // the banner code. A new kind is added here and in io.ts; TypeScript names every place that still misses it.
 import { lazy, type ComponentType } from "react";
-import type { Draft } from "@/lib/banner";
-import type { FrameDraft } from "@/lib/frames";
+import type { Draft } from "@/formats/banner/draft";
+import type { FrameDraft } from "@/formats/frames/draft";
 import type { HeaderDraft } from "@/formats/header/draft";
-import type { ResponsiveDraft } from "@/lib/responsive";
-import type { SliderDraft } from "@/lib/slider";
+import type { ResponsiveDraft } from "@/formats/responsive/draft";
+import type { SliderDraft } from "@/formats/slider/draft";
 
 // The draft of each kind. The names are the ones kept in the browser, so saved work keeps opening.
 export interface Drafts {
@@ -43,11 +43,11 @@ function format<K extends Kind, M>(types: string[], load: () => Promise<M>, pick
 }
 
 export const formats: { [K in Kind]: Format<K> } = {
-  banner: format(["articles-1250x400", "articles-mobile"], () => import("@/pages/BannerEditor"), (m) => m.BannerEditor, true),
+  banner: format(["articles-1250x400", "articles-mobile"], () => import("@/formats/banner/Editor"), (m) => m.BannerEditor, true),
   header: format(["header-bar"], () => import("@/formats/header/Editor"), (m) => m.HeaderBarEditor),
-  slider: format(["image-slider-1250x400", "image-slider-600x500"], () => import("@/pages/SliderEditor"), (m) => m.SliderEditor, true),
-  frames: format(["frame-banner"], () => import("@/pages/FrameBannerEditor"), (m) => m.FrameBannerEditor),
-  responsive: format(["responsive-banner"], () => import("@/pages/ResponsiveBannerEditor"), (m) => m.ResponsiveBannerEditor),
+  slider: format(["image-slider-1250x400", "image-slider-600x500"], () => import("@/formats/slider/Editor"), (m) => m.SliderEditor, true),
+  frames: format(["frame-banner"], () => import("@/formats/frames/Editor"), (m) => m.FrameBannerEditor),
+  responsive: format(["responsive-banner"], () => import("@/formats/responsive/Editor"), (m) => m.ResponsiveBannerEditor),
 };
 
 // The kind a banner type makes. An unknown type makes the articles banner, as before.

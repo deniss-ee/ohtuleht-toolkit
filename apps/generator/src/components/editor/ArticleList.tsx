@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { editor as t } from "@/content";
-import { emptyArticle, type HeaderFile } from "@/lib/banner";
+import { emptyArticle, type HeaderFile } from "@/formats/banner/draft";
 import { parseSnippets } from "@/lib/snippets";
 import { DEFAULT_LIMIT } from "@ohtuleht/templates";
 import { readableOn } from "@ohtuleht/templates";

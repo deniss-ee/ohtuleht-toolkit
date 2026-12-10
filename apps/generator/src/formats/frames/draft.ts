@@ -3,11 +3,11 @@ import { renderFrameBanner, validateFrameBanner } from "@ohtuleht/templates";
 import type { FrameBannerConfig, Problem } from "@ohtuleht/templates";
 import { getLang, ui } from "@/content";
 import { readySignal } from "@/components/editor/SwapFrame";
-import { bytesOf, slug, type HeaderFile } from "@/lib/banner";
+import { bytesOf, slug, type HeaderFile } from "@/formats/banner/draft";
 import { stampedName } from "@/lib/format";
 import { imageSize, toDataUrl } from "@/lib/image";
 import { openZip } from "@/lib/openzip";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 // Pictures are kept under a short random key while the person edits (they can be added, moved and removed).
 // config.frames[i].image and config.backgroundImage hold these keys; real file names are made when the zip is written.

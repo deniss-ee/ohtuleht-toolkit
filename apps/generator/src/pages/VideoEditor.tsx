@@ -13,7 +13,7 @@ import { formatSize } from "@/lib/format";
 import { caretAt, cardHasText, isCaption, lookFor, newCaption, newId, cardWidth, cueBlocks, cueBounds, restTime, type Block, migrateLook, safeZone, DEFAULT_LOOK, drawSubs, exampleCues, formatTime, fromSrt, newCue, outputSize, QUALITIES, setWatermark, SUB_FONT, sortCues, toSrt, type Cue, type ExportQuality, type SubsLook, type VideoInfo } from "@/lib/subs";
 import { activeAt, appendAt, clipAt, drawCover, joinPeaks, splitClip, totalDuration, type Clip } from "@/lib/clips";
 import { cleanShot, clampX, clampZoom, dropPerson, framed, freeColour, freePlace, givePart, MAX_PEOPLE, migrate, parseTime, speakAt, tidy, type Speaker, fitShots, MAX_ZOOM, moveCut, positionAt, posOf, removeCut, setPosition, shotIndexAt, startShots, VERTICAL, type Pos, type Shot } from "@/lib/reframe";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 import markUrl from "@/assets/subs-watermark.svg";
 import { CaptionRow, CueCard } from "@/components/video/TextList";
 import { AddPersonButton, NewPersonForm, PersonChip, personDot, PosPicker, TimeInput } from "@/components/video/People";

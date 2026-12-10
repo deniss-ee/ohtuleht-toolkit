@@ -2,10 +2,10 @@ import type JSZip from "jszip";
 import { editor as t } from "@/content";
 import { formatSize } from "@/lib/format";
 import { toDataUrl } from "@/lib/image";
-import { decl, textOf, urlIn } from "@/lib/legacy";
+import { decl, textOf, urlIn } from "@/formats/banner/legacy";
 import { BG_LIMIT, optimiseImage, SLIDE_LIMIT } from "@/lib/optimise";
 import { openZip } from "@/lib/openzip";
-import { extOf, newKey, newSliderDraft, type SliderDraft } from "@/lib/slider";
+import { extOf, newKey, newSliderDraft, type SliderDraft } from "@/formats/slider/draft";
 
 // Reads an old image slider banner (the Dacia and Renault 1250x400 banners: a background in style.css, `.slider-track > .slide`
 // items with a picture and a ClickTag each, and the slider options in script.js) into the same SliderDraft the editor uses.

@@ -1,17 +1,17 @@
 import JSZip from "jszip";
 import { isMobileSlider, renderImageSlider, validateImageSlider } from "@ohtuleht/templates";
 import type { ImageSliderConfig, Problem, SliderFormat } from "@ohtuleht/templates";
-import runtimeJs from "../../../../packages/banner-runtime/dist/runtime.js?raw";
-import fxJs from "../../../../packages/banner-runtime/dist/fx.js?raw";
-import sliderCssRaw from "../../../../packages/banner-runtime/src/slider.css?raw";
+import runtimeJs from "../../../../../packages/banner-runtime/dist/runtime.js?raw";
+import fxJs from "../../../../../packages/banner-runtime/dist/fx.js?raw";
+import sliderCssRaw from "../../../../../packages/banner-runtime/src/slider.css?raw";
 import { getLang, ui } from "@/content";
 import { readySignal } from "@/components/editor/SwapFrame";
-import { bytesOf, slug, type HeaderFile } from "@/lib/banner";
+import { bytesOf, slug, type HeaderFile } from "@/formats/banner/draft";
 import { stampedName } from "@/lib/format";
 import { toDataUrl } from "@/lib/image";
 import { BG_LIMIT, optimiseImage, SLIDE_LIMIT, type Optimised } from "@/lib/optimise";
 import { openZip } from "@/lib/openzip";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 const sliderCss = sliderCssRaw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
 

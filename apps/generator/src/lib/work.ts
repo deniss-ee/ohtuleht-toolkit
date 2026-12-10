@@ -26,7 +26,7 @@ export async function openZip(file: File): Promise<{ work: NonNullable<Work>; no
     }
     // No settings at all: a banner from the old tools. Their readers are downloaded only now.
     if (!page.getElementById("ol-banner")) {
-      const slider = await (await import("@/lib/legacySlider")).importOldSlider(file);
+      const slider = await (await import("@/formats/slider/legacy")).importOldSlider(file);
       if (slider) return { work: { kind: "slider", draft: slider.draft }, notes: slider.notes };
     }
   }

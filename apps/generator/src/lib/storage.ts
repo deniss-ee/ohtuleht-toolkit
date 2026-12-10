@@ -2,7 +2,7 @@
 // together with the editors; the start pages use the light half (saved.ts).
 // Every kind is kept the same way (docs/notes/draft-model.md): { v: 2, kind, config, files, local?, savedAt }. Work saved
 // before (no v) is read once by fromV1, and the next save writes the new shape.
-import type { HeaderFile } from "@/lib/banner";
+import type { HeaderFile } from "@/formats/banner/draft";
 import type { Files } from "@/lib/files";
 import type { Drafts, Kind, Work } from "@/formats";
 import { io } from "@/formats/io";

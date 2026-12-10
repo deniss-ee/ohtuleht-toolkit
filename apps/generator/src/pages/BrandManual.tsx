@@ -16,7 +16,7 @@ import { brandManual as t } from "@/content";
 import { brandTitles, logoBox, logoFileName, logoPng, logoSvg, logoZip, svgDataUrl, TITLE_VARIANTS, titleFileName, titlePng, titlePrintUrl, titleSvg, titleUrl, type TitleVariant } from "@/lib/logos";
 import type { BrandTab } from "@/lib/route";
 import { copyText } from "@/lib/clipboard";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 const FORMAT_KEY = "ol-color-format";
 const formats = (): { id: ColorFormat; label: string }[] => [
