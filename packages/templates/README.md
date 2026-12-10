@@ -27,7 +27,7 @@ Open `http://localhost:5175/`. `example-output/` is generated and not committed.
 
 ## What to upload
 
-A banner zip is `index.html` plus the header picture (if the header is a picture). The generator app builds this zip itself (`apps/generator/src/lib/zip.ts`).
+A banner zip is `index.html` plus the header picture (if the header is a picture). The generator app builds this zip itself (`apps/generator/src/formats/banner/zip.ts`).
 
 ## Notes
 

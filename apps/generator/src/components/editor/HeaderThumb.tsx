@@ -1,6 +1,6 @@
 import { editor } from "@/content";
 import { resolveTheme } from "@ohtuleht/templates";
-import type { Draft } from "@/lib/banner";
+import type { Draft } from "@/formats/banner/draft";
 
 // Small copy of the header, with the banner's own proportions (1248 x 46): the picture, or the colour.
 // No text: the campaign name is already in the form and in the preview.

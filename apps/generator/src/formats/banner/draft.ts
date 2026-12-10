@@ -1,11 +1,11 @@
 import { renderArticles1250x400, renderArticlesBoth, renderArticlesMobile, validate } from "@ohtuleht/templates";
 import type { ArticleItem, ArticlesBannerConfig, ArticlesFormat, Problem, ThemeColors } from "@ohtuleht/templates";
-import runtimeJs from "../../../../packages/banner-runtime/dist/runtime.js?raw";
+import runtimeJs from "../../../../../packages/banner-runtime/dist/runtime.js?raw";
 import { getLang } from "@/content";
 import { stampedName } from "@/lib/format";
 import { fileIn, type Files } from "@/lib/files";
 import { readySignal } from "@/components/editor/SwapFrame";
-import sliderCssRaw from "../../../../packages/banner-runtime/src/slider.css?raw";
+import sliderCssRaw from "../../../../../packages/banner-runtime/src/slider.css?raw";
 
 const sliderCss = sliderCssRaw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
 

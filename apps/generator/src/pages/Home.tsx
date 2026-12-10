@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronRight, Clapperboard, Video, Crop, Eye, FileSearch, FileText, Gift, Images, BookOpen, Layers, Link2, MonitorSmartphone, Search, Lightbulb, Newspaper, Palette, PanelTop, PenLine, Replace, Shapes, Smartphone, Type, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, Clapperboard, Video, Crop, Eye, FileSearch, FileText, Gift, BookOpen, Link2, Search, Lightbulb, Palette, PenLine, Replace, Shapes, Type, type LucideIcon } from "lucide-react";
 import { ContinueCard } from "@/components/editor/ContinueCard";
 import { OpenZipCard } from "@/components/editor/OpenZipCard";
 import { BannerPicture, PictureTile } from "@/components/editor/BannerPicture";
 import { Input } from "@/components/ui/input";
 import { brandManual, contentMarketing, guide, home as t, nav, tools, videoSubs, type PageId, type ToolInfo } from "@/content";
+import { bannerTypes } from "@/formats";
 import type { BrandTab } from "@/lib/route";
 import type { SavedInfo } from "@/lib/saved";
 
@@ -18,13 +19,8 @@ export interface Destination {
 
 // One icon and destination per card id (the texts are in content: home.groups).
 const ITEMS: Record<string, { icon: LucideIcon; to: Destination }> = {
-  "articles-1250x400": { icon: Newspaper, to: { page: "content", make: "articles-1250x400" } },
-  "articles-mobile": { icon: Smartphone, to: { page: "content", make: "articles-mobile" } },
-  "image-slider-1250x400": { icon: Images, to: { page: "content", make: "image-slider-1250x400" } },
-  "image-slider-600x500": { icon: Smartphone, to: { page: "content", make: "image-slider-600x500" } },
-  "frame-banner": { icon: Layers, to: { page: "content", make: "frame-banner" } },
-  "responsive-banner": { icon: MonitorSmartphone, to: { page: "content", make: "responsive-banner" } },
-  "header-bar": { icon: PanelTop, to: { page: "content", make: "header-bar" } },
+  // the banner types, from the format list
+  ...Object.fromEntries(bannerTypes.map(([id, icon]) => [id, { icon, to: { page: "content" as const, make: id } }])),
   "movie-banner": { icon: Clapperboard, to: { page: "tools", tool: "movie-banner" } },
   "image-cropper": { icon: Crop, to: { page: "tools", tool: "image-cropper" } },
   "article-scraper": { icon: FileSearch, to: { page: "tools", tool: "article-scraper" } },

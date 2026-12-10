@@ -1,3 +1,4 @@
+import { emit } from "@/lib/events";
 import { useRef, useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -35,12 +36,12 @@ export function goTo(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   // A field hidden by quick edit: show all settings first (App listens).
-  if (el.closest("[data-quick-hidden]")) window.dispatchEvent(new Event("ol-show-all"));
+  if (el.closest("[data-quick-hidden]")) emit("show-all");
   // A field in a settings tab that is not open: open it first (the editor listens).
   const panel = el.closest<HTMLElement>("[data-tab-panel]");
-  if (panel) window.dispatchEvent(new CustomEvent("ol-show-tab", { detail: panel.dataset.tabPanel }));
+  if (panel) emit("show-tab", panel.dataset.tabPanel!);
   // A field inside a closed article: the list opens that article first.
-  window.dispatchEvent(new CustomEvent("ol-reveal", { detail: id }));
+  emit("reveal", id);
   setTimeout(() => {
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     setTimeout(() => el.focus({ preventScroll: true }), 350);

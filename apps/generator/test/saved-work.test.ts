@@ -1,10 +1,10 @@
 // Unfinished work kept in the browser (lib/storage.ts): every kind is kept in one shape (v: 2), and work saved by the
 // version before (one shape per kind, no v) still opens, with every picture in its place (docs/notes/draft-model.md).
 import { beforeEach, describe, expect, test } from "vitest";
-import { newDraft } from "@/lib/banner";
+import { newDraft } from "@/formats/banner/draft";
 import { exampleHeaderDraft, newHeaderDraft } from "@/formats/header/draft";
-import { newResponsiveDraft } from "@/lib/responsive";
-import { newSliderDraft } from "@/lib/slider";
+import { newResponsiveDraft } from "@/formats/responsive/draft";
+import { newSliderDraft } from "@/formats/slider/draft";
 import { loadWork, saveWork } from "@/lib/storage";
 import { WORK_KEY } from "@/lib/saved";
 

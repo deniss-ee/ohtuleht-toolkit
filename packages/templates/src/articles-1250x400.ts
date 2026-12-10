@@ -1,4 +1,5 @@
 // Template: articles 1250x400. Desktop article slider, no Swiper.
+import { RESET_CSS } from "./reset.ts";
 import { arrowCss, ARROW_MAIN } from "./arrows.ts";
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
@@ -46,7 +47,7 @@ export function desktopCss(config: ArticlesBannerConfig): string {
   return (
     `:root{${themeVars(resolveTheme(config, "light"))};color-scheme:light dark}` +
     `@media(prefers-color-scheme:dark){:root{${themeVars(resolveTheme(config, "dark"))}}}` +
-    "*{box-sizing:border-box;margin:0;padding:0}" +
+    RESET_CSS +
     // Fixed-size ad: never narrower than 1248 px, no matter the window.
     'html,body{min-width:1248px;overflow:hidden;background:var(--bg);font-family:"Roboto",sans-serif;-webkit-font-smoothing:antialiased}' +
     // Fills the 1250 px ad frame; never narrower than 1248 px.

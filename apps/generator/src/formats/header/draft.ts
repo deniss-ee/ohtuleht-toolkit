@@ -5,9 +5,9 @@ import type { HeaderBarConfig, Problem } from "@ohtuleht/templates";
 import { getLang, ui } from "@/content";
 import { readySignal } from "@/components/editor/SwapFrame";
 import { stampedName } from "@/lib/format";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 import { averageColor, toDataUrl } from "@/lib/image";
-import { slug, type HeaderFile } from "@/lib/banner";
+import { slug, type HeaderFile } from "@/formats/banner/draft";
 import { fileIn, type Files } from "@/lib/files";
 
 // files: the picture under "picture", the logo on the right under "logo".

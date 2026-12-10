@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { imageCropper as t, ui } from "@/content";
 import { canMove, CANVAS_H, CANVAS_W, clampOffset, draw, makeBlur, MAX_WIDTH, MAX_ZOOM, MIN_WIDTH, newCropState, type CropState, type FitMode } from "@/lib/cropper";
 import { formatSize, stampedName } from "@/lib/format";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 import { Hint } from "@/components/editor/Hint";
 
 const JPG_QUALITY = 0.95;

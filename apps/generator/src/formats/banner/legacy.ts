@@ -2,7 +2,7 @@ import type JSZip from "jszip";
 import { AD_HEIGHT } from "@ohtuleht/templates";
 import type { AdItem, ArticleItem, ArticlesBannerConfig, ThemeColors } from "@ohtuleht/templates";
 import { editor as t } from "@/content";
-import type { Draft, HeaderFile } from "@/lib/banner";
+import type { Draft, HeaderFile } from "@/formats/banner/draft";
 import { averageColor, imageSize, toDataUrl } from "@/lib/image";
 import { AD_LIMIT, HEADER_LIMIT, optimiseImage } from "@/lib/optimise";
 import { formatSize } from "@/lib/format";

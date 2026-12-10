@@ -2,11 +2,13 @@
 // shell reads it on the first screen. The heavy half (new drafts, zip readers, "is it empty") is formats/io.ts, loaded with
 // the banner code. A new kind is added here and in io.ts; TypeScript names every place that still misses it.
 import { lazy, type ComponentType } from "react";
-import type { Draft } from "@/lib/banner";
-import type { FrameDraft } from "@/lib/frames";
+import { Images, Layers, MonitorSmartphone, Newspaper, PanelTop, Smartphone, type LucideIcon } from "lucide-react";
+import { contentMarketing, editor, frameEditor, headerBar, responsiveEditor, sliderEditor } from "@/content";
+import type { Draft } from "@/formats/banner/draft";
+import type { FrameDraft } from "@/formats/frames/draft";
 import type { HeaderDraft } from "@/formats/header/draft";
-import type { ResponsiveDraft } from "@/lib/responsive";
-import type { SliderDraft } from "@/lib/slider";
+import type { ResponsiveDraft } from "@/formats/responsive/draft";
+import type { SliderDraft } from "@/formats/slider/draft";
 
 // The draft of each kind. The names are the ones kept in the browser, so saved work keeps opening.
 export interface Drafts {
@@ -31,27 +33,32 @@ export interface EditorProps<D> {
 }
 
 interface Format<K extends Kind> {
-  types: string[]; // the banner types of the start pages (ids in the content files) that make this kind
+  types: Record<string, LucideIcon>; // the banner types of the start pages (ids in the content files) that make this kind, each with its icon
+  // Words of the "Continue" card: what it is called, and the name of one that has none yet. Read when shown (the language loads first).
+  saved: () => { what: string; untitled: string };
   load: () => Promise<unknown>; // fetches the editor ahead of time
   Editor: ComponentType<EditorProps<Drafts[K]>>;
   quick?: boolean;
 }
 
 // Each editor is loaded when it is opened, so the first visit downloads little.
-function format<K extends Kind, M>(types: string[], load: () => Promise<M>, pick: (m: M) => ComponentType<EditorProps<Drafts[K]>>, quick = false): Format<K> {
-  return { types, load, Editor: lazy(async () => ({ default: pick(await load()) })), quick };
+function format<K extends Kind, M>(types: Format<K>["types"], saved: Format<K>["saved"], load: () => Promise<M>, pick: (m: M) => ComponentType<EditorProps<Drafts[K]>>, quick = false): Format<K> {
+  return { types, saved, load, Editor: lazy(async () => ({ default: pick(await load()) })), quick };
 }
 
 export const formats: { [K in Kind]: Format<K> } = {
-  banner: format(["articles-1250x400", "articles-mobile"], () => import("@/pages/BannerEditor"), (m) => m.BannerEditor, true),
-  header: format(["header-bar"], () => import("@/formats/header/Editor"), (m) => m.HeaderBarEditor),
-  slider: format(["image-slider-1250x400", "image-slider-600x500"], () => import("@/pages/SliderEditor"), (m) => m.SliderEditor, true),
-  frames: format(["frame-banner"], () => import("@/pages/FrameBannerEditor"), (m) => m.FrameBannerEditor),
-  responsive: format(["responsive-banner"], () => import("@/pages/ResponsiveBannerEditor"), (m) => m.ResponsiveBannerEditor),
+  banner: format({ "articles-1250x400": Newspaper, "articles-mobile": Smartphone }, () => ({ what: contentMarketing.continueBanner, untitled: editor.untitled }), () => import("@/formats/banner/Editor"), (m) => m.BannerEditor, true),
+  header: format({ "header-bar": PanelTop }, () => ({ what: contentMarketing.continueHeader, untitled: headerBar.untitled }), () => import("@/formats/header/Editor"), (m) => m.HeaderBarEditor),
+  slider: format({ "image-slider-1250x400": Images, "image-slider-600x500": Smartphone }, () => ({ what: contentMarketing.continueSlider, untitled: sliderEditor.untitled }), () => import("@/formats/slider/Editor"), (m) => m.SliderEditor, true),
+  frames: format({ "frame-banner": Layers }, () => ({ what: contentMarketing.continueFrames, untitled: frameEditor.untitled }), () => import("@/formats/frames/Editor"), (m) => m.FrameBannerEditor),
+  responsive: format({ "responsive-banner": MonitorSmartphone }, () => ({ what: contentMarketing.continueResponsive, untitled: responsiveEditor.untitled }), () => import("@/formats/responsive/Editor"), (m) => m.ResponsiveBannerEditor),
 };
 
 // The kind a banner type makes. An unknown type makes the articles banner, as before.
-export const kindOf = (typeId: string): Kind => (Object.keys(formats) as Kind[]).find((k) => formats[k].types.includes(typeId)) ?? "banner";
+export const kindOf = (typeId: string): Kind => (Object.keys(formats) as Kind[]).find((k) => Object.keys(formats[k].types).includes(typeId)) ?? "banner";
+
+// Every banner type with its icon, in the order of the list above.
+export const bannerTypes: [string, LucideIcon][] = Object.values(formats).flatMap((f) => Object.entries(f.types));
 
 // The editor of the work being edited.
 export function WorkEditor({ work, onChange, onBack, quick, onFull }: { work: NonNullable<Work> } & Omit<EditorProps<never>, "draft" | "onChange"> & { onChange: (w: NonNullable<Work>) => void }) {

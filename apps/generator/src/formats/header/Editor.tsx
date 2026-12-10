@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useBusy } from "@/components/editor/useJobs";
+import { EditorTop } from "@/components/editor/EditorTop";
+import { useRef } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
-import { ArrowLeft, CheckCircle2, Copy, Download, FlaskConical, ImagePlus, Link2, PanelTop, Trash2, TriangleAlert } from "lucide-react";
+import { Copy, Download, FlaskConical, ImagePlus, Link2, PanelTop, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BAR_HEIGHT, headerTextColor, LOGO_HEIGHT, LOGO_MIN } from "@ohtuleht/templates";
 import { AutoColorField, ColorField } from "@/components/editor/ColorField";
-import { goTo, HoverPill } from "@/components/editor/HoverPill";
 import { Section } from "@/components/editor/FormParts";
 import { DESK_STYLE, DOTS_STYLE } from "@/components/editor/SettingsTabs";
 import { SwapFrame } from "@/components/editor/SwapFrame";
@@ -29,7 +30,7 @@ const widths = () => [
 
 // Full-screen editor for the header bar tool.
 export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraft; onChange: (d: HeaderDraft) => void; onBack: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, run: saving } = useBusy();
   const fileInput = useRef<HTMLInputElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
@@ -57,59 +58,20 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
   const removePicture = () => onChange({ ...setFile(draft, "picture", null), config: { ...c, picture: undefined } });
 
   const download = async () => {
-    setBusy(true);
-    try {
-      await downloadHeaderZip(draft);
-    } finally {
-      setBusy(false);
-    }
+    await saving(() => downloadHeaderZip(draft));
   };
 
   useSaveShortcut(download, issues.length === 0 && !busy);
 
   return (
     <div className="ol-fullscreen fixed inset-0 z-40 flex flex-col bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b px-3 py-2 lg:h-14 lg:flex-nowrap lg:gap-3 lg:px-4 lg:py-0">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={onBack}>
-          <ArrowLeft className="size-4" />
-          <span className="hidden sm:inline">{ui.back}</span>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold leading-tight">{c.label.trim() || t.untitled}</div>
-          <div className="text-xs text-muted-foreground">{t.heading}</div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap lg:gap-3">
-          <HoverPill
-            tone={issues.length === 0 ? "ok" : "warn"}
-            icon={issues.length === 0 ? <CheckCircle2 className="size-3.5 text-green-600" /> : <TriangleAlert className="size-3.5 text-yellow-600" />}
-            label={issues.length === 0 ? t.ready : ui.toFix(issues.length)} short={issues.length === 0 ? undefined : issues.length}
-          >
-            {(close) =>
-              issues.length === 0 ? (
-                <p className="text-sm">{t.doneText}</p>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{ui.toFixTitle}</p>
-                  <ul className="space-y-1">
-                    {issues.map((p) => (
-                      <li key={p.field}>
-                        <button
-                          type="button"
-                          className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
-                          onClick={() => {
-                            close();
-                            goTo(p.field);
-                          }}
-                        >
-                          {p.message}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            }
-          </HoverPill>
+      <EditorTop
+        onBack={onBack}
+        backLabel={ui.back}
+        title={c.label.trim() || t.untitled}
+        subtitle={t.heading}
+        status={{ issues, ready: t.ready, done: t.doneText, toFix: ui.toFix, toFixTitle: ui.toFixTitle }}
+      >
           <BarMore>
             <FullPreview build={() => renderHeaderPreview(draft, 0)} width={1248} height={46} />
           <Button
@@ -132,8 +94,7 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
             <Download className="size-4" /> {busy ? ui.building : <>{ui.downloadWord}<span className="hidden sm:inline"> {ui.suffixZip}</span></>}
           </Button>
           </BarDownloads>
-        </div>
-      </header>
+      </EditorTop>
 
       <div className="flex-1 overflow-y-auto" style={DOTS_STYLE}>
         <div className="w-full space-y-4 px-3 pb-3 pt-3">

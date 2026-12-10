@@ -14,7 +14,7 @@ import interExt700 from "@fontsource/inter/files/inter-latin-ext-700-normal.woff
 import { DEFAULT_PERIOD, suggestHeader } from "@/giftcard-content";
 import { stampedName } from "@/lib/format";
 import { smallPng } from "@/lib/png";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 export { EMAIL_STYLES, PRINT_STYLES, titles, type Title };
 

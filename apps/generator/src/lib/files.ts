@@ -1,6 +1,6 @@
 // The files of a draft (pictures, logos, videos), all in one place: draft.files (docs/notes/draft-model.md).
 // Bytes go into the zip, the data URL feeds the preview.
-import type { HeaderFile } from "@/lib/banner";
+import type { HeaderFile } from "@/formats/banner/draft";
 
 export type Files = Record<string, HeaderFile>;
 

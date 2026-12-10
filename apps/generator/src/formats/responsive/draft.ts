@@ -3,11 +3,11 @@ import { emptyVersion, renderResponsiveBanner, validateResponsiveBanner } from "
 import type { Problem, RbVersion, ResponsiveBannerConfig } from "@ohtuleht/templates";
 import { getLang, ui } from "@/content";
 import { readySignal } from "@/components/editor/SwapFrame";
-import { bytesOf, slug, type HeaderFile } from "@/lib/banner";
+import { bytesOf, slug, type HeaderFile } from "@/formats/banner/draft";
 import { stampedName } from "@/lib/format";
 import { imageSize, toDataUrl } from "@/lib/image";
 import { openZip } from "@/lib/openzip";
-import { download } from "@/lib/zip";
+import { download } from "@/formats/banner/zip";
 
 export type VersionName = "small" | "large";
 export const VERSIONS: VersionName[] = ["small", "large"];
