@@ -1,6 +1,7 @@
 // Template: articles, mobile. Design: Figma "Õhtuleht - Brand hub", frame "Mobile Content".
 // The banner fills the width of the page (8 px side margins). Everything inside has a fixed size:
 // header 46 px, cards 267x400 with 8 px between, dots 8 px. A wider phone shows more of the next card.
+import { RESET_CSS } from "./reset.ts";
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
 import { resolveTheme, contrast, onColor } from "./colors.ts";
@@ -40,7 +41,7 @@ export function mobileCss(config: ArticlesBannerConfig): string {
     // The label is a block with its own text on it (not coloured text like on the desktop banner), so its colour is the same in light and dark mode.
     `:root{${themeVars(resolveTheme(config, "light"), chip)};color-scheme:light dark}` +
     `@media(prefers-color-scheme:dark){:root{${themeVars(resolveTheme(config, "dark"), chip)}}}` +
-    "*{box-sizing:border-box;margin:0;padding:0}" +
+    RESET_CSS +
     // The page is as wide as the phone; the banner sits in the middle of the height.
     'html,body{min-width:320px;overflow:hidden;background:var(--bg);font-family:"Fira Sans Condensed",sans-serif;-webkit-font-smoothing:antialiased}' +
     "body{display:flex;align-items:center;min-height:100vh;padding:0 8px}" +

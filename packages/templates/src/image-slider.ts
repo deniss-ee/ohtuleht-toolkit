@@ -2,6 +2,7 @@
 // 1250x400: fixed size, built after the Dacia/Renault banners (slides 300x250, three visible, arrows outside the slider).
 // 600x500: the phone banner fills the page width and keeps the 6:5 shape; every size inside scales with it (container units).
 // It has no background: the pictures fill the whole banner.
+import { RESET_CSS } from "./reset.ts";
 import { arrowCss, ARROW_DARK, ARROW_SIZE } from "./arrows.ts";
 import { clickAttr, CLICKTAG_JS } from "./clicktag.ts";
 import { escapeCssUrlInAttr, escapeHtml, escapeJsInAttr, jsonForScript } from "./escape.ts";
@@ -33,7 +34,7 @@ function css(config: ImageSliderConfig): string {
   const arrowSize = mobile ? `max(${u(ARROW_SIZE)},30px)` : `${ARROW_SIZE}px`;
   const shell = mobile ? `width:100%;aspect-ratio:6/5;container-type:inline-size` : `width:${canvas.width}px;height:${canvas.height}px`;
   return (
-    "*{box-sizing:border-box;margin:0;padding:0}" +
+    RESET_CSS +
     // The page behind the slider: the same as the articles banners (white; in dark mode #1c1c1c on the phone, #0f0f0f on desktop), and it says
     // it can be light or dark. A transparent page that says nothing gets the browser's own page colour on a dark site, not the site's grey.
     `:root{color-scheme:light dark}html,body{${mobile ? "min-width:300px;" : ""}overflow:hidden;background:#fff}@media(prefers-color-scheme:dark){html,body{background:${mobile ? "#1c1c1c" : "#0f0f0f"}}}` +

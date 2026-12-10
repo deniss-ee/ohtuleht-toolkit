@@ -134,7 +134,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
   };
   const sort = useDragSort((from, to) => set({ frames: reorder(c.frames, from, to) }));
   const setHold = (i: number, ms: number | undefined) => set({ frames: c.frames.map((f, j) => (j === i ? (ms === undefined ? { image: f.image } : { ...f, holdMs: ms }) : f)) });
-  const useFirstSize = async () => {
+  const takeFirstSize = async () => {
     const f = draft.files[c.frames[0]?.image ?? ""];
     if (!f) return;
     const img = new Image();
@@ -311,7 +311,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                     </Button>
                   ))}
                 </div>
-                <Button size="sm" variant="ghost" className="gap-2" disabled={!c.frames.length} onClick={() => void useFirstSize()}>
+                <Button size="sm" variant="ghost" className="gap-2" disabled={!c.frames.length} onClick={() => void takeFirstSize()}>
                   {t.useFirstSize}
                 </Button>
                 <Choice label={t.fit} value={c.fit} options={[{ id: "cover", label: t.fitCover, hint: t.fitCoverHint }, { id: "contain", label: t.fitContain, hint: t.fitContainHint }, { id: "fill", label: t.fitFill, hint: t.fitFillHint }]} onChange={(v) => set({ fit: v })} />

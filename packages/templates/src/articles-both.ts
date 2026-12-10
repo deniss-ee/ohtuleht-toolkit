@@ -3,6 +3,7 @@
 // and a phone is far narrower, so 1248 px is the switch. Each layout keeps its own picture sizes; a hidden layout's
 // pictures are CSS backgrounds that the browser does not download. The slider script is shared and re-measures
 // a slider when it becomes visible.
+import { RESET_CSS } from "./reset.ts";
 import { CLICKTAG_JS } from "./clicktag.ts";
 import { escapeHtml, jsonForScript } from "./escape.ts";
 import { desktopBody, desktopConfig, desktopCss, FONTS_URL } from "./articles-1250x400.ts";
@@ -48,7 +49,7 @@ export function scopeCss(css: string, scope: string): string {
 
 // The page: each layout fills the frame with its own background; only one is shown.
 const PAGE_CSS =
-  "*{box-sizing:border-box;margin:0;padding:0}" +
+  RESET_CSS +
   ":root{color-scheme:light dark}html,body{overflow:hidden;-webkit-font-smoothing:antialiased}" +
   // Desktop (as its own banner): never narrower than 1248 px, Roboto for the labels.
   `.d{display:none;min-width:${BOTH_BREAKPOINT}px;min-height:100vh;background:var(--bg);font-family:"Roboto",sans-serif}` +
