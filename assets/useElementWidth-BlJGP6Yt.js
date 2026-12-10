@@ -1,1 +1,0 @@
-import{i as e}from"./rolldown-runtime-COiEfhsA.js";import{k as t}from"./index-Cjt7AdIC.js";var n=e(t(),1);function r(e){let t=(0,n.useRef)(null),[r,i]=(0,n.useState)(e);return(0,n.useEffect)(()=>{let e=t.current;if(!e)return;let n=new ResizeObserver(()=>i(e.clientWidth));return n.observe(e),()=>n.disconnect()},[]),[t,r]}export{r as t};
