@@ -4,6 +4,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Fixed
+
+- The ⋯ menu of a banner editor: the file size is shown inside the menu. Before, it popped up on hover and covered Full size and Try an example.
+- Phones and narrow windows: the desktop / mobile switch shows its icons again, long download buttons wrap inside their box, and article titles stay visible in the list.
+- Firefox: number fields look like in other browsers, and scrollbars and drop-down lists follow the dark theme.
+
+### Changed
+
+- Easier to read: grey text on the light theme is a little darker, and the welcome line of the Guide has more contrast.
+
 ### Security
 
 - A banner zip made by somebody else can no longer put its own code into the toolkit or the banner, and "Full size" runs the banner in a closed box.

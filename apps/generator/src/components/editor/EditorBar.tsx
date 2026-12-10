@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Ellipsis } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InMenu } from "@/components/editor/HoverPill";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ui } from "@/content";
 
@@ -17,7 +18,7 @@ export function BarMore({ children }: { children: ReactNode }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-auto min-w-56 flex-col items-stretch gap-2 p-2 [&>*]:justify-start">
-        {children}
+        <InMenu.Provider value={true}>{children}</InMenu.Provider>
       </PopoverContent>
     </Popover>
   );
@@ -25,5 +26,5 @@ export function BarMore({ children }: { children: ReactNode }) {
 
 // Downloads: on a phone a full-width row of equal buttons, on a wide screen at the end of the bar.
 export function BarDownloads({ children }: { children: ReactNode }) {
-  return <div className="order-last flex w-full min-w-0 items-center gap-2 lg:order-none lg:w-auto [&>*]:min-w-0 [&>*]:flex-1 lg:[&>*]:flex-none">{children}</div>;
+  return <div className="order-last flex w-full min-w-0 items-center gap-2 lg:order-none lg:w-auto [&>*]:h-auto [&>*]:min-h-9 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:py-1.5 [&>*]:whitespace-normal lg:[&>*]:flex-none lg:[&>*]:whitespace-nowrap">{children}</div>;
 }

@@ -30,7 +30,7 @@ export function FormatSwitch({
             {/* The tip sits on a wrapper: put straight on the tab it would overwrite the tab's own active / inactive state. */}
             <TooltipTrigger asChild>
               <span className="flex h-full">
-                <TabsTrigger value={v} aria-label={text} className="px-3 data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=inactive]:text-muted-foreground">
+                <TabsTrigger value={v} aria-label={text} className="px-3 max-[419px]:[&_svg]:block data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=inactive]:text-muted-foreground">
                   <Icon className="size-4" />
                 </TabsTrigger>
               </span>

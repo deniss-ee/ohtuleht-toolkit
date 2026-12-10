@@ -110,12 +110,12 @@ function ArticleRow({
     <li {...drag} className={"rounded-lg border bg-card " + DRAG_CLASSES}>
       <div className="flex items-center gap-1 p-1.5">
         {grip}
-        <button type="button" aria-expanded={open} aria-controls={`${id}-body`} className={"flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left hover:bg-muted/60" + (open ? " bg-muted" : "")} onClick={onToggle}>
+        <button type="button" aria-expanded={open} aria-controls={`${id}-body`} className={"flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left max-[419px]:gap-2 hover:bg-muted/60" + (open ? " bg-muted" : "")} onClick={onToggle}>
           <MiniThumb src={shownSrc} aspect={mobile ? 267 / 400 : 300 / 215} />
-          <span className="w-5 shrink-0 text-xs font-semibold text-muted-foreground">{index + 1}</span>
+          <span className="w-5 shrink-0 text-xs font-semibold text-muted-foreground max-[419px]:hidden">{index + 1}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{article.title.trim() || t.untitledArticle}</span>
           {incomplete && <TriangleAlert className="size-4 shrink-0 text-yellow-600" aria-label={t.articleIncomplete} />}
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground max-[419px]:hidden" />
         </button>
         <div className="flex shrink-0">
           <Button variant="ghost" size="icon-sm" aria-label={t.moveUp} disabled={index === 0} onClick={() => onMove(-1)}>
