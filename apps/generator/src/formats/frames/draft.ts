@@ -32,7 +32,7 @@ export function newFrameDraft(): FrameDraft {
       backgroundImage: "",
       frames: [],
       holdMs: 2000,
-      fadeMs: 600,
+      fadeMs: 500,
       loop: { forever: true, times: 3 },
       pauseOnHover: false,
       respectMotion: false,

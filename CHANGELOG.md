@@ -4,15 +4,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Changed
+
+- One way to add pictures in every banner editor: a dashed block under the list (or under the single picture) with a button inside. Pictures can now also be dropped on it. The Image slider had no drop; its Add button moved from the top of the list to the bottom, like in the Picture loop.
+- Image slider: the campaign name is the first field next to the slides, as in the Picture loop. The settings tab on the right is now called Background (desktop only); the mobile slider has just Layout & motion.
+- Slide speed is Fast / Normal / Slow in every banner with several pictures (the Picture loop and the Responsive banner used seconds for the fade). New Picture loop and Responsive banners start on Normal.
+- Easier to read: grey text on the light theme is a little darker, and the welcome line of the Guide has more contrast.
+
 ### Fixed
 
 - The ⋯ menu of a banner editor: the file size is shown inside the menu. Before, it popped up on hover and covered Full size and Try an example.
 - Phones and narrow windows: the desktop / mobile switch shows its icons again, long download buttons wrap inside their box, and article titles stay visible in the list.
 - Firefox: number fields look like in other browsers, and scrollbars and drop-down lists follow the dark theme.
-
-### Changed
-
-- Easier to read: grey text on the light theme is a little darker, and the welcome line of the Guide has more contrast.
 
 ### Security
 

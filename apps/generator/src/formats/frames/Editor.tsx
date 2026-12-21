@@ -1,10 +1,12 @@
 import { useElementWidth } from "@/lib/useElementWidth";
 import { useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
-import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, Palette, Repeat, Ruler, Timer, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Download, FileArchive, FlaskConical, Images, Loader2, Palette, Repeat, Ruler, Timer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField } from "@/components/editor/ColorField";
 import { Choice, Num } from "@/components/editor/Fields";
+import { PictureDrop } from "@/components/editor/PictureDrop";
+import { SpeedChoice } from "@/components/editor/SpeedChoice";
 import { Section, SwitchRow } from "@/components/editor/FormParts";
 import { HoverPill } from "@/components/editor/HoverPill";
 import { SwapFrame, type Geometry } from "@/components/editor/SwapFrame";
@@ -87,9 +89,6 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
   const { working, work: run } = useJobs<"add" | "bg" | "example">(); // pictures are being prepared
   const latest = useLatest(draft);
   const [tab, setTab] = useSettingsTab(FRAME_TABS); // the settings tab on the right
-  const [over, setOver] = useState(false);
-  const addInput = useRef<HTMLInputElement>(null);
-  const bgInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
   const set = (patch: Partial<FrameDraft["config"]>) => onChange(tidy({ ...draft, config: { ...c, ...patch } }));
   const issues = frameProblems(draft);
@@ -253,22 +252,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                   })}
                 </ol>
 
-                <div
-                  className={`rounded-xl border-2 border-dashed p-4 text-center transition-colors ${over ? "border-primary bg-primary/5" : ""}`}
-                  onDragOver={(ev) => (ev.preventDefault(), setOver(true))}
-                  onDragLeave={() => setOver(false)}
-                  onDrop={(ev) => {
-                    ev.preventDefault();
-                    setOver(false);
-                    void addFrames(ev.dataTransfer.files);
-                  }}
-                >
-                  <input ref={addInput} type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(ev) => (void addFrames(ev.target.files), (ev.target.value = ""))} />
-                  <Button id="frames-add" variant="outline" className="gap-2" disabled={working === "add"} onClick={() => addInput.current?.click()}>
-                    {working === "add" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {c.frames.length ? t.addMore : t.add}
-                  </Button>
-                  <p className="mt-2 text-xs text-muted-foreground">{t.dropHere}</p>
-                </div>
+                <PictureDrop id="frames-add" multiple busy={working === "add"} label={c.frames.length ? t.addMore : t.add} hint={t.dropHere} onFiles={(f) => void addFrames(f)} />
               </div>
             </Section>
           </div>
@@ -280,7 +264,10 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <Num id="hold" label={t.hold} value={seconds(c.holdMs)} min={0.3} step={0.1} onChange={(v) => set({ holdMs: toMs(String(v)) })} hint={t.holdHint} />
-                  <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(String(v)) })} hint={t.fadeHint} warn={c.fadeMs > shortest ? t.fadeTooLong : undefined} />
+                  <div className="col-span-2 space-y-1.5">
+                    <SpeedChoice value={c.fadeMs} onChange={(fadeMs) => set({ fadeMs })} />
+                    {c.fadeMs > shortest && <p className="text-xs text-destructive">{t.fadeTooLong}</p>}
+                  </div>
                 </div>
               </div>
             </Section>
@@ -334,10 +321,7 @@ export function FrameBannerEditor({ draft, onChange, onBack }: { draft: FrameDra
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <input ref={bgInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(ev) => (void addBackground(ev.target.files?.[0]), (ev.target.value = ""))} />
-                  <Button id="bg-choose" variant="outline" className="gap-2" disabled={working === "bg"} onClick={() => bgInput.current?.click()}>
-                    {working === "bg" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {c.backgroundImage ? t.bgChange : t.bgChoose}
-                  </Button>
+                  <PictureDrop id="bg-choose" busy={working === "bg"} label={c.backgroundImage ? t.bgChange : t.bgChoose} onFiles={(f) => void addBackground(f[0])} />
                   {c.backgroundImage && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="truncate">{draft.files[c.backgroundImage]?.name}</span>

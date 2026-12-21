@@ -23,7 +23,7 @@ export interface ResponsiveDraft {
 export function newResponsiveDraft(): ResponsiveDraft {
   return {
     files: {},
-    config: { v: 1, kind: "responsive-banner", format: "responsive-banner", campaign: "", small: emptyVersion(), large: emptyVersion(), holdMs: 3000, fadeMs: 800, href: "" },
+    config: { v: 1, kind: "responsive-banner", format: "responsive-banner", campaign: "", small: emptyVersion(), large: emptyVersion(), holdMs: 3000, fadeMs: 500, href: "" },
   };
 }
 

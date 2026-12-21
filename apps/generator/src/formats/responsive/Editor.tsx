@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editor as e, responsiveEditor as t, ui } from "@/content";
+import { SpeedChoice } from "@/components/editor/SpeedChoice";
 import { formatSize } from "@/lib/format";
 import { imageSize } from "@/lib/image";
 import { downloadResponsiveZip, exampleResponsiveDraft, fileToPicture, fileToVideo, isVideoName, renderResponsivePreview, responsiveProblems, tidy, VERSION_WIDTH, versionWeightKb, type ResponsiveDraft, type VersionName } from "@/formats/responsive/draft";
@@ -357,7 +358,10 @@ export function ResponsiveBannerEditor({ draft, onChange, onBack }: { draft: Res
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <Num id="hold" label={t.hold} value={seconds(c.holdMs)} min={0.3} step={0.1} onChange={(v) => set({ holdMs: toMs(v) })} />
-                    <Num id="fade" label={t.fade} value={seconds(c.fadeMs)} min={0} step={0.1} onChange={(v) => set({ fadeMs: toMs(v) })} warn={c.fadeMs > c.holdMs ? t.fadeTooLong : undefined} />
+                    <div className="col-span-2 space-y-1.5">
+                      <SpeedChoice value={c.fadeMs} onChange={(fadeMs) => set({ fadeMs })} />
+                      {c.fadeMs > c.holdMs && <p className="text-xs text-destructive">{t.fadeTooLong}</p>}
+                    </div>
                   </div>
                 </div>
               </Section>

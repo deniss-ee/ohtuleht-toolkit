@@ -1,8 +1,7 @@
 import { useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
-import { useRef } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
-import { Copy, Download, FlaskConical, ImagePlus, Link2, PanelTop, Trash2 } from "lucide-react";
+import { Copy, Download, FlaskConical, Link2, PanelTop, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BAR_HEIGHT, headerTextColor, LOGO_HEIGHT, LOGO_MIN } from "@ohtuleht/templates";
 import { AutoColorField, ColorField } from "@/components/editor/ColorField";
@@ -19,6 +18,7 @@ import { copyText } from "@/lib/clipboard";
 import { downloadHeaderZip, exampleHeaderDraft, fileToLogo, fileToPicture, headerEmbedCode, headerProblems, renderHeaderPreview, type HeaderDraft } from "@/formats/header/draft";
 import { setFile } from "@/lib/files";
 import { FullPreview } from "@/components/editor/FullPreview";
+import { PictureDrop } from "@/components/editor/PictureDrop";
 import { Hint } from "@/components/editor/Hint";
 
 // The bar is fluid (100% wide), so it is previewed at three real widths.
@@ -33,8 +33,6 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
   const { busy, run: saving } = useBusy();
   const { work } = useJobs<"picture" | "logo">();
   const latest = useLatest(draft);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const logoInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
   const set = (patch: Partial<HeaderDraft["config"]>) => onChange({ ...draft, config: { ...c, ...patch } });
   const issues = headerProblems(draft);
@@ -142,31 +140,21 @@ export function HeaderBarEditor({ draft, onChange, onBack }: { draft: HeaderDraf
                 />
                 <div className="space-y-2">
                   <Label>{t.picture} <Hint text={t.pictureHint} /></Label>
-                  <input ref={fileInput} type="file" className="sr-only" aria-label={t.picture} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onPicture(e.target.files?.[0])} />
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" className="gap-2" onClick={() => fileInput.current?.click()}>
-                      <ImagePlus className="size-4" /> {draft.files.picture ? t.pictureChange : t.pictureChoose}
+                  <PictureDrop kind="pictures+svg" label={draft.files.picture ? t.pictureChange : t.pictureChoose} onFiles={(f) => void onPicture(f[0])} />
+                  {draft.files.picture && (
+                    <Button variant="ghost" size="sm" className="gap-2" onClick={removePicture}>
+                      <Trash2 className="size-4" /> {t.pictureRemove}
                     </Button>
-                    {draft.files.picture && (
-                      <Button variant="ghost" size="sm" className="gap-2" onClick={removePicture}>
-                        <Trash2 className="size-4" /> {t.pictureRemove}
-                      </Button>
-                    )}
-                  </div>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>{t.logo} <Hint text={t.logoHint} /></Label>
-                  <input ref={logoInput} type="file" className="sr-only" aria-label={t.logo} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onLogo(e.target.files?.[0])} />
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" className="gap-2" onClick={() => logoInput.current?.click()}>
-                      <ImagePlus className="size-4" /> {draft.files.logo ? t.logoChange : t.logoChoose}
+                  <PictureDrop kind="pictures+svg" label={draft.files.logo ? t.logoChange : t.logoChoose} onFiles={(f) => void onLogo(f[0])} />
+                  {draft.files.logo && (
+                    <Button variant="ghost" size="sm" className="gap-2" onClick={removeLogo}>
+                      <Trash2 className="size-4" /> {t.logoRemove}
                     </Button>
-                    {draft.files.logo && (
-                      <Button variant="ghost" size="sm" className="gap-2" onClick={removeLogo}>
-                        <Trash2 className="size-4" /> {t.logoRemove}
-                      </Button>
-                    )}
-                  </div>
+                  )}
                   {draft.files.logo && (
                     <div className="space-y-1.5">
                       <Label htmlFor="hb-logo-height">{t.logoHeight} <Hint text={t.logoHeightHint(LOGO_HEIGHT, BAR_HEIGHT)} /></Label>
