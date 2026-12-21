@@ -1,8 +1,8 @@
 import { reportOptimised, useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
-import { Download, FileArchive, FlaskConical, ImagePlus, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Download, FileArchive, FlaskConical, Loader2, Megaphone, Palette, PanelRight, PanelTop, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { resolveTheme } from "@ohtuleht/templates";
 import type { ArticlesBannerConfig, ThemeColors } from "@ohtuleht/templates";
@@ -19,11 +19,12 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { editor as t } from "@/content";
+import { SpeedChoice } from "@/components/editor/SpeedChoice";
+import { PictureDrop } from "@/components/editor/PictureDrop";
 import { Toggles } from "@/layout/AppShell";
 import { adFileOf, articleFilesIn, articleFilesOf, bytesOf, logoFileOf, exampleDraft, FORMATS, problems, renderExport, renderPreview, switchFormat, type Draft } from "@/formats/banner/draft";
 import { setFile } from "@/lib/files";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
-import { Choice } from "@/components/editor/Fields";
 import { Hint } from "@/components/editor/Hint";
 import { useSaveShortcut } from "@/components/editor/useSaveShortcut";
 import { downloadBothZip, downloadZip, fileToAd, fileToArticle, fileToHeader, fileToLogo } from "@/formats/banner/zip";
@@ -56,12 +57,7 @@ function ColorSet({ title, mode, config, onChange }: { title: string; mode: "lig
   );
 }
 
-const SPEEDS = [
-  { label: t.speedFast, ms: 150 },
-  { label: t.speedNormal, ms: 250 },
-  { label: t.speedSlow, ms: 500 },
-];
-const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms - ms) < Math.abs(best.ms - ms) ? s : best)).ms;
+const BANNER_SPEEDS = [150, 250, 500] as const;
 
 // Full-screen editor: covers the menu so the preview can use the whole width.
 const SETTINGS_TABS = ["campaign", "header", "more"] as const;
@@ -75,9 +71,6 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [tab, setTab] = useSettingsTab(SETTINGS_TABS); // the settings tab on the right
   const [pinned, setPinned] = useState(false); // "Keep preview in view" is always off to start with; the person turns it on
-  const fileInput = useRef<HTMLInputElement>(null);
-  const adInput = useRef<HTMLInputElement>(null);
-  const logoInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
   const set = (patch: Partial<Draft["config"]>) => onChange({ ...draft, config: { ...c, ...patch } });
   const setBehavior = (patch: Partial<Draft["config"]["behavior"]>) => set({ behavior: { ...c.behavior, ...patch } });
@@ -250,14 +243,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                 <div className="min-h-[7rem]">
                 {c.header.type === "image" ? (
                   <div className="space-y-2">
-                    <input ref={fileInput} type="file" className="sr-only" aria-label={t.headerFile} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => onHeaderFile(e.target.files?.[0])} />
-                    <Button id="header-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => fileInput.current?.click()}>
-                      {working === "header" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "header" ? t.preparing : draft.files.header ? t.headerChange : t.headerChoose}
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      {draft.files.header ? "" : `${t.headerNone} `}
-                      {t.headerFileHint}
-                    </p>
+                    <PictureDrop id="header-choose" kind="pictures+svg" busy={working === "header"} disabled={working !== null} label={working === "header" ? t.preparing : draft.files.header ? t.headerChange : t.headerChoose} hint={`${draft.files.header ? "" : `${t.headerNone} `}${t.headerFileHint}`} onFiles={(f) => void onHeaderFile(f[0])} />
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">{t.headerUsesMain}</p>
@@ -273,22 +259,17 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                 )}
                 <div className="space-y-2">
                   <Label htmlFor="header-logo-choose">{t.headerLogoTitle} <Hint text={t.headerLogoHint} /></Label>
-                  <input ref={logoInput} type="file" className="sr-only" aria-label={t.headerLogoTitle} accept="image/png,image/webp,image/svg+xml,image/jpeg" onChange={(e) => { void onLogoFile(e.target.files?.[0]); e.target.value = ""; }} />
-                  <div className="flex flex-wrap items-center gap-2">
-                    {draft.files.logo && c.headerLogo && (
+                  {draft.files.logo && c.headerLogo && (
+                    <div className="flex items-center gap-2">
                       <span className="flex h-10 items-center rounded-md border px-3" style={{ backgroundColor: resolveTheme(c, "light").headerBg }}>
                         <img src={draft.files.logo.dataUrl} alt="" className="h-[30px] w-auto max-w-40 object-contain" />
                       </span>
-                    )}
-                    <Button id="header-logo-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => logoInput.current?.click()}>
-                      {working === "logo" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "logo" ? t.preparing : c.headerLogo ? t.headerLogoChange : t.headerLogoChoose}
-                    </Button>
-                    {c.headerLogo && (
                       <Button variant="ghost" size="sm" className="gap-2" onClick={removeLogo}>
                         <Trash2 className="size-4" /> {t.headerLogoRemove}
                       </Button>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                  <PictureDrop id="header-logo-choose" kind="pictures+svg" busy={working === "logo"} disabled={working !== null} label={working === "logo" ? t.preparing : c.headerLogo ? t.headerLogoChange : t.headerLogoChoose} onFiles={(f) => void onLogoFile(f[0])} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="header-href">{t.headerLink} <Hint text={t.headerLinkHint} /></Label>
@@ -303,14 +284,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                       <>
                         {draft.files.ad && <img src={draft.files.ad.dataUrl} alt="" className="max-h-40 rounded-md border" />}
                         <div className="space-y-2">
-                          <input ref={adInput} type="file" className="sr-only" aria-label={t.adTitle} accept="image/png,image/webp,image/jpeg" onChange={(e) => onAdFile(e.target.files?.[0])} />
-                          <Button id="ad-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => adInput.current?.click()}>
-                            {working === "ad" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "ad" ? t.preparing : draft.files.ad ? t.adChange : t.adChoose}
-                          </Button>
-                          <p className="text-xs text-muted-foreground">
-                            {draft.files.ad ? "" : `${t.adNone} `}
-                            {t.adFileHint}
-                          </p>
+                          <PictureDrop id="ad-choose" busy={working === "ad"} disabled={working !== null} label={working === "ad" ? t.preparing : draft.files.ad ? t.adChange : t.adChoose} hint={`${draft.files.ad ? "" : `${t.adNone} `}${t.adFileHint}`} onFiles={(f) => void onAdFile(f[0])} />
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="ad-href">{t.adLink} <Hint text={t.adLinkHint} /></Label>
@@ -350,7 +324,7 @@ export function BannerEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <Label htmlFor="delay">{t.delay}</Label>
                   <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(e) => setBehavior({ delayMs: Math.max(500, Math.round((Number(e.target.value) || 3) * 1000)) })} />
                 </div>
-                <Choice label={t.speed} value={String(nearestSpeed(c.behavior.speedMs))} options={SPEEDS.map((s) => ({ id: String(s.ms), label: s.label }))} onChange={(ms) => setBehavior({ speedMs: Number(ms) })} />
+                <SpeedChoice steps={BANNER_SPEEDS} value={c.behavior.speedMs} onChange={(speedMs) => setBehavior({ speedMs })} />
               </div>
             </Collapsible>
               </div>

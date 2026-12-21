@@ -1,14 +1,15 @@
 import { useElementWidth } from "@/lib/useElementWidth";
 import { reportOptimised, useBusy, useJobs, useLatest } from "@/components/editor/useJobs";
 import { EditorTop } from "@/components/editor/EditorTop";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { BarDownloads, BarMore } from "@/components/editor/EditorBar";
 import { ArrowDown, ArrowUp, Copy, Download, FileArchive, FlaskConical, ImagePlus, Images, Loader2, LayoutDashboard, Pin, PinOff, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { isMobileSlider } from "@ohtuleht/templates";
 import type { SliderEffect, SliderView, SliderViewMobile } from "@ohtuleht/templates";
 import { Collapsible, Section, SwitchRow } from "@/components/editor/FormParts";
-import { Choice } from "@/components/editor/Fields";
+import { PictureDrop } from "@/components/editor/PictureDrop";
+import { SpeedChoice } from "@/components/editor/SpeedChoice";
 import { HoverPill } from "@/components/editor/HoverPill";
 import { FormatSwitch } from "@/components/editor/FormatSwitch";
 import { SwapFrame, type Geometry } from "@/components/editor/SwapFrame";
@@ -31,15 +32,9 @@ import { Hint } from "@/components/editor/Hint";
 const BUDGET_KB = 100;
 const PHONES = [375, 390, 430];
 
-const SPEEDS = [
-  { label: e.speedFast, ms: 250 },
-  { label: e.speedNormal, ms: 500 },
-  { label: e.speedSlow, ms: 900 },
-];
 const EFFECTS: Record<"desktop" | "mobile", SliderEffect[]> = { desktop: ["slide", "arc"], mobile: ["slide", "cube"] };
 const EFFECT_LABEL = (f: SliderEffect) => (f === "arc" ? t.effectArc : f === "cube" ? t.effectCube : t.effectSlide);
 const EFFECT_HINT = (f: SliderEffect) => (f === "arc" ? t.effectArcHint : f === "cube" ? t.effectCubeHint : t.effectSlideHint);
-const nearestSpeed = (ms: number) => SPEEDS.reduce((best, s) => (Math.abs(s.ms - ms) < Math.abs(best.ms - ms) ? s : best)).ms;
 
 // Number box for a size in pixels.
 function Num({ id, label, value, min, onChange }: { id: string; label: string; value: number; min: number; onChange: (v: number) => void }) {
@@ -128,17 +123,18 @@ function Thumb({ src }: { src?: string }) {
 }
 
 // Full-screen editor for the image slider.
-const SLIDER_TABS = ["campaign", "more"] as const;
+const SLIDER_TABS = ["background", "more"] as const;
+const MOBILE_TABS = ["more"] as const;
 
 // `quick`: opened from a zip, so only the preview and the pictures show until "All settings" is pressed.
 export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }: { draft: SliderDraft; onChange: (d: SliderDraft) => void; onBack: () => void; quick?: boolean; onFull?: () => void }) {
   const { busy, run: saving } = useBusy();
-  const [tab, setTab] = useSettingsTab(SLIDER_TABS); // the settings tab on the right
+  const isMobile = isMobileSlider(draft.config);
+  const tabs = isMobile ? MOBILE_TABS : SLIDER_TABS;
+  const [tab, setTab] = useSettingsTab(tabs); // the settings tab on the right
   const [pinned, setPinned] = useState(false);
   const { working, work } = useJobs<"bg" | "slides" | "example">(); // pictures are being prepared
   const latest = useLatest(draft);
-  const bgInput = useRef<HTMLInputElement>(null);
-  const slideInput = useRef<HTMLInputElement>(null);
   const c = draft.config;
   const mobile = isMobileSlider(c);
   const set = (patch: Partial<SliderDraft["config"]>) => onChange(tidy({ ...draft, config: { ...c, ...patch } }));
@@ -167,8 +163,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
     });
 
   // Pictures are placed in the order of their file names (1.jpg, 2.jpg, 10.jpg).
-  const onSlides = (list: FileList | null) => {
-    if (!list?.length) return;
+  const onSlides = (list: File[]) => {
+    if (!list.length) return;
     const files = [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     return work("slides", async () => {
       const added = await Promise.all(files.map((f) => fileToSliderPicture(f, "slide")));
@@ -272,35 +268,21 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
           <div className="pb-3 pt-3">
             {/* v2 (docs/REDESIGN.md), the same frame as the articles banner: pictures left, the banner on a desk in the middle, settings in tabs right. */}
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[400px_minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
-              <div data-quick-hidden={quick || undefined} className={quick ? "hidden" : "order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1"}>
+              <div data-quick-hidden={quick || undefined} className={quick || tabs.length < 2 ? "hidden" : "order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1"}>
                 <div role="tablist" aria-label={e.settingsTabs} className="inline-flex w-full gap-0.5 rounded-full bg-muted p-1 ring-1 ring-foreground/[0.06]">
-                  {SLIDER_TABS.map((id) => (
+                  {tabs.map((id) => (
                     <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-full px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${tab === id ? "bg-card font-medium text-foreground shadow-panel" : "text-muted-foreground hover:text-foreground"}`}>
                       {t.settingsTab[id]}
                     </button>
                   ))}
                 </div>
               </div>
-              <div data-quick-hidden={quick || undefined} data-tab-panel="campaign" className={quick ? "hidden" : `${tab === "campaign" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
-                <Section title={t.campaignTitle} icon={Images} tone="red">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="campaign">{t.campaignName} <Hint text={t.campaignHint} /></Label>
-                    <Input id="campaign" value={c.campaign} onChange={(ev) => set({ campaign: ev.target.value })} />
-                  </div>
-                </Section>
-
+              <div data-quick-hidden={quick || undefined} data-tab-panel="background" className={quick || mobile ? "hidden" : `${tab === "background" ? "" : "hidden"} order-4 min-w-0 space-y-4 lg:order-none lg:col-start-2 lg:row-start-3 xl:col-start-3 xl:row-start-2`}>
                 {!mobile && (
                   <Section title={t.bgTitle} description={t.bgHint} icon={ImagePlus} tone="ink" className="animate-in fade-in-0 duration-300">
                     {bgFile && <img src={bgFile.dataUrl} alt="" className="aspect-[1250/400] w-full rounded-md border object-cover" />}
                     <div className="space-y-2">
-                      <input ref={bgInput} type="file" className="sr-only" aria-label={t.bgTitle} accept="image/png,image/jpeg,image/webp" onChange={(ev) => onBackground(ev.target.files?.[0])} />
-                      <Button id="bg-choose" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => bgInput.current?.click()}>
-                        {working === "bg" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "bg" ? e.preparing : bgFile ? t.bgChange : t.bgChoose}
-                      </Button>
-                      <p className="text-xs text-muted-foreground">
-                        {bgFile ? "" : `${t.bgNone} `}
-                        {t.bgFileHint}
-                      </p>
+                      <PictureDrop id="bg-choose" busy={working === "bg"} disabled={working !== null} label={working === "bg" ? e.preparing : bgFile ? t.bgChange : t.bgChoose} hint={`${bgFile ? "" : `${t.bgNone} `}${t.bgFileHint}`} onFiles={(f) => void onBackground(f[0])} />
                     </div>
                     <SwitchRow id="bg-clickable" label={t.bgClickable} checked={c.backgroundLink.clickable} onChange={(v) => set({ backgroundLink: { ...c.backgroundLink, clickable: v } })} />
                     {c.backgroundLink.clickable && (
@@ -320,12 +302,9 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
 
               <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-2 xl:row-start-1">
                 <Section title={t.slidesTitle(c.slides.length)} description={t.slidesHint} icon={Images} tone="red">
-                  <div className="space-y-2">
-                    <input ref={slideInput} type="file" multiple className="sr-only" aria-label={t.slidesAdd} accept="image/png,image/jpeg,image/webp" onChange={(ev) => { void onSlides(ev.target.files); ev.target.value = ""; }} />
-                    <Button id="slides-add" variant="outline" size="sm" className="gap-2" disabled={working !== null} onClick={() => slideInput.current?.click()}>
-                      {working === "slides" ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {working === "slides" ? e.preparing : t.slidesAdd}
-                    </Button>
-                    {c.slides.length === 0 && <p className="text-xs text-muted-foreground">{t.slidesNone}</p>}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="campaign">{t.campaignName} <Hint text={t.campaignHint} /></Label>
+                    <Input id="campaign" value={c.campaign} onChange={(ev) => set({ campaign: ev.target.value })} />
                   </div>
 
                   <div className="space-y-2">
@@ -376,6 +355,8 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                     ))}
                   </ul>
                   {c.linkMode === "each" && c.slides.length > 0 && <p className="text-xs text-muted-foreground">{t.linkHint}</p>}
+                  {c.slides.length === 0 && <p className="text-xs text-muted-foreground">{t.slidesNone}</p>}
+                  <PictureDrop id="slides-add" multiple busy={working === "slides"} disabled={working !== null} label={working === "slides" ? e.preparing : c.slides.length ? t.slidesAddMore : t.slidesAdd} onFiles={(f) => void onSlides(f)} />
                 </Section>
               </div>
 
@@ -427,7 +408,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                       <Label htmlFor="delay">{e.delay}</Label>
                       <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(ev) => setBehavior({ delayMs: Math.max(500, Math.round((Number(ev.target.value) || 2) * 1000)) })} />
                     </div>
-                    <Choice label={e.speed} value={String(nearestSpeed(c.behavior.speedMs))} options={SPEEDS.map((s) => ({ id: String(s.ms), label: s.label }))} onChange={(ms) => setBehavior({ speedMs: Number(ms) })} />
+                    <SpeedChoice value={c.behavior.speedMs} onChange={(speedMs) => setBehavior({ speedMs })} />
                   </div>
                 </Collapsible>
               </div>
