@@ -406,7 +406,7 @@ export function SliderEditor({ draft, onChange, onBack, quick = false, onFull }:
                   <div className="grid gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="delay">{e.delay}</Label>
-                      <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(ev) => setBehavior({ delayMs: Math.max(500, Math.round((Number(ev.target.value) || 2) * 1000)) })} />
+                      <Input id="delay" type="number" min={1} step={0.5} value={c.behavior.delayMs / 1000} onChange={(ev) => setBehavior({ delayMs: Math.max(500, Math.round((Number(ev.target.value) || 3) * 1000)) })} />
                     </div>
                     <SpeedChoice value={c.behavior.speedMs} onChange={(speedMs) => setBehavior({ speedMs })} />
                   </div>

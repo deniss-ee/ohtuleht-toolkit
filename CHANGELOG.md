@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Changed
 
+- Every banner with several pictures now starts at 3 seconds per picture (the Image slider and the Picture loop started at 2). The Image slider also starts with a fast 0.25 s change.
 - Picture loop with a background: the old picture now fades out at the same time as the next one fades in (before, it stayed under the new one until that was solid). Without a background nothing changes. Banners already online keep the old look until downloaded again.
 - One way to add pictures in every banner editor: a dashed block under the list (or under the single picture) with a button inside. Pictures can now also be dropped on it. The Image slider had no drop; its Add button moved from the top of the list to the bottom, like in the Picture loop.
 - Image slider: the campaign name is the first field next to the slides, as in the Picture loop. The settings tab on the right is now called Background (desktop only); the mobile slider has just Layout & motion.
