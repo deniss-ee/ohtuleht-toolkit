@@ -103,6 +103,17 @@ describe("picture loop fade", () => {
     for (let t = 0; t <= total; t += 7) expect(Math.max(...stops.map((s) => at(s, t)))).toBe(1);
   });
 
+  test("with a background the old picture fades out while the next fades in", () => {
+    const { v, total } = frameTimeline([3000, 3000, 3000], 500);
+    const o = (i: number) => frameStops(i, 3, v, total, 500, true).opacity;
+    // the middle of the first change: picture 1 is half in, picture 0 half out
+    const mid = v[1]! - 250;
+    expect(at(o(1), mid)).toBeCloseTo(0.5, 1);
+    expect(at(o(0), mid)).toBeCloseTo(0.5, 1);
+    // after the change the old one is gone
+    expect(at(o(0), v[1]!)).toBe(0);
+  });
+
   test("the round is the sum of the holds and the fades", () => {
     expect(frameTimeline([3000, 5000, 3000], 800).total).toBe(3000 + 5000 + 3000 + 3 * 800);
   });
