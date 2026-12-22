@@ -92,7 +92,7 @@ async function importLegacySlider(zip: JSZip, doc: Document, zipName: string): P
   L.gap = px(decl(css, ".slider-track", "gap")) ?? num("gap") ?? L.gap;
   L.visible = num("visibleSlides") ?? L.visible;
   c.desktop.arrows = !!doc.querySelector(".nav-btn");
-  c.behavior = { shuffle: false, autoplay: /setInterval/.test(script), delayMs: num("delay") ?? 2000, speedMs: num("speed") ?? 500, loop: /cloneNode/.test(script) || !/loop\s*[:=]\s*false/.test(script) };
+  c.behavior = { shuffle: false, autoplay: /setInterval/.test(script), delayMs: num("delay") ?? 3000, speedMs: num("speed") ?? 500, loop: /cloneNode/.test(script) || !/loop\s*[:=]\s*false/.test(script) };
 
   // Campaign name: the page title without its size ("Dacia Ohtuleht 1250x400").
   c.campaign = (doc.title.replace(/\s*\d+\s*x\s*\d+\s*$/i, "").trim() || zipName).slice(0, 80);

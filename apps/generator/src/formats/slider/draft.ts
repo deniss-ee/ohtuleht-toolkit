@@ -39,7 +39,7 @@ export function newSliderDraft(format: SliderFormat = "image-slider-1250x400"): 
       desktop: { layout: { x: 165, y: 100, width: 920, height: 250, gap: 10, visible: 3 }, arrows: true, effect: "slide" },
       // Mobile: no background; one picture at a time fills the whole 600x500 banner (full width, full height). A cube with arrows by default: the arrows tell that there is more, and the turn looks good on the site.
       mobile: { arrows: true, effect: "cube" },
-      behavior: { shuffle: false, autoplay: true, delayMs: 2000, speedMs: 500, loop: true },
+      behavior: { shuffle: false, autoplay: true, delayMs: 3000, speedMs: 250, loop: true },
     },
   };
 }
