@@ -71,6 +71,10 @@ export function loadWork(): Work {
     const u = unpack(f);
     if (u) files[k] = u;
   }
+  // Work saved with the old default times (2 s per picture) moves to the new default (3 s). Times someone chose themselves stay.
+  const cfg = s.config as { behavior?: { delayMs?: number; speedMs?: number }; holdMs?: number };
+  if (s.kind === "slider" && cfg.behavior?.delayMs === 2000 && cfg.behavior.speedMs === 500) s.config = { ...cfg, behavior: { ...cfg.behavior, delayMs: 3000, speedMs: 250 } } as never;
+  if (s.kind === "frames" && cfg.holdMs === 2000) s.config = { ...cfg, holdMs: 3000 } as never;
   const draft = { config: s.config, files, ...(s.kind === "header" ? { local: { embedUrl: "", ...s.local } } : {}) };
   return { kind: s.kind, draft } as NonNullable<Work>;
 }
