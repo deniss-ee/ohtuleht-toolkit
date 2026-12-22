@@ -63,9 +63,17 @@ type Stops = [number, number][]; // [time in ms, value]
 export const fadeRamp = (fade: number) => (fade > 0 ? fade : 2);
 
 // opacity and stacking order (z) of picture i, as lists of [time, value] stops
-export function frameStops(i: number, n: number, v: number[], total: number, fade: number): { opacity: Stops; z: Stops } {
+export function frameStops(i: number, n: number, v: number[], total: number, fade: number, crossfade = false): { opacity: Stops; z: Stops } {
   const f = fadeRamp(fade);
   const vNext = i < n - 1 ? v[i + 1]! : total;
+  // Crossfade (used when a background lies under the pictures, so nothing is seen through the gap): the old picture fades out
+  // while the next one fades in, both over the same moment.
+  if (crossfade) {
+    const z = frameStops(i, n, v, total, fade).z;
+    if (i === 0) return { opacity: [[0, 1], [vNext - f, 1], [vNext, 0], [total - f, 0], [total, 1]], z };
+    if (i === n - 1) return { opacity: [[0, 0], [v[i]! - f, 0], [v[i]!, 1], [total - f, 1], [total, 0]], z };
+    return { opacity: [[0, 0], [v[i]! - f, 0], [v[i]!, 1], [vNext - f, 1], [vNext, 0], [total, 0]], z };
+  }
   if (i === 0)
     return {
       opacity: [[0, 1], [vNext, 1], [vNext + f, 0], [total - f, 0], [total, 1]],
@@ -102,7 +110,7 @@ function keyframes(name: string, prop: string, stops: Stops, total: number): str
 // The CSS that fades a group of stacked pictures into each other (empty for a single picture).
 // `scope` is a selector of the element that holds the pictures (they are its `img.ol-fr` children); `name` keeps the keyframe
 // names of several groups on one page apart.
-export function groupAnimationCss(opts: { scope: string; name?: string; holds: number[]; fadeMs: number; rounds: string }): { css: string; total: number } {
+export function groupAnimationCss(opts: { scope: string; name?: string; holds: number[]; fadeMs: number; rounds: string; crossfade?: boolean }): { css: string; total: number } {
   const n = opts.holds.length;
   if (n < 2) return { css: "", total: 0 };
   const { v, total, f } = frameTimeline(opts.holds, opts.fadeMs);
@@ -111,7 +119,7 @@ export function groupAnimationCss(opts: { scope: string; name?: string; holds: n
   let css = "";
   let rules = "";
   for (let i = 0; i < n; i++) {
-    const st = frameStops(i, n, v, total, f);
+    const st = frameStops(i, n, v, total, f, opts.crossfade);
     css += keyframes(`${prefix}o${i}`, "opacity", st.opacity, total) + keyframes(`${prefix}z${i}`, "z-index", st.z, total);
     rules += `${opts.scope} .ol-fr:nth-of-type(${i + 1}){animation:${prefix}o${i} ${Math.round(total)}ms linear ${delay} ${opts.rounds} both,${prefix}z${i} ${Math.round(total)}ms step-end ${delay} ${opts.rounds} both}`;
   }
@@ -121,7 +129,7 @@ export function groupAnimationCss(opts: { scope: string; name?: string; holds: n
 // Everything the picture loop banner needs in CSS for the animation.
 export function frameAnimationCss(c: FrameBannerConfig): { css: string; total: number } {
   const rounds = c.loop.forever ? "infinite" : String(Math.max(1, Math.round(c.loop.times)));
-  return groupAnimationCss({ scope: ".ol-frames", holds: effectiveHolds(c), fadeMs: c.fadeMs, rounds });
+  return groupAnimationCss({ scope: ".ol-frames", holds: effectiveHolds(c), fadeMs: c.fadeMs, rounds, crossfade: !!(c.backgroundColor || c.backgroundImage) });
 }
 
 export function renderFrameBanner(input: FrameBannerConfig): string {
